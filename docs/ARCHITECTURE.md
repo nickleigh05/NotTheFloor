@@ -1,0 +1,67 @@
+# How the backend works
+
+One Node process does everything: serves files, holds the WebSockets, runs the games.
+
+```
+browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLogic.ts  (clocks, turns, pass)
+         --HTTP----------->     |                             |------->  answers.ts    (is this guess right?)
+                                |                             |------->  questions.ts  (question decks)
+                                v                             |------->  floor.ts      (grid, neighbors)
+                            database.ts (SQLite)
+```
+
+| File | Job |
+|---|---|
+| `shared/protocol.ts` | Every message type. Backend and frontend both use it |
+| `backend/server.ts` | HTTP, WebSocket connections, who is connected |
+| `backend/lobby.ts` | Rooms, room codes, quick play, checking incoming messages |
+| `backend/room.ts` | One game: phases, timers, bots, the final |
+| `backend/gameLogic.ts` | Pure duel rules |
+| `backend/answers.ts` | Forgiving answer matching |
+| `backend/floor.ts` | Pure grid rules |
+| `backend/questions.ts` | Loads the content, shuffles decks |
+| `backend/content/` | The questions, the photos, and the photo downloader |
+| `backend/database.ts` | Players, results, leaderboard |
+
+## The page
+
+React and Vite, in `frontend/src`. The server sends the full state after every change, so the page only draws the latest one.
+
+| File | Job |
+|---|---|
+| `connection.ts` | The WebSocket, reconnecting, the latest state (`useGame`) |
+| `App.tsx` | Picks the screen that fits the phase |
+| `HomeScreen.tsx`, `LobbyScreen.tsx`, `FloorScreen.tsx`, `DuelScreen.tsx` | One screen each |
+| `FloorBoard.tsx` | Draws the floor and melts squares of one owner together |
+| `sound.ts`, `SoundButton.tsx` | Chime when it is your turn, beeps for right and wrong |
+| `style.css` | All styling, modeled on the show's set |
+
+The one color rule: the floor is blue, and **yellow means you are selected and have to act**. Your tile, the banner and the lights
+around the board all turn yellow. A selected rival turns white, never yellow.
+
+## Decisions
+
+- **The server decides everything.** The browser only draws and sends input. Answers are sent only once a question is over.
+- **Games live in memory.** Restarting the server ends running games. Players and results are in SQLite and survive.
+- **No accounts.** A browser gets a secret token on its first visit. Sending it again makes you the same player, also mid-game.
+- **Nothing can freeze.** Every phase has a time limit. If a player is gone, the server moves on for them.
+- **Empty squares become bots.** Duels between two bots are decided instantly.
+- **Photos have random file names**, so the address does not give the answer away.
+
+## Rules, from the US show
+
+- 45 seconds each, only the active player's clock runs. The challenger goes first.
+- Correct: turn switches. Wrong: nothing happens, keep guessing. Pass: 3 seconds of waiting while your clock runs.
+- Out of time = you lose. The winner takes all of the loser's squares.
+- The duel is played in the challenged player's category. That category is then gone, and the winner holds the one that was not played.
+- You can only challenge someone whose territory touches yours, not diagonally.
+- After a win: keep challenging, or return to the floor. The randomizer picks people who have not dueled yet first.
+- Three wins in a row without returning: a 5 second time boost for one later duel. You can hold one. Not usable in the final.
+- Final: best of three. The two remaining categories, then a mystery category.
+
+Different from the show: boards have 4 to 25 squares instead of 100, and category steals, the Golden Square and money are left out.
+
+## Adding questions
+
+Edit `backend/content/pictureCategories.ts` or `textCategories.ts`, the format is explained at the top of each.
+After adding picture questions run `npm run images`. A board needs more categories than it has squares.
