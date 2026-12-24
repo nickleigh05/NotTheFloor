@@ -80,6 +80,7 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
 
     let bestTypos = Infinity;
     let isTypo = false;
+    let isClose = false;
 
     for (const answer of accepted) {
         const answerKey = toKey(answer);
@@ -92,8 +93,9 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
         if (typos <= allowedTypos(answerKey) && (sameStart || !shortAnswer)) {
             isTypo = true;
         }
-        if (answerKey.length >= 5) {
-            bestTypos = Math.min(bestTypos, typos);
+        bestTypos = Math.min(bestTypos, typos);
+        if (answerKey.length >= 5 && typos <= 3) {
+            isClose = true;         // "so close" makes no sense for very short answers
         }
     }
 
@@ -107,7 +109,7 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
     }
 
     if (isTypo) return "correct";
-    return bestTypos <= 3 && guessKey.length >= 4 ? "close" : "wrong";
+    return isClose && guessKey.length >= 4 ? "close" : "wrong";
 }
 
 // Speech recognition returns several guesses at once, typing returns one. Best result wins.

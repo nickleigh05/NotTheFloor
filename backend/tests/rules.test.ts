@@ -6,6 +6,7 @@ import { checkGuess } from "../answers.ts";
 import { createDuel, getWinner, tickDown } from "../gameLogic.ts";
 import { createFloor, getNeighbors, takeTerritory } from "../floor.ts";
 import { categories, otherAnswers } from "../questions.ts";
+import { cleanCredit } from "../content/parse.ts";
 
 test("guesses are forgiving but not careless", () => {
     const cases: [string, string[], string[], string][] = [
@@ -19,11 +20,20 @@ test("guesses are forgiving but not careless", () => {
         ["Nigeria", ["Niger"], ["Nigeria"], "wrong"],
         ["1988", ["1989"], [], "wrong"],
         ["!!!", ["Lion"], [], "wrong"],
+        ["tubba", ["Tuba"], ["Trumpet", "Oboe"], "correct"],
+        ["mlk", ["milk"], ["bullet", "tree"], "correct"],
         ["schwarznegar", ["Schwarzenegger"], [], "correct"],
     ];
     for (const [guess, accepted, others, expected] of cases) {
         assert.equal(checkGuess(guess, accepted, others), expected, guess + " for " + accepted[0]);
     }
+});
+
+test("photo credits are short and readable", () => {
+    assert.equal(cleanCredit("Jane Doe (CC BY 4.0)"), "Jane Doe (CC BY 4.0)");
+    assert.equal(cleanCredit("Bob &lt;bob@example.com&gt; (CC0)"), "Bob (CC0)");
+    assert.equal(cleanCredit("See File history below for details. (Public domain)"), "Wikimedia Commons (Public domain)");
+    assert.ok(cleanCredit("word ".repeat(40) + "(CC0)").length < 75);
 });
 
 test("the player who runs out of time loses", () => {

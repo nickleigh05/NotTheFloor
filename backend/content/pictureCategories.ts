@@ -126,8 +126,8 @@ export const pictureCategories: PictureCategory[] = [
     {
         id: "musical-instruments", name: "Musical Instruments", prompt: "Name this instrument", lastNameCounts: false,
         items: [
-            "Acoustic guitar | Guitar | Classical guitar @ Classical guitar", "Piano", "Violin | Fiddle", "Cello", "Harp", "Flute @ Western concert flute", "Clarinet", "Saxophone | Sax", "Trumpet", "Trombone",
-            "Tuba", "French horn | Horn", "Drum kit | Drums | Drum set", "Xylophone", "Harmonica", "Accordion", "Bagpipes", "Ukulele",
+            "Acoustic guitar | Guitar | Classical guitar @ Classical guitar", "Piano | Grand piano", "Violin | Fiddle", "Cello", "Harp", "Flute @ Western concert flute", "Clarinet", "Saxophone | Sax", "Trumpet", "Trombone",
+            "Tuba", "French horn | Horn", "Snare drum | Drum | Snare", "Xylophone", "Harmonica", "Accordion", "Bagpipes", "Ukulele",
             "Mandolin", "Sitar", "Tambourine", "Maracas | Maraca @ Maraca", "Triangle @ Triangle (musical instrument)", "Cymbals | Cymbal @ Cymbal", "Bongos | Bongo drums @ Bongo drum",
             "Oboe", "Bassoon", "Recorder @ Recorder (musical instrument)", "Didgeridoo", "Castanets", "Pan flute | Pan pipes", "Theremin", "Kazoo", "Pipe organ | Organ",
             "Electric guitar | Guitar @ Fender Stratocaster", "Double bass | Upright bass", "Gong", "Lute", "Steelpan | Steel drum", "Djembe",

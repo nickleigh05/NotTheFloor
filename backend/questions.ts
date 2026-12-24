@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pictureCategories } from "./content/pictureCategories.ts";
 import { textCategories } from "./content/textCategories.ts";
-import { parsePictureLine, parseTextLine } from "./content/parse.ts";
+import { cleanCredit, parsePictureLine, parseTextLine } from "./content/parse.ts";
 import type { CategoryInfo, QuestionKind } from "../shared/protocol.ts";
 
 export type Question = {
@@ -51,7 +51,7 @@ function loadCategories(): Map<string, Category> {
             }
             questions.push({
                 id: nextQuestionId++, kind: "picture", prompt: source.prompt, clue: null,
-                imageUrl: "/images/" + image.file, credit: image.credit, answers: answers,
+                imageUrl: "/images/" + image.file, credit: cleanCredit(image.credit), answers: answers,
             });
         }
         if (questions.length > 0) {
