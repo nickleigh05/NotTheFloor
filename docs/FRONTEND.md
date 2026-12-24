@@ -27,7 +27,7 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 | `randomizer` | animation landing on `challengerId` | |
 | `challenge` | the floor, with `options` (player ids) highlighted | challenger: `challenge` |
 | `intro` | "A vs B", the category, countdown | duelist with `hasBoost`: `useBoost` |
-| `duel` | question, two clocks, text box, pass button | active player: `guess`, `pass` |
+| `duel` | question, two clocks, text box, pass button | active player: `guess`, `speech`, `pass` |
 | `duelOver` | `duel.winnerId`, squares changing hands | |
 | `decision` | choice for `challengerId` | `decide` |
 | `finalPick` | `options` (category ids) | challenger: `chooseFinalCategory` |
@@ -59,7 +59,25 @@ Always show `prompt` ("Name this animal").
 - Everybody receives `guessed` with `correct`, `close` or `wrong`. `close` is a good moment for a "so close!" shake.
 - When a question ends everybody receives `answer` with the right answer. Show its `credit` in small text next to the photo:
   most photos have a Creative Commons license that requires naming the photographer.
-- Voice works without backend changes: send all alternatives of the Web Speech API as `guesses` (up to 5).
+
+## Answering out loud
+
+`frontend/src/voice.ts` uses the browser's own speech recognition (Chrome, Edge, Safari; not Firefox).
+
+- It listens for the whole duel but only sends `speech` on your own turn, with the id of the question on screen.
+- The browser reports what it hears while you talk. A right answer counts at once. A wrong one only counts when you
+  pause (`isFinal`), and saying "pass" passes.
+- The answer may be anywhere in the sentence: "um lion, no wait, tiger" is right for a tiger.
+- Browsers only allow the microphone on `localhost` or `https`. On `http://192.168...` people can still type.
+
+## The 3D floor
+
+- `Floor3D.tsx` works out how every square should look, `floorScene.ts` draws it with three.js and animates the change.
+- It only draws while something moves, and it loads separately from the rest of the page.
+- Without 3D support the flat `FloorBoard.tsx` is shown.
+
+## Limits
+
 - More than 20 messages per second are ignored, so do not send on every key press.
 
 ## HTTP

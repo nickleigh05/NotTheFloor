@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadFloorScene } from "./Floor3D.tsx";
 import { send, type Game } from "./connection.ts";
 import { categoryName, findPlayer, useElapsed } from "./helpers.ts";
+import { VoiceButton } from "./VoiceButton.tsx";
+import { useVoice, voiceSupported } from "./voice.ts";
 import type { CategoryInfo, RoomView } from "../../shared/protocol.ts";
 
 export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     const elapsed = useElapsed(game.receivedAt);
+    const voice = useVoice();
     const [copied, setCopied] = useState(false);
+    const [showLink, setShowLink] = useState(false);
+    const link = location.origin + "/?room=" + room.code;
+    useEffect(() => { loadFloorScene().catch(() => {}); }, []);
     const isHost = room.hostId === game.playerId;
     const me = findPlayer(room, game.playerId);
     const hostName = findPlayer(room, room.hostId)?.name;
@@ -13,7 +20,9 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     const chosen = me?.categoryId ? categoryName(game, me.categoryId) : null;
 
     function copyLink(): void {
-        navigator.clipboard.writeText(location.origin + "/?room=" + room.code).then(() => setCopied(true), () => setCopied(false));
+        // browsers only allow copying on secure addresses, so otherwise show the link to copy by hand
+        if (!navigator.clipboard) return setShowLink(true);
+        navigator.clipboard.writeText(link).then(() => setCopied(true), () => setShowLink(true));
     }
 
     function categoryButton(category: CategoryInfo) {
@@ -42,6 +51,7 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
                     <p className="code" aria-labelledby="code-label">{room.code}</p>
                 </div>
                 <button className="button quiet" onClick={copyLink}>{copied ? "Link copied" : "Copy invite link"}</button>
+                {showLink && <p className="invite-link">{link}</p>}
                 <ul className="people">
                     {room.players.map((player) => (
                         <li key={player.id}>
@@ -59,6 +69,17 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
             <section className="lobby-main">
                 <h1>Pick the category you know best</h1>
                 <p>It's yours to defend. Anyone who challenges you has to beat you at it.</p>
+                <div className="talk">
+                    <div>
+                        <strong>{voice.on ? "Microphone on. Just say your answers" : "Answer out loud, like on the show"}</strong>
+                        <p className="hint">
+                            {voice.problem !== "" ? voice.problem : voiceSupported
+                                ? "Say \"pass\" to skip. Typing always works too. Your browser turns speech into text, and may use its maker's online service for that."
+                                : "This browser can't listen. Use Chrome, Edge or Safari to talk, or type your answers here."}
+                        </p>
+                    </div>
+                    <VoiceButton className={voice.on ? "button quiet" : "button yellow"} />
+                </div>
                 <h2>Pictures</h2>
                 <div className="categories">{game.categories.filter((category) => category.kind === "picture").map(categoryButton)}</div>
                 <h2>Words</h2>

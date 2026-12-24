@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { send, type Game } from "./connection.ts";
-import { FloorBoard } from "./FloorBoard.tsx";
+import { Floor3D } from "./Floor3D.tsx";
 import { SoundButton } from "./SoundButton.tsx";
 import { categoryName, findPlayer, isMyMove, ordinal, useElapsed } from "./helpers.ts";
 import type { RoomView } from "../../shared/protocol.ts";
@@ -158,7 +158,7 @@ export function FloorScreen({ game, room }: { game: Game; room: RoomView }) {
                 {myMove && <p className={"turn-clock" + (secondsLeft <= 5 ? " urgent" : "")} role="timer"><b>{secondsLeft}</b> seconds left</p>}
             </header>
 
-            <FloorBoard game={game} room={room} lit={lit} options={room.phase === "challenge" ? room.options : []} onPick={picking ? pick : null} />
+            <Floor3D game={game} room={room} lit={lit} options={room.phase === "challenge" ? room.options : []} onPick={picking ? pick : null} />
 
             <aside className="floor-side">
                 {picking ? (

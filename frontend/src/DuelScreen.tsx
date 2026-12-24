@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
+import { VoiceButton } from "./VoiceButton.tsx";
+import { forgetHeard, startListening, stopListening, useVoice } from "./voice.ts";
 import { categoryName, findPlayer, formatClock, useElapsed } from "./helpers.ts";
 import type { DuelistView, DuelView, QuestionView, RoomView } from "../../shared/protocol.ts";
 
@@ -46,11 +48,27 @@ export function DuelScreen({ game, room, duel }: Props) {
     const category = categoryName(game, duel.categoryId);
     const guess = game.lastGuess;
     const reveal = game.reveal;
+    const voice = useVoice();
+
+    // the microphone stays on for the whole duel, but only your own turn is sent
+    const listen = inDuel && voice.on;
+    const answering = useRef(0);
+    answering.current = myTurn && question ? question.id : 0;
+    useEffect(() => {
+        if (!listen) return;
+        startListening((heard, isFinal) => {
+            if (answering.current !== 0) send({ type: "speech", questionId: answering.current, heard: heard, isFinal: isFinal });
+        });
+        return stopListening;
+    }, [listen]);
+    useEffect(() => { forgetHeard(); }, [question?.id, myTurn]);
 
     // a new question means a fresh box, and your turn means the cursor is already in it
     useEffect(() => { setText(""); }, [question?.id, myTurn]);
     useEffect(() => {
-        if (inDuel) input.current?.focus();
+        // on a phone the cursor opens the keyboard, which only gets in the way when you talk
+        const talkingOnPhone = voice.on && window.matchMedia("(pointer: coarse)").matches;
+        if (inDuel && !talkingOnPhone) input.current?.focus();
     }, [myTurn, question?.id, inDuel]);
 
     useEffect(() => {
@@ -83,6 +101,13 @@ export function DuelScreen({ game, room, duel }: Props) {
 
     const challengerName = findPlayer(room, duel.challenger.playerId)!.name;
     const iGoFirst = duel.challenger.playerId === game.playerId;
+
+    let placeholder = "Get ready";
+    if (running) placeholder = "Wait for your turn";
+    if (myTurn && !question) placeholder = "Next one is coming";
+    if (myTurn && question) {
+        placeholder = !voice.listening ? "Type your answer" : voice.heard === "" ? "Say it or type it" : "Heard: " + voice.heard;
+    }
 
     // the last ten seconds of your own clock
     const mySide = duel.challenger.playerId === game.playerId ? duel.challenger : duel.defender;
@@ -142,7 +167,7 @@ export function DuelScreen({ game, room, duel }: Props) {
                     <form className={"answer" + (myTurn && question ? " open" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
                         <label className="visually-hidden" htmlFor="answer">Your answer</label>
                         <input key="answer" id="answer" ref={input} value={text} maxLength={80} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
-                            placeholder={myTurn && !question ? "Next one is coming" : myTurn ? "Type your answer" : running ? "Wait for your turn" : "Get ready"}
+                            placeholder={placeholder}
                             onChange={(event) => { if (myTurn) setText(event.target.value); }} />
                         <button className="button yellow" disabled={!myTurn || !question}>Guess</button>
                         <button className="button quiet" type="button" disabled={!myTurn || !question}
@@ -165,8 +190,12 @@ export function DuelScreen({ game, room, duel }: Props) {
                             </p>
                         </div>
                     )}
-                    <SoundButton />
+                    <div className="small-actions">
+                        {inDuel && <VoiceButton className="sound" />}
+                        <SoundButton />
+                    </div>
                 </div>
+                {inDuel && voice.problem !== "" && <p className="hint" role="status">{voice.problem}</p>}
             </div>
         </main>
     );

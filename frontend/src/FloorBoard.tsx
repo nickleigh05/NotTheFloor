@@ -1,12 +1,13 @@
-// Draws the floor: blue lit squares with a white line around every territory. Taking a square moves the line,
+// The flat floor, for browsers that can't draw the 3D one: blue lit squares with a white line around every territory. Taking a square moves the line,
 // and the category name is written across the biggest open part of the slab.
 
 import type { CSSProperties } from "react";
 import type { Game } from "./connection.ts";
 import { categoryName, findPlayer } from "./helpers.ts";
+import type { SquareLook } from "./floorScene.ts";
 import type { RoomView } from "../../shared/protocol.ts";
 
-type Props = {
+export type FloorProps = {
     game: Game;
     room: RoomView;
     lit: string | null;                 // this player is selected: yellow if it is you, white for others
@@ -14,10 +15,10 @@ type Props = {
     onPick: ((playerId: string) => void) | null;
 };
 
-type Block = { row: number; column: number; width: number; height: number };
+export type Block = { row: number; column: number; width: number; height: number };
 
 // The biggest rectangle inside a slab, so the name sits in the middle of it. Of two equal ones the wider wins.
-function biggestBlock(owners: string[], size: number, playerId: string): Block {
+export function biggestBlock(owners: string[], size: number, playerId: string): Block {
     let best: Block = { row: 0, column: 0, width: 0, height: 0 };
     for (let start = 0; start < owners.length; start++) {
         const row = Math.floor(start / size);
@@ -38,17 +39,17 @@ function biggestBlock(owners: string[], size: number, playerId: string): Block {
     return best;
 }
 
-export function FloorBoard({ game, room, lit, options, onPick }: Props) {
+export function lookOf(playerId: string, { game, lit, options, onPick }: FloorProps): SquareLook {
+    if (lit === playerId) return playerId === game.playerId ? "selected" : "lit";
+    if (options.length === 0) return "blue";
+    if (options.includes(playerId)) return onPick ? "pickable" : "option";
+    return onPick ? "faded" : "blue";      // only dim the rest when it is you who has to choose
+}
+
+export function FloorBoard(props: FloorProps) {
+    const { game, room, options, onPick } = props;
     const owners = room.owners;
     const width = Math.sqrt(owners.length);
-    const choosing = options.length > 0;
-
-    function look(playerId: string): string {
-        if (lit === playerId) return playerId === game.playerId ? "selected" : "lit";
-        if (!choosing) return "";
-        if (options.includes(playerId)) return onPick ? "pickable" : "option";
-        return onPick ? "faded" : "";      // only dim the rest when it is you who has to choose
-    }
 
     const squares = owners.map((owner, square) => {
         const column = square % width;
@@ -61,7 +62,7 @@ export function FloorBoard({ game, room, lit, options, onPick }: Props) {
             borderTop: lineTop ? "var(--line-width) solid var(--line)" : undefined,
         };
         const canPick = onPick !== null && options.includes(owner);
-        return <div key={square} className={"square " + look(owner)} style={style} onClick={canPick ? () => onPick(owner) : undefined} />;
+        return <div key={square} className={"square " + lookOf(owner, props)} style={style} onClick={canPick ? () => onPick(owner) : undefined} />;
     });
 
     const labels = Array.from(new Set(owners)).map((owner) => {
@@ -79,7 +80,7 @@ export function FloorBoard({ game, room, lit, options, onPick }: Props) {
                 <span className={owner === game.playerId ? "label-player me" : "label-player"}>{name}</span>
             </>
         );
-        const names = "label on-" + (look(owner) || "blue");
+        const names = "label on-" + lookOf(owner, props);
         if (onPick && options.includes(owner)) {
             return <button key={owner} className={names} style={style} onClick={() => onPick(owner)}>{text}</button>;
         }
