@@ -1,0 +1,123 @@
+// Decides if a guess is right. Forgiving about typos, capitals, accents and punctuation.
+
+export type GuessResult = "correct" | "close" | "wrong";
+
+// Real words that are one or two letters away from an answer but mean something else.
+const notTypos = ["austria", "mouse", "cow", "viola"];
+
+// "It's a Golden-Retriever!" -> "golden retriever"
+export function normalize(text: string): string {
+
+    let result = text
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")    // é -> e
+        .replace(/&/g, " and ")
+        .replace(/['’.]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    // drop filler from the front, more than once if needed ("um is it a lion")
+    const filler = /^(um|uh|is it|its|it is|i think|thats|that is|a|an|the) /;
+    while (filler.test(result)) {
+        result = result.replace(filler, "");
+    }
+
+    return result;
+}
+
+// Form used for comparing: no spaces and no plural s, so "kitkats" equals "Kit Kat"
+function toKey(text: string): string {
+
+    const joined = normalize(text).replace(/ /g, "");
+    if (joined.length >= 4 && joined.endsWith("s")) {
+        return joined.slice(0, -1);
+    }
+    return joined;
+}
+
+// How many typos separate two words. Adding, removing, changing or swapping letters each count as one.
+export function countTypos(a: string, b: string): number {
+
+    const table: number[][] = [];
+
+    for (let i = 0; i <= a.length; i++) {
+        table.push([i]);
+        for (let j = 1; j <= b.length; j++) {
+            if (i === 0) {
+                table[i][j] = j;
+                continue;
+            }
+            const change = a[i - 1] === b[j - 1] ? 0 : 1;
+            let best = Math.min(table[i - 1][j] + 1, table[i][j - 1] + 1, table[i - 1][j - 1] + change);
+            const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+            if (swapped) {
+                best = Math.min(best, table[i - 2][j - 2] + 1);
+            }
+            table[i][j] = best;
+        }
+    }
+
+    return table[a.length][b.length];
+}
+
+// Longer answers allow more typos. Numbers must be exact.
+function allowedTypos(answer: string): number {
+
+    if (/[0-9]/.test(answer) || answer.length <= 3) return 0;
+    if (answer.length <= 7) return 1;
+    if (answer.length <= 12) return 2;
+    return 3;
+}
+
+// otherAnswers = every other answer in the category. If the guess fits one of those better
+// (say "Black widow" when the picture is something else) it is a wrong answer, not a typo.
+export function checkGuess(guess: string, accepted: string[], otherAnswers: string[]): GuessResult {
+
+    const guessKey = toKey(guess);
+    if (guessKey === "") {
+        return "wrong";
+    }
+
+    let bestTypos = Infinity;
+    let isTypo = false;
+
+    for (const answer of accepted) {
+        const answerKey = toKey(answer);
+        if (guessKey === answerKey) {
+            return "correct";
+        }
+        const typos = countTypos(guessKey, answerKey);
+        const sameStart = guessKey[0] === answerKey[0];
+        const shortAnswer = answerKey.length <= 5;
+        if (typos <= allowedTypos(answerKey) && (sameStart || !shortAnswer)) {
+            isTypo = true;
+        }
+        if (answerKey.length >= 5) {
+            bestTypos = Math.min(bestTypos, typos);
+        }
+    }
+
+    if (notTypos.includes(guessKey)) {
+        return "wrong";
+    }
+    for (const other of otherAnswers) {
+        if (countTypos(guessKey, toKey(other)) < bestTypos) {
+            return "wrong";
+        }
+    }
+
+    if (isTypo) return "correct";
+    return bestTypos <= 3 && guessKey.length >= 4 ? "close" : "wrong";
+}
+
+// Speech recognition returns several guesses at once, typing returns one. Best result wins.
+export function checkGuesses(guesses: string[], accepted: string[], otherAnswers: string[]): GuessResult {
+
+    let best: GuessResult = "wrong";
+    for (const guess of guesses) {
+        const result = checkGuess(guess, accepted, otherAnswers);
+        if (result === "correct") return "correct";
+        if (result === "close") best = "close";
+    }
+    return best;
+}
