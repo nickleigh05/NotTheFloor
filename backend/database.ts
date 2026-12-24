@@ -1,0 +1,61 @@
+// Saves players and results in a SQLite file. SQLite is built into Node, nothing to install.
+
+import { DatabaseSync } from "node:sqlite";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const folder = join(import.meta.dirname, "..", "database");
+const db = new DatabaseSync(process.env.DATABASE_FILE ?? join(folder, "game.db"));
+db.exec("PRAGMA journal_mode = WAL");
+db.exec(readFileSync(join(folder, "schema.sql"), "utf8"));
+
+export type SavedPlayer = { id: string; token: string; name: string };
+
+function hashToken(token: string): string {
+    return createHash("sha256").update(token).digest("hex");
+}
+
+// A known token gives the same player back. Anything else makes a new player.
+export function findOrCreatePlayer(token: string | undefined, name: string): SavedPlayer {
+
+    if (token) {
+        const row = db.prepare("SELECT id FROM players WHERE token_hash = ?").get(hashToken(token));
+        if (row) {
+            const id = row.id as string;
+            db.prepare("UPDATE players SET name = ? WHERE id = ?").run(name, id);
+            return { id: id, token: token, name: name };
+        }
+    }
+
+    const id = randomUUID();
+    const newToken = randomBytes(24).toString("hex");
+    db.prepare("INSERT INTO players (id, token_hash, name) VALUES (?, ?, ?)").run(id, hashToken(newToken), name);
+    return { id: id, token: newToken, name: name };
+}
+
+// Bots are not in the players table, so for them these updates simply match nothing
+export function saveDuel(winnerId: string, loserId: string): void {
+
+    db.prepare("UPDATE players SET duels_won = duels_won + 1 WHERE id = ?").run(winnerId);
+    db.prepare("UPDATE players SET duels_lost = duels_lost + 1 WHERE id = ?").run(loserId);
+}
+
+export function saveGame(size: number, playerIds: string[], winnerId: string, winnerName: string, winnerIsBot: boolean): void {
+
+    db.prepare("INSERT INTO games (size, winner_name, winner_id) VALUES (?, ?, ?)")
+        .run(size, winnerName, winnerIsBot ? null : winnerId);
+    for (const id of playerIds) {
+        db.prepare("UPDATE players SET games_played = games_played + 1 WHERE id = ?").run(id);
+    }
+    db.prepare("UPDATE players SET games_won = games_won + 1 WHERE id = ?").run(winnerId);
+}
+
+export function getLeaderboard(): object[] {
+
+    return db.prepare(`
+        SELECT name, games_won AS gamesWon, games_played AS gamesPlayed, duels_won AS duelsWon, duels_lost AS duelsLost
+        FROM players WHERE games_played > 0
+        ORDER BY games_won DESC, duels_won DESC LIMIT 20
+    `).all();
+}

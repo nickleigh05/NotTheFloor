@@ -1,0 +1,172 @@
+// Starts everything: web server (images, categories, leaderboard, the frontend) and the WebSocket at /ws.
+
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createReadStream, statSync } from "node:fs";
+import { extname, join, normalize, sep } from "node:path";
+import { WebSocketServer, type WebSocket } from "ws";
+import { findOrCreatePlayer, getLeaderboard, saveDuel, saveGame } from "./database.ts";
+import { Lobby } from "./lobby.ts";
+import { normalTiming, type Timing } from "./room.ts";
+import { listCategories } from "./questions.ts";
+import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
+
+const port = Number(process.env.PORT ?? 3000);
+const root = join(import.meta.dirname, "..");
+const imageFolder = join(root, "backend", "content", "images");
+const frontendFolder = process.env.FRONTEND_DIR ?? join(root, "frontend", "dist");
+const maxMessagesPerSecond = 20;
+
+const fileTypes: Record<string, string> = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+    ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
+    ".ico": "image/x-icon", ".woff2": "font/woff2", ".mp3": "audio/mpeg",
+};
+
+
+// ======================================= web server =======================================
+
+function sendJson(response: ServerResponse, status: number, body: unknown): void {
+    response.writeHead(status, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+    response.end(JSON.stringify(body));
+}
+
+// Returns false if the file does not exist
+function sendFile(response: ServerResponse, folder: string, name: string): boolean {
+    const path = normalize(join(folder, name));
+    if (!path.startsWith(folder + sep)) return false;       // blocks tricks like /images/../../secret
+    const stats = statSync(path, { throwIfNoEntry: false });
+    if (!stats || !stats.isFile()) return false;
+    response.writeHead(200, {
+        "Content-Type": fileTypes[extname(path)] ?? "application/octet-stream",
+        "Content-Length": stats.size,
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": folder === imageFolder ? "public, max-age=86400" : "no-cache",
+    });
+    createReadStream(path).on("error", () => response.destroy()).pipe(response);
+    return true;
+}
+
+function handleRequest(request: IncomingMessage, response: ServerResponse): void {
+    let path: string;
+    try {
+        path = decodeURIComponent((request.url ?? "/").split("?")[0]);
+    } catch {
+        return sendJson(response, 400, { error: "Bad address" });
+    }
+    if (path.includes("\0")) return sendJson(response, 400, { error: "Bad address" });
+
+    if (path === "/api/health") return sendJson(response, 200, { ok: true });
+    if (path === "/api/categories") return sendJson(response, 200, listCategories());
+    if (path === "/api/leaderboard") return sendJson(response, 200, getLeaderboard());
+    if (path.startsWith("/images/")) {
+        if (!sendFile(response, imageFolder, path.slice("/images/".length))) sendJson(response, 404, { error: "Not found" });
+        return;
+    }
+    if (sendFile(response, frontendFolder, path === "/" ? "index.html" : path)) return;
+    sendJson(response, 404, { error: "Not found" });
+}
+
+const server = createServer(handleRequest);
+
+
+// ======================================= websocket =======================================
+
+type Session = { playerId: string; name: string };
+
+const sockets = new Map<string, WebSocket>();       // player id -> their current connection
+
+function send(playerId: string, message: ServerMessage): void {
+    const socket = sockets.get(playerId);
+    if (socket && socket.readyState === socket.OPEN) {
+        socket.send(JSON.stringify(message));
+    }
+}
+
+// GAME_SPEED=10 makes everything ten times faster, for tests
+const speed = Number(process.env.GAME_SPEED ?? 1);
+const timing: Timing = {
+    duelClock: normalTiming.duelClock / speed,
+    publicLobby: normalTiming.publicLobby / speed,
+    randomizer: normalTiming.randomizer / speed,
+    challenge: normalTiming.challenge / speed,
+    intro: normalTiming.intro / speed,
+    duelOver: normalTiming.duelOver / speed,
+    decision: normalTiming.decision / speed,
+    absent: normalTiming.absent / speed,
+    botThink: normalTiming.botThink / speed,
+};
+
+const lobby = new Lobby({ send: send, duelFinished: saveDuel, gameFinished: saveGame }, timing);
+const webSockets = new WebSocketServer({ server: server, path: "/ws", maxPayload: 4096 });
+
+function sayHello(socket: WebSocket, message: ClientMessage): Session | null {
+    if (message.type !== "hello" || typeof message.name !== "string" || message.name.trim() === "") {
+        socket.send(JSON.stringify({ type: "error", message: "Say hello with a name first" }));
+        return null;
+    }
+    const token = typeof message.token === "string" ? message.token : undefined;
+    const player = findOrCreatePlayer(token, message.name.trim().slice(0, 20));
+
+    const oldSocket = sockets.get(player.id);
+    sockets.set(player.id, socket);
+    if (oldSocket) oldSocket.close(4000, "Opened in another tab");
+
+    send(player.id, { type: "welcome", playerId: player.id, token: player.token, name: player.name, categories: listCategories() });
+    lobby.connected(player.id);
+    return { playerId: player.id, name: player.name };
+}
+
+webSockets.on("connection", (socket: WebSocket) => {
+
+    let session: Session | null = null;
+    let messagesThisSecond = 0;
+    let isAlive = true;
+
+    const everySecond = setInterval(() => { messagesThisSecond = 0; }, 1000);
+
+    // notices connections that died without saying goodbye (laptop closed, wifi gone)
+    const heartbeat = setInterval(() => {
+        if (!isAlive) return socket.terminate();
+        isAlive = false;
+        socket.ping();
+    }, 10000);
+    socket.on("pong", () => { isAlive = true; });
+    socket.on("error", () => socket.terminate());
+
+    socket.on("message", (data) => {
+        messagesThisSecond++;
+        if (messagesThisSecond > maxMessagesPerSecond) return;
+
+        let message: ClientMessage;
+        try {
+            message = JSON.parse(data.toString());
+        } catch {
+            return socket.send(JSON.stringify({ type: "error", message: "That was not JSON" }));
+        }
+        if (typeof message !== "object" || message === null) return;
+
+        if (!session) {
+            session = sayHello(socket, message);
+            return;
+        }
+        try {
+            lobby.handle(session.playerId, session.name, message);
+        } catch (error) {
+            console.error("Problem handling a message:", error);    // one bad message must not stop everyone's game
+        }
+    });
+
+    socket.on("close", () => {
+        clearInterval(everySecond);
+        clearInterval(heartbeat);
+        // skip this if the player already came back on a newer connection
+        if (session && sockets.get(session.playerId) === socket) {
+            sockets.delete(session.playerId);
+            lobby.disconnected(session.playerId);
+        }
+    });
+});
+
+server.listen(port, () => {
+    console.log("NotTheFloor is running on http://localhost:" + port);
+});

@@ -1,0 +1,4 @@
+# the local database, created when the server starts
+*.db
+*.db-shm
+*.db-wal

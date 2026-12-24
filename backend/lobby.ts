@@ -1,0 +1,169 @@
+// Keeps track of all rooms and of which player is in which room. Every browser message ends up here.
+
+import { Room, normalTiming, type RoomEvents, type Timing } from "./room.ts";
+import { categories } from "./questions.ts";
+import { boardSizes, type ClientMessage, type ServerMessage } from "../shared/protocol.ts";
+
+const maxRooms = 500;
+const lobbyGraceMs = 15000;     // time to reconnect before losing your spot in a lobby
+const emptyRoomMs = 60000;      // a game nobody is watching is closed after this
+
+export class Lobby {
+
+    rooms = new Map<string, Room>();
+    roomOfPlayer = new Map<string, Room>();
+    events: RoomEvents;
+    timing: Timing;
+
+    constructor(events: RoomEvents, timing: Timing = normalTiming) {
+        this.events = events;
+        this.timing = timing;
+    }
+
+    fail(playerId: string, message: string): void {
+        this.events.send(playerId, { type: "error", message: message });
+    }
+
+    makeCode(): string {
+        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";       // no I and O, they look like 1 and 0
+        while (true) {
+            let code = "";
+            for (let i = 0; i < 4; i++) {
+                code += letters[Math.floor(Math.random() * letters.length)];
+            }
+            if (!this.rooms.has(code)) return code;
+        }
+    }
+
+    createRoom(size: number, isPublic: boolean): Room | null {
+        if (this.rooms.size >= maxRooms) return null;
+        const room = new Room(this.makeCode(), size, isPublic, this.events, this.timing);
+        this.rooms.set(room.code, room);
+        return room;
+    }
+
+    join(playerId: string, name: string, room: Room): void {
+        this.leave(playerId);
+        this.roomOfPlayer.set(playerId, room);
+        room.addPlayer(playerId, name, false);
+    }
+
+    leave(playerId: string): void {
+        const room = this.roomOfPlayer.get(playerId);
+        if (!room) return;
+        this.roomOfPlayer.delete(playerId);
+        room.leave(playerId);
+        this.closeIfEmpty(room);
+    }
+
+    closeIfEmpty(room: Room): void {
+        // someone may still be on their way back, as long as they did not press leave
+        const someoneMayReturn = room.players.some((player) => this.roomOfPlayer.get(player.id) === room);
+        if (someoneMayReturn) return;
+        this.close(room);
+    }
+
+    close(room: Room): void {
+        room.clearTimers();
+        this.rooms.delete(room.code);
+        for (const player of room.players) {
+            if (this.roomOfPlayer.get(player.id) === room) {
+                this.roomOfPlayer.delete(player.id);
+            }
+        }
+    }
+
+    connected(playerId: string): void {
+        const room = this.roomOfPlayer.get(playerId);
+        if (room) room.setConnected(playerId, true);
+    }
+
+    disconnected(playerId: string): void {
+        const room = this.roomOfPlayer.get(playerId);
+        if (!room) return;
+        room.setConnected(playerId, false);
+
+        setTimeout(() => {
+            const player = room.getPlayer(playerId);
+            const stillGone = this.roomOfPlayer.get(playerId) === room && player && !player.connected;
+            if (stillGone && room.phase === "lobby") this.leave(playerId);
+        }, lobbyGraceMs).unref();
+
+        setTimeout(() => {
+            if (this.rooms.get(room.code) === room && !room.hasConnectedHumans()) this.close(room);
+        }, emptyRoomMs).unref();
+    }
+
+    handle(playerId: string, name: string, message: ClientMessage): void {
+
+        // messages that work without being in a room
+        switch (message.type) {
+            case "createRoom": {
+                if (!boardSizes.includes(message.size)) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
+                // everyone needs their own category, plus one spare for the mystery round
+                if (message.size >= categories.size) return this.fail(playerId, "Not enough categories for that board. Run: npm run images");
+                const room = this.createRoom(message.size, message.isPublic === true);
+                if (!room) return this.fail(playerId, "The server is full, try again later");
+                return this.join(playerId, name, room);
+            }
+            case "joinRoom": {
+                const room = this.rooms.get(String(message.code).trim().toUpperCase());
+                if (!room) return this.fail(playerId, "No room with that code");
+                if (this.roomOfPlayer.get(playerId) === room) return room.sendState();
+                if (!room.canJoin()) return this.fail(playerId, "That room is full or already playing");
+                return this.join(playerId, name, room);
+            }
+            case "quickPlay": {
+                const current = this.roomOfPlayer.get(playerId);
+                if (current && current.isPublic && current.phase === "lobby") return current.sendState();
+                const open = Array.from(this.rooms.values()).find((room) => room.isPublic && room.canJoin());
+                const room = open ?? this.createRoom(9, true);
+                if (!room) return this.fail(playerId, "The server is full, try again later");
+                return this.join(playerId, name, room);
+            }
+            case "leaveRoom": {
+                this.leave(playerId);
+                const reply: ServerMessage = { type: "leftRoom" };
+                return this.events.send(playerId, reply);
+            }
+        }
+
+        const room = this.roomOfPlayer.get(playerId);
+        if (!room) return this.fail(playerId, "Join a room first");
+
+        switch (message.type) {
+            case "chooseCategory":
+                return room.chooseCategory(playerId, message.categoryId);
+            case "startGame":
+                if (room.phase !== "lobby" || room.hostId !== playerId) return this.fail(playerId, "Only the host can start the game");
+                return room.startGame();
+            case "challenge":
+                return room.challenge(playerId, message.opponentId);
+            case "useBoost":
+                return room.useBoost(playerId);
+            case "guess": {
+                if (!Array.isArray(message.guesses)) return this.fail(playerId, "guesses must be a list");
+                const guesses = message.guesses.filter((guess) => typeof guess === "string" && guess.trim() !== "")
+                    .slice(0, 5).map((guess) => guess.slice(0, 80));
+                if (guesses.length === 0) return;
+                return room.guess(playerId, guesses);
+            }
+            case "pass":
+                return room.pass(playerId);
+            case "decide":
+                return room.decide(playerId, message.choice);
+            case "chooseFinalCategory":
+                return room.chooseFinalCategory(playerId, message.categoryId);
+            case "playAgain":
+                if (room.phase !== "gameOver" || room.hostId !== playerId) return this.fail(playerId, "Only the host can start a new game");
+                for (const player of room.players) {
+                    if (!player.connected && this.roomOfPlayer.get(player.id) === room) {
+                        this.roomOfPlayer.delete(player.id);        // gone, so they lose their spot
+                    }
+                }
+                return room.playAgain();
+            default:
+                return this.fail(playerId, "Unknown message type");
+        }
+    }
+}

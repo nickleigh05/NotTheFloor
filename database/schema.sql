@@ -1,0 +1,20 @@
+-- Runs every time the server starts, so every statement must be safe to repeat.
+
+CREATE TABLE IF NOT EXISTS players (
+    id            TEXT PRIMARY KEY,
+    token_hash    TEXT NOT NULL UNIQUE,     -- the browser keeps the real token
+    name          TEXT NOT NULL,
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    duels_won     INTEGER NOT NULL DEFAULT 0,
+    duels_lost    INTEGER NOT NULL DEFAULT 0,
+    games_played  INTEGER NOT NULL DEFAULT 0,
+    games_won     INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS games (
+    id            INTEGER PRIMARY KEY,
+    size          INTEGER NOT NULL,
+    winner_name   TEXT NOT NULL,
+    winner_id     TEXT REFERENCES players(id),      -- NULL when a bot won
+    finished_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
