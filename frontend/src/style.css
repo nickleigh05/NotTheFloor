@@ -1,20 +1,21 @@
-/* Modeled on the set of The Floor: a dark glossy stage, one continuous blue LED floor cut by thin
-   pale lines, and strip lights around everything.
+/* Modeled on the set of The Floor: a dark stage and blue LED squares lit from behind, brightest in the
+   middle. A glowing white line runs around every territory, inside it there are only faint seams.
    One rule everywhere: yellow means YOU are selected. A selected rival lights up white.
    --light is the color of the strip lights: blue normally, yellow while the game waits for you (.mine). */
 
 :root {
-    --stage: #07071a;
-    --panel: #10143a;
-    --floor: #2c50c4;
-    --floor-light: #3d73dc;
-    --floor-dark: #18256f;
-    --line: #c9dcff;
+    --stage: #03060f;
+    --panel: #081230;
+    --floor: #0a5fe0;           /* THE blue */
+    --floor-lit: #1c7bff;       /* the lamp in the middle of a square */
+    --floor-dark: #06307a;      /* a square that is switched off */
+    --line: #ffffff;
     --chalk: #ffffff;
-    --soft: #a9bcf0;
-    --ink: #07071a;
-    --yellow: #ffcf1f;
-    --light: #4d84e6;
+    --soft: #b4ccff;
+    --ink: #03060f;
+    --yellow: #ffd400;          /* THE yellow */
+    --yellow-lit: #ffe44d;
+    --light: #0a5fe0;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -32,8 +33,8 @@ body {
 main {
     min-height: 100dvh;
     background:
-        linear-gradient(200deg, rgb(47 84 183 / 0.5), transparent 38%),
-        linear-gradient(160deg, rgb(47 84 183 / 0.5), transparent 38%),
+        linear-gradient(200deg, rgb(10 95 224 / 0.38), transparent 38%),
+        linear-gradient(160deg, rgb(10 95 224 / 0.38), transparent 38%),
         var(--stage);
 }
 .mine { --light: var(--yellow); }
@@ -78,16 +79,17 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
     grid-template-columns: repeat(9, 1fr);
     transform: rotateX(48deg);
     transform-origin: 50% 0;
-    background: linear-gradient(180deg, var(--floor-dark), var(--floor) 45%, var(--floor-light));
+    background: var(--floor);
     border: 2px solid var(--line);
     border-bottom: 7px solid var(--yellow);
-    box-shadow: 0 30px 90px rgb(77 132 230 / 0.55);
+    box-shadow: 0 30px 90px rgb(10 95 224 / 0.6);
 }
 .hero-grid span {
     aspect-ratio: 1;
     display: grid;
     place-items: center;
-    border: 1px solid rgb(201 220 255 / 0.55);
+    border: 1px solid rgb(3 6 15 / 0.45);
+    background: radial-gradient(circle, var(--floor-lit), var(--floor) 75%);
     font-size: calc(var(--width) * 0.098);
     font-weight: 900;
     font-stretch: 112%;
@@ -124,7 +126,7 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
 
 .rules { display: grid; gap: 10px; margin-bottom: 36px; }
 .rules li { padding-left: 24px; position: relative; }
-.rules li::before { content: ""; position: absolute; left: 0; top: 0.42em; width: 11px; height: 11px; background: var(--floor-light); }
+.rules li::before { content: ""; position: absolute; left: 0; top: 0.42em; width: 11px; height: 11px; background: var(--floor); }
 .rules li:first-child::before { background: var(--yellow); }
 .leaders { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .leaders th { text-align: left; font-weight: 500; color: var(--soft); font-size: 0.9375rem; }
@@ -150,7 +152,7 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
 .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 1px; padding: 1px; }
 .category { min-height: 80px; border: 0; box-shadow: 0 0 0 1px var(--line); padding: 10px 12px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; line-height: 1.15; }
 .category.open { background: var(--floor); }
-.category.open:hover { background: var(--floor-light); }
+.category.open:hover { background: var(--floor); }
 .category.yellow { background: var(--yellow); color: var(--ink); }
 .category.taken { background: var(--floor-dark); color: var(--soft); }
 .category:focus-visible { outline-offset: -5px; }
@@ -168,7 +170,7 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
     gap: 12px 28px;
     padding: 14px clamp(16px, 3.4vw, 44px);
     background: var(--panel);
-    border-top: 3px solid var(--floor-light);
+    border-top: 3px solid var(--floor);
 }
 .lobby-go .button { font-size: 1.1875rem; white-space: nowrap; }
 
@@ -192,14 +194,14 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
 
 .floor-frame { grid-column: 2; perspective: 2200px; perspective-origin: 50% 0; padding: 0 36px; }
 .floor {
-    --line-width: 2px;
+    --line-width: clamp(2px, 0.6cqw, 4px);
     --label: 1.25rem;
     display: grid;
     width: min(100vw - 24px, (100dvh - 186px) * 0.94, 860px);
     aspect-ratio: 1;
     transform: rotateX(20deg);
     transform-origin: 50% 0;
-    background: linear-gradient(180deg, var(--floor-dark), var(--floor) 55%, var(--floor-light));
+    background: var(--floor);
     border: 3px solid var(--light);
     border-bottom-width: 9px;
     box-shadow: 0 24px 90px color-mix(in srgb, var(--light) 45%, transparent);
@@ -211,20 +213,20 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
 .floor.size-4 { --label: clamp(0.8rem, 3.3cqw, 1.5rem); }
 .floor.size-5 { --label: clamp(0.72rem, 2.7cqw, 1.25rem); }
 
-.square, .label { transition: background-color 0.1s, color 0.1s; }
-.square.selected { background-color: var(--yellow); }
-.square.lit { background-color: var(--chalk); }
-.square.faded { background-color: rgb(7 7 26 / 0.62); }
-.square.option { background-color: rgb(120 170 255 / 0.5); }
-.square.pickable { cursor: pointer; background-color: #6ea4ff; animation: call 0.7s infinite alternate; }
-@keyframes call { to { background-color: #d3e4ff; } }
+/* --seam is the faint line inside a territory, the white border around it comes from FloorBoard */
+.square { --lamp: var(--floor-lit); --base: var(--floor); --seam: rgb(3 6 15 / 0.35); background: radial-gradient(circle, var(--lamp), var(--base) 75%); box-shadow: inset 0 0 0 1px var(--seam); }
+.square.selected { --lamp: var(--yellow-lit); --base: var(--yellow); --seam: rgb(3 6 15 / 0.15); }
+.square.lit { --lamp: #ffffff; --base: #ffffff; --seam: rgb(3 6 15 / 0.12); }
+.square.faded { --lamp: var(--floor-dark); --base: #041d4d; }
+.square.pickable { cursor: pointer; animation: call 0.55s infinite alternate ease-in-out; }
+@keyframes call { from { filter: brightness(0.85); } to { filter: brightness(1.35); } }
 
 .label { z-index: 1; border: 0; background: none; color: var(--chalk); padding: 0.4em; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.05; pointer-events: none; }
 button.label { pointer-events: auto; }
 button.label:focus-visible { outline: 4px solid var(--ink); outline-offset: -8px; }
 button.label:hover .label-category { text-decoration: underline; text-decoration-thickness: 0.12em; text-underline-offset: 0.15em; }
-.on-selected, .on-lit, .on-pickable { color: var(--ink); }
-.on-faded { color: #8b9cd6; }
+.on-selected, .on-lit { color: var(--ink); }
+.on-faded { color: #7f9fdc; }
 .label-category { font-weight: 800; font-stretch: 78%; max-width: 100%; }
 .size-5 .label { padding: 0.25em; }
 .size-5 .label-category { font-stretch: 68%; }
@@ -241,7 +243,7 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
 .choices { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); max-height: calc(100dvh - 230px); overflow-y: auto; }
 .choice { width: 100%; border: 0; padding: 12px 16px; text-align: left; background: var(--floor); display: grid; line-height: 1.25; }
 .choice strong { font-size: 1.1875rem; }
-.choice span { font-size: 0.9375rem; color: #dbe6ff; }
+.choice span { font-size: 0.9375rem; }
 .choice:hover { background: var(--yellow); color: var(--ink); }
 .choice:hover span { color: var(--ink); }
 .choice:focus-visible { outline-offset: -5px; }
@@ -253,7 +255,7 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
 
 /* one strip, two players: time you lose is ground you lose */
 .sides { display: flex; border-bottom: 2px solid var(--line); }
-.side { flex-basis: 0; min-width: 128px; height: clamp(76px, 13dvh, 116px); padding: 10px 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative; background: var(--floor-dark); color: var(--soft); transition: background-color 0.15s; }
+.side { flex-basis: 0; min-width: 128px; height: clamp(76px, 13dvh, 116px); padding: 10px 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative; background: var(--floor); color: var(--chalk); transition: background-color 0.15s; }
 .side + .side { border-left: 2px solid var(--line); align-items: flex-end; text-align: right; }
 .side.selected { background: var(--yellow); color: var(--ink); }
 .side.lit { background: var(--chalk); color: var(--ink); }
@@ -276,13 +278,13 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
 .photo { width: 100%; height: 100%; object-fit: contain; }
 .clue { font-weight: 850; font-stretch: 108%; font-size: clamp(1.5rem, 1rem + 3vw, 3.125rem); line-height: 1.2; text-wrap: balance; padding: 0 3%; }
 .symbol { font-size: clamp(5rem, 22dvh, 11rem); line-height: 1; }
-.blank { display: inline-block; width: 2.6em; height: 0.95em; margin: 0 0.12em; vertical-align: -0.14em; background: var(--floor-light); }
+.blank { display: inline-block; width: 2.6em; height: 0.95em; margin: 0 0.12em; vertical-align: -0.14em; background: var(--floor); }
 
 .record { height: 100%; max-width: 100%; aspect-ratio: 1; padding: 7%; text-align: left; display: flex; flex-direction: column; justify-content: space-between; container-type: inline-size; }
 .record-0 { background: linear-gradient(180deg, var(--yellow) 72%, var(--floor) 72%); }
 .record-1 { background: linear-gradient(90deg, var(--line) 84%, var(--floor) 84%); }
 .record-2 { background: radial-gradient(circle at 100% 100%, var(--yellow) 26%, var(--floor) 26%); color: var(--chalk); }
-.record-3 { background: linear-gradient(135deg, var(--floor-dark) 70%, var(--floor-light) 70%); color: var(--chalk); }
+.record-3 { background: linear-gradient(135deg, var(--floor-dark) 70%, var(--floor) 70%); color: var(--chalk); }
 .record-0 .record-artist { color: var(--chalk); }
 .record-title { font-weight: 900; font-stretch: 110%; font-size: 10cqw; line-height: 1.14; }
 .record-title .blank { background: var(--chalk); box-shadow: inset 0 0 0 2px var(--ink); }

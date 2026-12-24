@@ -1,4 +1,4 @@
-// Draws the floor: one blue sheet with thin lines between territories. Taking a square erases the line,
+// Draws the floor: blue lit squares with a white line around every territory. Taking a square moves the line,
 // and the category name is written across the biggest open part of the slab.
 
 import type { CSSProperties } from "react";
