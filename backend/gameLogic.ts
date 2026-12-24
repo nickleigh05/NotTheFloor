@@ -1,6 +1,6 @@
 // game logic for the floor
 
-const clock = 45000;    // 45 seconds is the starting clock time for a duel
+export const clock = 45000;    // 45 seconds is the starting clock time for a duel
 
 export type whichPlayer = "A" | "B";
 
@@ -23,13 +23,14 @@ export type DuelState = {
 // =============================================================================================================
 
 
-export function createDuel(playerA: string, playerB: string): DuelState {
+// A is always the challenger, so A goes first. The start times are only passed in when someone has a time boost.
+export function createDuel(playerA: string, playerB: string, startMsA: number = clock, startMsB: number = clock): DuelState {
 
     return {
 
         players: {
-            A: {name: playerA, remainingMs: clock},
-            B: {name: playerB, remainingMs: clock},
+            A: {name: playerA, remainingMs: startMsA},
+            B: {name: playerB, remainingMs: startMsB},
         },
 
         activePlayer: "A",
@@ -97,12 +98,13 @@ export function tickDown(duel: DuelState, elapsedMs: number): DuelState {
 
 export function getWinner(duel: DuelState): whichPlayer | null {
 
+    // running out of time means you LOSE, so the other player is the winner
     if (duel.players.A.remainingMs <= 0) {
-        return "A";
+        return "B";
     }
 
     if (duel.players.B.remainingMs <= 0) {
-        return "B";
+        return "A";
     }
 
     return null;
