@@ -130,4 +130,67 @@ export const textCategories: TextCategory[] = [
             "Scott Summers => Cyclops", "Raven Darkhölme => Mystique", "Frank Castle => The Punisher | Punisher", "Marc Spector => Moon Knight", "Sam Wilson => Falcon | Captain America", "Bucky Barnes => Winter Soldier",
         ],
     },
+    {
+        id: "tv-shows", name: "TV Shows", prompt: "Fill in the missing word", kind: "blank",
+        items: [
+            "Breaking ____ => Bad", "Game of ____ => Thrones", "Stranger ____ => Things", "Grey's ____ => Anatomy", "The Big Bang ____ => Theory", "How I Met Your ____ => Mother", "The Walking ____ => Dead", "Orange Is the New ____ => Black",
+            "The Golden ____ => Girls", "Arrested ____ => Development", "Parks and ____ => Recreation | Rec", "Curb Your ____ => Enthusiasm", "Saturday Night ____ => Live", "Sex and the ____ => City", "Desperate ____ => Housewives", "The West ____ => Wing",
+            "House of ____ (Kevin Spacey) => Cards", "Better Call ____ => Saul", "Peaky ____ => Blinders", "Downton ____ => Abbey", "Law & ____ => Order", "Dancing with the ____ => Stars", "Wheel of ____ => Fortune", "The Price Is ____ => Right",
+            "Family ____ (Steve Harvey hosts) => Feud", "Who Wants to Be a ____? => Millionaire", "America's Got ____ => Talent", "Everybody Loves ____ => Raymond", "The Fresh Prince of ____ => Bel-Air", "Two and a Half ____ => Men", "It's Always Sunny in ____ => Philadelphia",
+            "Modern ____ => Family", "Schitt's ____ => Creek", "Ted ____ => Lasso", "Squid ____ => Game", "Black ____ (Charlie Brooker) => Mirror", "The Great British ____ Off => Bake | Baking", "Little House on the ____ => Prairie", "Buffy the ____ Slayer => Vampire", "Sons of ____ => Anarchy",
+            "Pretty Little ____ => Liars", "Only Murders in the ____ => Building", "The Queen's ____ => Gambit", "Keeping Up with the ____ => Kardashians", "The Twilight ____ => Zone",
+        ],
+    },
+    {
+        id: "song-titles", name: "Song Titles", prompt: "Fill in the missing word of the title", kind: "blank",
+        items: [
+            "Queen - Bohemian ____ => Rhapsody", "Michael Jackson - Billie ____ => Jean", "Journey - Don't Stop ____ => Believin' | Believing", "ABBA - Dancing ____ => Queen", "Bon Jovi - Livin' on a ____ => Prayer", "Whitney Houston - I Will Always ____ You => Love", "Nirvana - Smells Like Teen ____ => Spirit",
+            "Guns N' Roses - Sweet Child o' ____ => Mine", "Led Zeppelin - Stairway to ____ => Heaven", "Eagles - Hotel ____ => California", "The Beatles - Hey ____ => Jude", "The Beatles - Here Comes the ____ => Sun", "The Beatles - Yellow ____ => Submarine", "Survivor - Eye of the ____ => Tiger",
+            "Toto - ____ (1982) => Africa", "Neil Diamond - Sweet ____ => Caroline", "Britney Spears - ...Baby One More ____ => Time", "Backstreet Boys - I Want It That ____ => Way", "Beyoncé - Single ____ => Ladies", "Lady Gaga - Poker ____ => Face", "Taylor Swift - Shake It ____ => Off",
+            "Adele - Rolling in the ____ => Deep", "Mark Ronson & Bruno Mars - Uptown ____ => Funk", "Ed Sheeran - Shape of ____ => You", "The Weeknd - Blinding ____ => Lights", "Billie Eilish - Bad ____ => Guy", "Miley Cyrus - Wrecking ____ => Ball", "Katy Perry - Teenage ____ => Dream", "Eminem - Lose ____ => Yourself",
+            "The Killers - Mr. ____ => Brightside", "The Rolling Stones - Paint It ____ => Black", "Prince - Purple ____ => Rain", "Bruce Springsteen - Born to ____ => Run", "AC/DC - Highway to ____ => Hell", "Deep Purple - Smoke on the ____ => Water", "Gloria Gaynor - I Will ____ => Survive", "Bee Gees - Stayin' ____ => Alive",
+            "Cyndi Lauper - Girls Just Want to Have ____ => Fun", "Rick Astley - Never Gonna Give You ____ => Up", "Johnny Cash - Ring of ____ => Fire", "Bob Marley - No Woman, No ____ => Cry", "Simon & Garfunkel - The Sound of ____ => Silence", "Elton John - Tiny ____ => Dancer", "Don McLean - American ____ => Pie", "Dolly Parton - 9 to ____ => 5 | five",
+        ],
+    },
+    {
+        id: "state-capitals", name: "U.S. State Capitals", prompt: "Name the state capital", kind: "clue",
+        items: [
+            "Alabama => Montgomery", "Alaska => Juneau", "Arizona => Phoenix", "Arkansas => Little Rock", "California => Sacramento", "Colorado => Denver", "Connecticut => Hartford", "Delaware => Dover", "Florida => Tallahassee", "Georgia => Atlanta", "Hawaii => Honolulu", "Idaho => Boise",
+            "Illinois => Springfield", "Indiana => Indianapolis", "Iowa => Des Moines", "Kansas => Topeka", "Kentucky => Frankfort", "Louisiana => Baton Rouge", "Maine => Augusta", "Maryland => Annapolis", "Massachusetts => Boston", "Michigan => Lansing", "Minnesota => Saint Paul | St Paul",
+            "Mississippi => Jackson", "Missouri => Jefferson City", "Montana => Helena", "Nebraska => Lincoln", "Nevada => Carson City", "New Hampshire => Concord", "New Jersey => Trenton", "New Mexico => Santa Fe", "New York => Albany", "North Carolina => Raleigh", "North Dakota => Bismarck", "Ohio => Columbus",
+            "Oregon => Salem", "Pennsylvania => Harrisburg", "Rhode Island => Providence", "South Carolina => Columbia", "Tennessee => Nashville", "Texas => Austin", "Utah => Salt Lake City", "Virginia => Richmond", "Washington => Olympia", "Wisconsin => Madison",
+        ],
+    },
+    {
+        id: "sports-teams", name: "Sports Teams", prompt: "Name the team", kind: "clue",
+        items: [
+            "Dallas (NFL) => Cowboys", "Green Bay (NFL) => Packers", "Pittsburgh (NFL) => Steelers", "New England (NFL) => Patriots | Pats", "Kansas City (NFL) => Chiefs", "Philadelphia (NFL) => Eagles", "San Francisco (NFL) => 49ers | Niners | forty niners", "Chicago (NFL) => Bears", "Buffalo (NFL) => Bills",
+            "Miami (NFL) => Dolphins", "Seattle (NFL) => Seahawks", "Denver (NFL) => Broncos", "Baltimore (NFL) => Ravens", "Minnesota (NFL) => Vikings", "New Orleans (NFL) => Saints", "Detroit (NFL) => Lions",
+            "Los Angeles (NBA, purple and gold) => Lakers", "Boston (NBA) => Celtics", "Chicago (NBA) => Bulls", "Golden State (NBA) => Warriors", "Miami (NBA) => Heat", "New York (NBA, plays in Manhattan) => Knicks | Knickerbockers", "San Antonio (NBA) => Spurs", "Toronto (NBA) => Raptors", "Milwaukee (NBA) => Bucks", "Dallas (NBA) => Mavericks | Mavs",
+            "Denver (NBA) => Nuggets", "Phoenix (NBA) => Suns", "Orlando (NBA) => Magic", "New York (MLB, plays in the Bronx) => Yankees", "New York (MLB, plays in Queens) => Mets", "Boston (MLB) => Red Sox", "Chicago (MLB, Wrigley Field) => Cubs", "Los Angeles (MLB, National League) => Dodgers", "St. Louis (MLB) => Cardinals | Cards",
+            "Houston (MLB) => Astros", "Atlanta (MLB) => Braves", "Toronto (MLB) => Blue Jays | Jays", "San Diego (MLB) => Padres", "Toronto (NHL) => Maple Leafs | Leafs", "Montreal (NHL) => Canadiens | Habs", "Boston (NHL) => Bruins", "Chicago (NHL) => Blackhawks", "Pittsburgh (NHL) => Penguins | Pens", "Detroit (NHL) => Red Wings | Wings",
+        ],
+    },
+    {
+        id: "disney", name: "Disney", prompt: "Name the Disney or Pixar character or movie", kind: "clue",
+        items: [
+            "She loses a glass slipper => Cinderella", "She bites a poisoned apple => Snow White", "Mermaid who wants legs => Ariel", "Elephant who can fly => Dumbo", "Fawn whose mother is shot => Bambi", "Puppet whose nose grows => Pinocchio", "Princess with very long, magical hair => Rapunzel", "Cub who becomes king => Simba",
+            "He killed Mufasa => Scar", "Blue genie's master => Aladdin", "Princess with a pet tiger => Jasmine", "Bookworm who loves a beast => Belle", "The talking candlestick => Lumiere", "The talking clock => Cogsworth", "She disguises herself as a soldier => Mulan", "Mulan's little dragon => Mushu",
+            "Villain who wants a Dalmatian coat => Cruella de Vil | Cruella", "Sea witch with tentacles => Ursula", "Sleeping Beauty's evil fairy => Maleficent", "Tiny fairy in Peter Pan => Tinker Bell | Tink", "Boy who never grows up => Peter Pan", "Honey-loving bear => Winnie the Pooh | Pooh", "Pooh's gloomy donkey => Eeyore", "Pooh's bouncy friend => Tigger",
+            "Mickey's girlfriend => Minnie Mouse | Minnie", "Mickey's pet dog => Pluto", "Duck in a sailor suit => Donald Duck | Donald", "Snowman who likes warm hugs => Olaf", "Elsa's younger sister => Anna", "Kristoff's reindeer => Sven", "Toy cowboy with a snake in his boot => Woody", "Toy Story's nervous green dinosaur => Rex",
+            "Forgetful blue fish => Dory", "Red race car, number 95 => Lightning McQueen | McQueen", "Rusty tow truck => Mater | Tow Mater", "Rat who can cook => Remy | Ratatouille", "Trash-compacting robot => WALL-E", "Raised by wolves in the jungle => Mowgli", "Relaxed bear in The Jungle Book => Baloo", "Blue alien also called Experiment 626 => Stitch",
+            "She sails to restore the heart of Te Fiti => Moana", "Demigod with a magic fish hook => Maui", "Boy who visits the Land of the Dead => Miguel | Miguel Rivera | Coco", "Colombian family, magical house (movie) => Encanto", "House lifted by balloons (movie) => Up",
+        ],
+    },
+    {
+        id: "video-games", name: "Video Games", prompt: "Name the game or character", kind: "clue",
+        items: [
+            "Mustached plumber in a red cap => Mario | Super Mario", "Fast blue hedgehog => Sonic | Sonic the Hedgehog", "Yellow circle that eats dots => Pac-Man", "Falling blocks make lines => Tetris", "Mining and building with blocks => Minecraft", "Hero with a green tunic and Master Sword => Link | Zelda", "Princess of Hyrule => Zelda | Princess Zelda",
+            "Ape who throws barrels => Donkey Kong", "Mario's green dinosaur => Yoshi", "Spiky turtle king who fights Mario => Bowser | King Koopa", "Pink puffball who inhales enemies => Kirby", "Archaeologist with twin pistols => Lara Croft | Tomb Raider", "Master Chief's series => Halo", "Kratos, Spartan warrior (series) => God of War", "Battle royale with a Battle Bus => Fortnite",
+            "Gotta catch 'em all => Pokémon", "Spot the impostor on a spaceship => Among Us", "Slingshots versus green pigs => Angry Birds", "Match sweets on your phone => Candy Crush | Candy Crush Saga", "Run a household of virtual people => The Sims | Sims", "Steal cars in Los Santos => Grand Theft Auto | GTA | Grand Theft Auto V | GTA V | GTA 5", "Arthur Morgan, outlaw (series) => Red Dead Redemption | Red Dead | Red Dead Redemption 2",
+            "Finish him! => Mortal Kombat", "Ryu, Ken and Chun-Li's series => Street Fighter", "Zombies and the Umbrella Corporation => Resident Evil", "Move to an island, owe Tom Nook => Animal Crossing", "Drop banana peels to win the Nintendo race => Mario Kart", "Two paddles and a ball, 1972 => Pong", "Shoot rows of descending aliens, 1978 => Space Invaders", "Get an amphibian across the road => Frogger",
+            "Cloud Strife vs. Sephiroth => Final Fantasy | Final Fantasy VII | FF7", "Geralt of Rivia => The Witcher | Witcher", "Dragonborn in Tamriel => Skyrim | The Elder Scrolls", "Vault Boy, nuclear wasteland (series) => Fallout", "The cake is a lie => Portal", "Joel and Ellie => The Last of Us | Last of Us", "Orange marsupial who smashes crates => Crash Bandicoot | Crash", "Purple dragon hero => Spyro | Spyro the Dragon",
+            "Cars playing soccer => Rocket League", "Solid Snake's series => Metal Gear | Metal Gear Solid", "Bounty hunter Samus Aran (series) => Metroid", "Inherit grandpa's farm in Pelican Town => Stardew Valley", "You have died of dysentery => The Oregon Trail", "Shoot demons on the moons of Mars, 1993 => Doom", "Plastic guitar with colored buttons => Guitar Hero",
+        ],
+    },
 ];
