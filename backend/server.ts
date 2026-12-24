@@ -2,6 +2,7 @@
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createReadStream, statSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
 import { findOrCreatePlayer, getLeaderboard, saveDuel, saveGame } from "./database.ts";
@@ -169,4 +170,11 @@ webSockets.on("connection", (socket: WebSocket) => {
 
 server.listen(port, () => {
     console.log("NotTheFloor is running on http://localhost:" + port);
+    for (const addresses of Object.values(networkInterfaces())) {
+        for (const address of addresses ?? []) {
+            if (address.family === "IPv4" && !address.internal) {
+                console.log("On your own network: http://" + address.address + ":" + port);
+            }
+        }
+    }
 });

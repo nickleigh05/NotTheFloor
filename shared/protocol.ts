@@ -20,7 +20,10 @@ export type ClientMessage =
     | { type: "startGame" }                                     // lobby, host only. Empty squares become bots
     | { type: "challenge"; opponentId: string }                 // phase "challenge", challenger only
     | { type: "useBoost" }                                      // phase "intro", if you hold a time boost
-    | { type: "guess"; guesses: string[] }                      // phase "duel". Typed: one guess. Speech: all alternatives
+    | { type: "guess"; guesses: string[] }                      // phase "duel", typed
+    | { type: "speech"; questionId: number; heard: string[]; isFinal: boolean }
+                                                                // phase "duel", spoken. `heard` = what it may have been, best first.
+                                                                // Sent while the player is still talking, isFinal = they paused
     | { type: "pass" }                                          // phase "duel"
     | { type: "decide"; choice: "continue" | "return" }         // phase "decision", last winner only
     | { type: "chooseFinalCategory"; categoryId: string }       // phase "finalPick"

@@ -112,7 +112,7 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
     return isClose && guessKey.length >= 4 ? "close" : "wrong";
 }
 
-// Speech recognition returns several guesses at once, typing returns one. Best result wins.
+// Several guesses for one question. Best result wins.
 export function checkGuesses(guesses: string[], accepted: string[], otherAnswers: string[]): GuessResult {
 
     let best: GuessResult = "wrong";
@@ -122,4 +122,31 @@ export function checkGuesses(guesses: string[], accepted: string[], otherAnswers
         if (result === "close") best = "close";
     }
     return best;
+}
+
+export type SpeechResult = { result: GuessResult; text: string };
+
+// People talk around the answer: "um lion, no wait, tiger". So besides the whole sentence we look at every
+// group of words in it. Those must match exactly, or "I've got it" would count as a typo of "goat".
+export function checkSpeech(heard: string[], accepted: string[], otherAnswers: string[]): SpeechResult {
+
+    for (const sentence of heard) {
+        if (checkGuess(sentence, accepted, otherAnswers) === "correct") {
+            return { result: "correct", text: sentence };
+        }
+        const words = normalize(sentence).split(" ");
+        for (let start = 0; start < words.length; start++) {
+            for (let end = start + 1; end <= words.length; end++) {
+                const part = words.slice(start, end).join(" ");
+                if (accepted.some((answer) => toKey(answer) === toKey(part))) {
+                    return { result: "correct", text: part };
+                }
+            }
+        }
+    }
+    return { result: checkGuesses(heard, accepted, otherAnswers), text: heard[0] };
+}
+
+export function saidPass(heard: string[]): boolean {
+    return / pass$/.test(" " + normalize(heard[0]));
 }

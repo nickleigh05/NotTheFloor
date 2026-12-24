@@ -2,7 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkGuess } from "../answers.ts";
+import { checkGuess, checkSpeech, saidPass } from "../answers.ts";
 import { createDuel, getWinner, tickDown } from "../gameLogic.ts";
 import { createFloor, getNeighbors, takeTerritory } from "../floor.ts";
 import { categories, otherAnswers } from "../questions.ts";
@@ -27,6 +27,18 @@ test("guesses are forgiving but not careless", () => {
     for (const [guess, accepted, others, expected] of cases) {
         assert.equal(checkGuess(guess, accepted, others), expected, guess + " for " + accepted[0]);
     }
+});
+
+test("spoken answers are found inside a sentence", () => {
+    const say = (text: string, accepted: string[]) => checkSpeech([text], accepted, ["Lion", "Zebra"]).result;
+    assert.equal(say("um is it a tiger", ["Tiger"]), "correct");
+    assert.equal(say("lion no wait tiger", ["Tiger"]), "correct");
+    assert.equal(say("I think that's a golden retriever maybe", ["Golden Retriever"]), "correct");
+    assert.equal(say("I've got it", ["Goat"]), "wrong");
+    assert.equal(say("golden", ["Golden Retriever"]), "wrong");
+    assert.equal(checkSpeech(["tie girl", "tiger"], ["Tiger"], []).text, "tiger");
+    assert.ok(saidPass(["um pass"]));
+    assert.ok(!saidPass(["passport"]));
 });
 
 test("photo credits are short and readable", () => {

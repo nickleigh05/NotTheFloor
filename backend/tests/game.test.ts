@@ -45,6 +45,7 @@ class TestPlayer {
     reveals: string[] = [];
     phases = new Set<string>();
     autoplay = true;
+    speaks = false;             // answers out loud instead of typing
     lastQuestion = 0;
 
     constructor(name: string, token?: string) {
@@ -86,7 +87,11 @@ class TestPlayer {
         if (room.phase === "duel" && question && room.duel!.activePlayerId === this.id && question.id !== this.lastQuestion) {
             this.lastQuestion = question.id;
             const answer = cheatSheet.get(room.duel!.categoryId + (question.imageUrl ?? question.clue))!;
-            setTimeout(() => this.send({ type: "guess", guesses: [answer] }), 60);
+            setTimeout(() => {
+                if (!this.speaks) return this.send({ type: "guess", guesses: [answer] });
+                this.send({ type: "speech", questionId: question.id, heard: ["um is it"], isFinal: false });
+                this.send({ type: "speech", questionId: question.id, heard: ["um is it " + answer + " maybe"], isFinal: false });
+            }, 60);
         }
     }
 }
@@ -145,6 +150,34 @@ test("whole games", { concurrency: true }, async (t) => {
             bob.socket.close();
         });
     }
+
+    t.test("nine people without bots, half of them talking", async () => {
+        const host = await connect("Player 1");
+        host.send({ type: "createRoom", size: 9, isPublic: false });
+        await until(() => host.room, "room");
+        const everyone = [host];
+        for (let i = 2; i <= 9; i++) {
+            const player = await connect("Player " + i);
+            player.speaks = i % 2 === 0;
+            player.send({ type: "joinRoom", code: host.room!.code });
+            everyone.push(player);
+        }
+        await until(() => host.room!.players.length === 9, "everyone to join");
+        const late = await connect("Late");
+        late.send({ type: "joinRoom", code: host.room!.code });
+        await until(() => late.errors.length === 1, "a tenth player to be refused");
+        late.socket.close();
+
+        host.send({ type: "startGame" });
+        await until(() => everyone.every((player) => player.room!.phase === "gameOver"), "game over for everyone");
+        checkFinished(host.room!);
+        assert.ok(host.room!.players.every((player) => !player.isBot));
+        assert.equal(new Set(host.room!.players.map((player) => player.place)).size, 9, "everyone has their own place");
+        assert.equal(new Set(everyone.map((player) => player.room!.winnerId)).size, 1, "all screens agree on the winner");
+        for (const player of everyone) assert.deepEqual(player.errors, []);
+        assert.ok(everyone.some((player) => player.speaks && player.guesses > 0), "spoken answers counted");
+        for (const player of everyone) player.socket.close();
+    });
 
     t.test("reconnecting mid-game, and walking away never freezes a game", async () => {
         const cat = await connect("Cat");

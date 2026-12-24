@@ -10,7 +10,7 @@ import {
     clock, createDuel, getWinner, isLocked, pass, submitAnswer, tickDown,
     type DuelState, type whichPlayer,
 } from "./gameLogic.ts";
-import { checkGuesses } from "./answers.ts";
+import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
 import { categories, otherAnswers, QuestionDeck, shuffle, type Question } from "./questions.ts";
 import { countSquares, createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
 import type { DuelView, Phase, RoomView, ServerMessage } from "../shared/protocol.ts";
@@ -400,11 +400,31 @@ export class Room {
         if (!question || isLocked(duel.state, now)) return;
 
         const result = checkGuesses(guesses, question.answers, otherAnswers(duel.categoryId, question));
-        this.broadcast({ type: "guessed", playerId: playerId, text: guesses[0], result: result });
+        this.finishGuess(playerId, guesses[0], result);
+    }
+
+    // The browser sends what it hears while the player is still talking. A right answer counts at once,
+    // a wrong one only when they pause, otherwise every half sentence would be a wrong guess.
+    speak(playerId: string, questionId: number, heard: string[], isFinal: boolean): void {
+        if (!this.isActive(playerId) || this.advanceClock()) return;
+        const duel = this.duel!;
+        const question = duel.question;
+        if (!question || question.id !== questionId || isLocked(duel.state, performance.now())) return;
+
+        const speech = checkSpeech(heard, question.answers, otherAnswers(duel.categoryId, question));
+        if (speech.result === "correct") return this.finishGuess(playerId, speech.text, "correct");
+        if (!isFinal) return;
+        if (saidPass(heard)) return this.pass(playerId);
+        this.finishGuess(playerId, speech.text, speech.result);
+    }
+
+    finishGuess(playerId: string, text: string, result: GuessResult): void {
+        this.broadcast({ type: "guessed", playerId: playerId, text: text, result: result });
         if (result !== "correct") return;
 
-        this.reveal(question, "correct");
-        duel.state = submitAnswer(duel.state, true, now);
+        const duel = this.duel!;
+        this.reveal(duel.question!, "correct");
+        duel.state = submitAnswer(duel.state, true, performance.now());
         duel.question = duel.deck.next();
         this.scheduleDuelTimers();
         this.sendState();

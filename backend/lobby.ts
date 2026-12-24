@@ -148,6 +148,14 @@ export class Lobby {
                 if (guesses.length === 0) return;
                 return room.guess(playerId, guesses);
             }
+            case "speech": {
+                if (!Array.isArray(message.heard)) return this.fail(playerId, "heard must be a list");
+                // the end of a long sentence matters most, so keep that part
+                const heard = message.heard.filter((text) => typeof text === "string" && text.trim() !== "")
+                    .slice(0, 5).map((text) => text.slice(-80));
+                if (heard.length === 0) return;
+                return room.speak(playerId, message.questionId, heard, message.isFinal === true);
+            }
             case "pass":
                 return room.pass(playerId);
             case "decide":
