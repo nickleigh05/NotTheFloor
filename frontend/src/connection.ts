@@ -1,0 +1,160 @@
+// Talks to the server and remembers the latest thing it said.
+// Components read it with useGame() and redraw whenever something new arrives.
+
+import { useSyncExternalStore } from "react";
+import type { CategoryInfo, ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
+
+export type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null; imageUrl: string | null };
+export type LastGuess = { playerId: string; text: string; result: "correct" | "close" | "wrong"; count: number };
+
+export type Game = {
+    status: "idle" | "connecting" | "online" | "replaced";      // replaced = opened in another tab
+    playerId: string;
+    categories: CategoryInfo[];
+    room: RoomView | null;
+    receivedAt: number;             // when `room` arrived, clocks count down from here
+    reveal: Reveal | null;          // the answer to the previous question
+    lastGuess: LastGuess | null;
+    error: string | null;
+};
+
+let game: Game = {
+    status: "idle", playerId: "", categories: [], room: null, receivedAt: 0, reveal: null, lastGuess: null, error: null,
+};
+const listeners = new Set<() => void>();
+
+function update(changes: Partial<Game>): void {
+    game = Object.assign({}, game, changes);
+    for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+export function useGame(): Game {
+    return useSyncExternalStore(subscribe, () => game);
+}
+
+
+// ======================================= the socket =======================================
+
+let socket: WebSocket | null = null;
+let connectedName = "";
+let waiting: ClientMessage | null = null;       // sent as soon as the server has welcomed us
+let errorTimer = 0;
+let retryTimer = 0;
+let failedTries = 0;
+
+export function savedName(): string {
+    return localStorage.getItem("name") ?? "";
+}
+
+function open(name: string): void {
+    clearTimeout(retryTimer);
+    if (socket) {
+        socket.onclose = null;      // we are replacing it ourselves, so no reconnect
+        socket.close();
+    }
+    connectedName = name;
+    update({ status: "connecting" });
+
+    const scheme = location.protocol === "https:" ? "wss://" : "ws://";
+    const current = new WebSocket(scheme + location.host + "/ws");
+    socket = current;
+
+    current.onopen = () => {
+        const token = localStorage.getItem("token") ?? undefined;
+        current.send(JSON.stringify({ type: "hello", name: name, token: token }));
+    };
+    current.onmessage = (event) => receive(JSON.parse(event.data));
+    current.onclose = (event) => {
+        if (event.code === 4000) {
+            update({ status: "replaced" });
+            return;
+        }
+        failedTries++;
+        update({ status: "connecting" });
+        retryTimer = window.setTimeout(() => open(name), Math.min(500 * failedTries, 4000));
+    };
+}
+
+// Coming back to the page puts you back in your game
+export function resumeSession(): void {
+    if (savedName() !== "" && localStorage.getItem("token")) {
+        open(savedName());
+    }
+}
+
+export function reconnect(): void {
+    open(connectedName);
+}
+
+// Used on the home screen, where the name can still change
+export function enter(name: string, message: ClientMessage): void {
+    localStorage.setItem("name", name);
+    if (game.status === "online" && name === connectedName) {
+        send(message);
+        return;
+    }
+    waiting = message;
+    open(name);
+}
+
+export function send(message: ClientMessage): void {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify(message));
+    }
+}
+
+function showError(message: string): void {
+    clearTimeout(errorTimer);
+    update({ error: message });
+    errorTimer = window.setTimeout(() => update({ error: null }), 4000);
+}
+
+function receive(message: ServerMessage): void {
+    switch (message.type) {
+        case "welcome":
+            failedTries = 0;
+            localStorage.setItem("token", message.token);
+            // if we are still in a game, its state follows right after this
+            update({ status: "online", playerId: message.playerId, categories: message.categories, room: null });
+            if (waiting) {
+                send(waiting);
+                waiting = null;
+            }
+            break;
+        case "state": {
+            const newDuel = message.room.phase === "intro";
+            update({
+                room: message.room,
+                receivedAt: performance.now(),
+                reveal: newDuel ? null : game.reveal,
+                lastGuess: newDuel ? null : game.lastGuess,
+            });
+            break;
+        }
+        case "guessed": {
+            const count = (game.lastGuess?.count ?? 0) + 1;
+            update({ lastGuess: { playerId: message.playerId, text: message.text, result: message.result, count: count } });
+            break;
+        }
+        case "answer":
+            // the old question is still in `room` here, the next state replaces it
+            update({
+                reveal: {
+                    answer: message.answer, reason: message.reason, credit: message.credit,
+                    imageUrl: game.room?.duel?.question?.imageUrl ?? null,
+                },
+            });
+            break;
+        case "leftRoom":
+            update({ room: null });
+            break;
+        case "error":
+            showError(message.message);
+            break;
+    }
+}
