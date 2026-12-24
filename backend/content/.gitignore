@@ -1,0 +1,4 @@
+# 45 MB of photos, `npm run images` downloads them again
+images/
+# written by the same script, matches the photos on this machine
+images.json
