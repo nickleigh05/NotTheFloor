@@ -1,0 +1,200 @@
+// Starts the real server at high speed and plays whole games through real WebSocket connections.
+
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import WebSocket from "ws";
+import { categories } from "../questions.ts";
+import type { ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
+
+const port = 3987;
+const folder = mkdtempSync(join(tmpdir(), "notthefloor-"));
+let server: ChildProcess;
+
+before(async () => {
+    server = spawn(process.execPath, [join(import.meta.dirname, "..", "server.ts")], {
+        env: { PATH: process.env.PATH, PORT: String(port), GAME_SPEED: "40", DATABASE_FILE: join(folder, "test.db") },
+        stdio: ["ignore", "pipe", "inherit"],
+    });
+    await new Promise((resolve) => server.stdout!.once("data", resolve));
+});
+
+after(() => {
+    server.kill();
+    rmSync(folder, { recursive: true });
+});
+
+// The test player cheats: it looks answers up by clue or image
+const cheatSheet = new Map<string, string>();
+for (const category of categories.values()) {
+    for (const question of category.questions) {
+        cheatSheet.set(category.id + (question.imageUrl ?? question.clue), question.answers[0]);
+    }
+}
+
+class TestPlayer {
+    socket: WebSocket;
+    id = "";
+    token = "";
+    room: RoomView | null = null;
+    errors: string[] = [];
+    guesses = 0;
+    reveals: string[] = [];
+    phases = new Set<string>();
+    autoplay = true;
+    lastQuestion = 0;
+
+    constructor(name: string, token?: string) {
+        this.socket = new WebSocket("ws://localhost:" + port + "/ws");
+        this.socket.on("open", () => this.send({ type: "hello", name: name, token: token }));
+        this.socket.on("message", (data) => this.receive(JSON.parse(data.toString())));
+    }
+
+    send(message: ClientMessage): void {
+        this.socket.send(JSON.stringify(message));
+    }
+
+    receive(message: ServerMessage): void {
+        if (message.type === "welcome") {
+            this.id = message.playerId;
+            this.token = message.token;
+        }
+        if (message.type === "error") this.errors.push(message.message);
+        if (message.type === "guessed" && message.playerId === this.id) this.guesses++;
+        if (message.type === "answer") this.reveals.push(message.reason);
+        if (message.type === "state") {
+            this.room = message.room;
+            this.phases.add(message.room.phase);
+            if (this.autoplay) this.play(message.room);
+        }
+    }
+
+    play(room: RoomView): void {
+        const myMove = room.challengerId === this.id;
+        if (room.phase === "challenge" && myMove) this.send({ type: "challenge", opponentId: room.options[0] });
+        if (room.phase === "decision" && myMove) this.send({ type: "decide", choice: "continue" });
+        if (room.phase === "finalPick" && myMove) this.send({ type: "chooseFinalCategory", categoryId: room.options[0] });
+        const me = room.players.find((player) => player.id === this.id)!;
+        const inDuel = room.duel?.challenger.playerId === this.id || room.duel?.defender.playerId === this.id;
+        const boosted = room.duel?.challenger.boosted || room.duel?.defender.boosted;
+        if (room.phase === "intro" && inDuel && me.hasBoost && !room.final && !boosted) this.send({ type: "useBoost" });
+
+        const question = room.duel?.question;
+        if (room.phase === "duel" && question && room.duel!.activePlayerId === this.id && question.id !== this.lastQuestion) {
+            this.lastQuestion = question.id;
+            const answer = cheatSheet.get(room.duel!.categoryId + (question.imageUrl ?? question.clue))!;
+            setTimeout(() => this.send({ type: "guess", guesses: [answer] }), 60);
+        }
+    }
+}
+
+async function until(check: () => unknown, what: string, ms = 50000): Promise<void> {
+    const end = Date.now() + ms;
+    while (!check()) {
+        if (server.exitCode !== null) throw new Error("The server crashed");
+        if (Date.now() > end) throw new Error("Timed out waiting for: " + what);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+}
+
+async function connect(name: string, token?: string): Promise<TestPlayer> {
+    const player = new TestPlayer(name, token);
+    await until(() => player.id !== "", name + " to connect");
+    return player;
+}
+
+function checkFinished(room: RoomView): void {
+    assert.ok(room.winnerId);
+    assert.ok(room.owners.every((owner) => owner === room.winnerId), "winner owns the whole floor");
+    assert.equal(room.players.filter((player) => !player.eliminated).length, 1);
+    assert.equal(Math.max(0, ...Object.values(room.final!.wins)), 2);
+}
+
+test("whole games", { concurrency: true }, async (t) => {
+
+    for (const size of [4, 9, 16, 25]) {
+        t.test("two people and bots, " + size + " squares", async () => {
+            const ann = await connect("Ann");
+            const bob = await connect("Bob");
+            ann.send({ type: "createRoom", size: size, isPublic: false });
+            await until(() => ann.room, "room");
+            bob.send({ type: "joinRoom", code: ann.room!.code.toLowerCase() });
+            await until(() => ann.room!.players.length === 2, "Bob to join");
+
+            ann.send({ type: "chooseCategory", categoryId: "dogs" });
+            await until(() => ann.room!.players[0].categoryId === "dogs", "category");
+            bob.send({ type: "chooseCategory", categoryId: "dogs" });
+            await until(() => bob.errors.length === 1, "taken category to be refused");
+            bob.send({ type: "startGame" });
+            await until(() => bob.errors.length === 2, "start by a guest to be refused");
+
+            ann.send({ type: "startGame" });
+            await until(() => ann.room!.phase === "gameOver", "game over");
+            checkFinished(ann.room!);
+            assert.equal(ann.room!.players.length, size);
+            assert.ok(ann.guesses + bob.guesses > 0);
+            assert.ok(ann.phases.has("finalPick"));
+
+            ann.send({ type: "playAgain" });
+            await until(() => ann.room!.phase === "lobby", "a new lobby");
+            assert.equal(ann.room!.players.length, 2);
+            ann.socket.close();
+            bob.socket.close();
+        });
+    }
+
+    t.test("reconnecting mid-game, and walking away never freezes a game", async () => {
+        const cat = await connect("Cat");
+        cat.autoplay = false;
+        cat.send({ type: "createRoom", size: 4, isPublic: false });
+        await until(() => cat.room, "room");
+        cat.send({ type: "startGame" });
+        await until(() => cat.room!.phase !== "lobby", "start");
+        cat.socket.close();
+
+        const again = await connect("Cat", cat.token);
+        again.autoplay = false;
+        assert.equal(again.id, cat.id);
+        await until(() => again.room, "the running game");
+        assert.equal(again.room!.code, cat.room!.code);
+        await until(() => again.room!.phase === "gameOver", "game to finish without any input");
+        checkFinished(again.room!);
+        again.socket.close();
+    });
+
+    t.test("quick play puts strangers together and starts by itself", async () => {
+        const dee = await connect("Dee");
+        const eli = await connect("Eli");
+        dee.send({ type: "quickPlay" });
+        await until(() => dee.room, "room");
+        eli.send({ type: "quickPlay" });
+        await until(() => eli.room, "room");
+        assert.equal(dee.room!.code, eli.room!.code);
+        await until(() => dee.room!.phase !== "lobby", "automatic start");
+        dee.socket.close();
+        eli.socket.close();
+    });
+
+    t.test("bad input gets an error, not a crash", async () => {
+        const fay = await connect("Fay");
+        fay.socket.send("not json");
+        fay.socket.send("null");
+        fay.socket.send('{"type":"guess"}');
+        fay.socket.send('{"type":"createRoom","size":7}');
+        fay.socket.send('{"type":"joinRoom"}');
+        await until(() => fay.errors.length === 4, "four errors");
+        const health = await fetch("http://localhost:" + port + "/api/health");
+        assert.equal(health.status, 200);
+        const sneaky = await fetch("http://localhost:" + port + "/images/..%2f..%2f..%2fpackage.json");
+        assert.equal(sneaky.status, 404);
+        fay.socket.close();
+    });
+});
+
+test("results are saved", async () => {
+    const board = await (await fetch("http://localhost:" + port + "/api/leaderboard")).json() as { gamesPlayed: number }[];
+    assert.ok(board.length >= 9);
+});
