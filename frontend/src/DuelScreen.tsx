@@ -84,9 +84,18 @@ export function DuelScreen({ game, room, duel }: Props) {
     const challengerName = findPlayer(room, duel.challenger.playerId)!.name;
     const iGoFirst = duel.challenger.playerId === game.playerId;
 
+    // the last ten seconds of your own clock
+    const mySide = duel.challenger.playerId === game.playerId ? duel.challenger : duel.defender;
+    const myMsLeft = mySide.remainingMs - elapsed;
+    const hurry = myTurn && myMsLeft < 10000;
+    const tick = hurry ? Math.ceil(myMsLeft / 1000) : 0;
+    useEffect(() => {
+        if (tick > 0) playSound("tick");
+    }, [tick]);
+
     // the big line above the question always says who has to answer
     let turn = active.name + " is answering";
-    if (myTurn) turn = question ? "Your turn!" : "You passed";
+    if (myTurn) turn = !question ? "You passed" : hurry ? "Your turn! Hurry!" : "Your turn!";
 
     let feedback = "";
     if (running && inDuel && !myTurn && guess?.result === "correct" && guess.playerId === game.playerId) feedback = "Correct! " + active.name + " is up.";
@@ -96,7 +105,7 @@ export function DuelScreen({ game, room, duel }: Props) {
     }
 
     return (
-        <main className={"duel" + (myTurn ? " mine" : "")}>
+        <main className={"duel" + (myTurn ? " mine" : "") + (hurry ? " hurry" : "")}>
             <div className="sides">
                 {side(duel.challenger)}
                 {side(duel.defender)}
@@ -130,16 +139,21 @@ export function DuelScreen({ game, room, duel }: Props) {
 
             <div className="answer-area">
                 {inDuel ? (
-                    <form className={"answer" + (myTurn ? " open" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
+                    <form className={"answer" + (myTurn && question ? " open" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
                         <label className="visually-hidden" htmlFor="answer">Your answer</label>
                         <input key="answer" id="answer" ref={input} value={text} maxLength={80} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
-                            placeholder={myTurn ? "Type your answer" : running ? "Wait for your turn" : "Get ready"}
+                            placeholder={myTurn && !question ? "Next one is coming" : myTurn ? "Type your answer" : running ? "Wait for your turn" : "Get ready"}
                             onChange={(event) => { if (myTurn) setText(event.target.value); }} />
                         <button className="button yellow" disabled={!myTurn || !question}>Guess</button>
                         <button className="button quiet" type="button" disabled={!myTurn || !question}
                             onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
                     </form>
-                ) : <p className="watching">You're watching this duel</p>}
+                ) : (
+                    <div className="watching">
+                        <p>{me.eliminated ? "You're out, watching this duel" : "You're watching this duel"}</p>
+                        {me.eliminated && <button className="button" onClick={() => send({ type: "leaveRoom" })}>Leave game</button>}
+                    </div>
+                )}
                 <p key={guess?.count} className={"feedback" + (feedback !== "" && guess ? " " + guess.result : "")} role="status">{feedback}</p>
                 <div className="under">
                     {reveal && (

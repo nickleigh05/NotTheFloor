@@ -53,6 +53,8 @@ type Player = {
     hasDueled: boolean;
     streak: number;
     hasBoost: boolean;
+    duelsWon: number;
+    place: number | null;
 };
 
 type Duel = {
@@ -185,7 +187,7 @@ export class Room {
     addPlayer(id: string, name: string, isBot: boolean): void {
         this.players.push({
             id: id, name: name, isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
-            eliminated: false, hasDueled: false, streak: 0, hasBoost: false,
+            eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
         });
         if (this.hostId === "") {
             this.hostId = id;
@@ -244,6 +246,8 @@ export class Room {
             player.hasDueled = false;
             player.streak = 0;
             player.hasBoost = false;
+            player.duelsWon = 0;
+            player.place = null;
         }
         this.floor = null;
         this.challengerId = null;
@@ -434,6 +438,7 @@ export class Room {
         const loser = this.getPlayer(duel.ids[other(side)])!;
         duel.winnerId = winner.id;
         duel.question = null;
+        winner.duelsWon++;
         this.events.duelFinished(winner.id, loser.id);
 
         if (this.final) {
@@ -445,6 +450,7 @@ export class Room {
         // which is always the challenger's.
         winner.categoryId = this.getPlayer(duel.ids.A)!.categoryId;
         loser.categoryId = null;
+        loser.place = this.alive().length;      // counted before they leave: last of 9 is place 9
         loser.eliminated = true;
         winner.hasDueled = true;
         this.floor = takeTerritory(this.floor!, winner.id, loser.id);
@@ -521,6 +527,8 @@ export class Room {
         this.challengerId = winner.id;      // the round winner goes first in the next round
 
         if (final.wins[winner.id] === 2) {
+            winner.place = 1;
+            loser.place = 2;
             loser.eliminated = true;
             this.floor = takeTerritory(this.floor!, winner.id, loser.id);
         }
@@ -607,6 +615,8 @@ export class Room {
                 squares: this.floor ? countSquares(this.floor, player.id) : 0,
                 streak: player.streak,
                 hasBoost: player.hasBoost,
+                duelsWon: player.duelsWon,
+                place: player.place,
             })),
             owners: this.floor ? this.floor.owners : [],
             challengerId: this.challengerId,

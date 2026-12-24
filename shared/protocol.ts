@@ -58,6 +58,8 @@ export type PlayerView = {
     squares: number;
     streak: number;             // duels won in a row without returning to the floor
     hasBoost: boolean;
+    duelsWon: number;
+    place: number | null;       // 1 = winner, null while still on the floor
 };
 
 export type QuestionView = {

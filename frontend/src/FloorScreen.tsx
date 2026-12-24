@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { FloorBoard } from "./FloorBoard.tsx";
 import { SoundButton } from "./SoundButton.tsx";
-import { categoryName, findPlayer, isMyMove, useElapsed } from "./helpers.ts";
+import { categoryName, findPlayer, isMyMove, ordinal, useElapsed } from "./helpers.ts";
 import type { RoomView } from "../../shared/protocol.ts";
 
 // Hops over the floor, slower and slower, and stops on the player the server picked
@@ -69,7 +69,7 @@ export function FloorScreen({ game, room }: { game: Game; room: RoomView }) {
     }
     if (room.phase === "challenge") {
         title = myMove ? "Your turn! Pick a rival" : challengerName + " is picking a rival";
-        detail = myMove ? "Tap a flashing square or use the list. You'll play in their category." : room.options.includes(game.playerId)
+        detail = myMove ? "Tap a flashing square or use the list. You'll play in their category. If time runs out, one is picked for you." : room.options.includes(game.playerId)
             ? "You're a neighbor, so it could be you." : "You're not next to them, so you're safe for now.";
     }
     if (room.phase === "intro" && room.duel) {
@@ -92,10 +92,14 @@ export function FloorScreen({ game, room }: { game: Game; room: RoomView }) {
             detail = "You hold " + me.squares + " squares and defend " + categoryName(game, me.categoryId) + "."
                 + (me.hasBoost ? " You have a 5 second time boost to use before a duel." : "");
         } else if (iLost) {
-            detail = "You're off the floor. Stay to see who takes it, or leave and start a new game.";
+            detail = "You're off the floor in " + ordinal(me.place ?? 0) + " place.";
         } else {
             detail = winner + " now holds " + findPlayer(room, duel.winnerId)!.squares + " squares.";
         }
+    }
+    // the duel ended on this question, so tell everybody what it was
+    if (room.phase === "duelOver" && game.reveal?.reason === "timeout") {
+        detail = "The answer was " + game.reveal.answer + ". " + detail;
     }
     if (room.phase === "decision") {
         title = myMove ? "Your turn! Keep going?" : challengerName + " decides whether to keep going";
@@ -128,7 +132,9 @@ export function FloorScreen({ game, room }: { game: Game; room: RoomView }) {
         lit = room.winnerId;
         celebrate = room.winnerId === game.playerId;
         title = celebrate ? "The whole floor is yours!" : nameOf(room.winnerId) + " takes the whole floor";
-        detail = room.hostId === game.playerId ? "Play again to go back to the room and pick new categories." : findPlayer(room, room.hostId)?.name + " can start a new game.";
+        const result = me.place === null ? "" : "You finished " + ordinal(me.place) + " of " + room.size + " and won "
+            + me.duelsWon + (me.duelsWon === 1 ? " duel. " : " duels. ");
+        detail = result + (room.hostId === game.playerId ? "Play again to go back to the room and pick new categories." : findPlayer(room, room.hostId)?.name + " can start a new game.");
         actions = (
             <>
                 {room.hostId === game.playerId && <button className={"button " + (celebrate ? "dark" : "yellow")} onClick={() => send({ type: "playAgain" })}>Play again</button>}
@@ -175,7 +181,11 @@ export function FloorScreen({ game, room }: { game: Game; room: RoomView }) {
                 ) : (
                     <>
                         {room.phase !== "gameOver" && (me.eliminated
-                            ? <p className="my-status out"><strong>You're out</strong><span>You're watching the rest of the game.</span></p>
+                            ? <div className="my-status out">
+                                <strong>You're out</strong>
+                                <span>{ordinal(me.place ?? 0)} of {room.size}. Watch the rest, or jump into another game.</span>
+                                <button className="button yellow" onClick={() => send({ type: "quickPlay" })}>Play a new game</button>
+                            </div>
                             : <p className="my-status">
                                 <strong>{categoryName(game, me.categoryId)}</strong>
                                 <span>Yours to defend. {me.squares} {me.squares === 1 ? "square" : "squares"}{me.hasBoost ? ", 5 second boost ready" : ""}</span>

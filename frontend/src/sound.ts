@@ -23,7 +23,7 @@ function beep(pitch: number, startsIn: number, length: number): void {
     tone.stop(start + length);
 }
 
-export function playSound(name: "yourTurn" | "correct" | "wrong"): void {
+export function playSound(name: "yourTurn" | "correct" | "wrong" | "tick"): void {
     if (isMuted()) return;
     audio = audio ?? new AudioContext();
     if (audio.state === "suspended") {
@@ -34,5 +34,6 @@ export function playSound(name: "yourTurn" | "correct" | "wrong"): void {
         beep(880, 0.14, 0.35);
     }
     if (name === "correct") beep(1047, 0, 0.25);
+    if (name === "tick") beep(1320, 0, 0.06);
     if (name === "wrong") beep(165, 0, 0.2);
 }

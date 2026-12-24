@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import type { PlayerView, RoomView } from "../../shared/protocol.ts";
 import type { Game } from "./connection.ts";
 
+// 1 -> 1st, 2 -> 2nd, 11 -> 11th
+export function ordinal(place: number): string {
+    const lastTwo = place % 100;
+    if (lastTwo >= 11 && lastTwo <= 13) return place + "th";
+    const endings = ["th", "st", "nd", "rd"];
+    return place + (endings[place % 10] ?? "th");
+}
+
 // Is the game waiting for me right now? Your tile and the lights turn yellow.
 export function isMyMove(room: RoomView, myId: string): boolean {
     if (room.phase === "duel") return room.duel?.activePlayerId === myId;
@@ -32,5 +40,5 @@ export function useElapsed(receivedAt: number): number {
 export function formatClock(ms: number): string {
     const left = Math.max(0, ms);
     if (left >= 10000) return String(Math.ceil(left / 1000));
-    return (left / 1000).toFixed(1);
+    return (Math.floor(left / 100) / 10).toFixed(1);      // rounded down, so never "10.0"
 }
