@@ -1,44 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { send, type Game } from "./connection.ts";
+import { Question } from "./Question.tsx";
 import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
+import { StickFigure } from "./StickFigure.tsx";
 import { VoiceButton } from "./VoiceButton.tsx";
 import { forgetHeard, startListening, stopListening, useVoice } from "./voice.ts";
 import { categoryName, findPlayer, formatClock, useElapsed } from "./helpers.ts";
-import type { DuelistView, DuelView, QuestionView, RoomView } from "../../shared/protocol.ts";
+import type { DuelistView, DuelView, RoomView } from "../../shared/protocol.ts";
 
-type Props = { game: Game; room: RoomView; duel: DuelView };
+type Props = { game: Game; room: RoomView; duel: DuelView; flat: boolean };
 
-// Text with ____ in it gets a real blank to look at
-function Clue({ text }: { text: string }) {
-    const parts = text.split("____");
-    if (parts.length === 1) return <>{text}</>;
-    return <>{parts[0]}<span className="blank"><span className="visually-hidden">blank</span></span>{parts[1]}</>;
-}
-
-function Question({ question, isAlbum }: { question: QuestionView; isAlbum: boolean }) {
-    if (question.imageUrl && question.kind === "closeup") {
-        return <div key={question.id} className="closeup"><img className="photo" src={question.imageUrl} alt={question.prompt} /></div>;
-    }
-    if (question.imageUrl) {
-        return <img key={question.id} className="photo" src={question.imageUrl} alt={question.prompt} />;
-    }
-    const clue = question.clue ?? "";
-    if (isAlbum) {
-        const cut = clue.indexOf(" - ");
-        return (
-            <div className={"record record-" + (question.id % 4)}>
-                <p className="record-title"><Clue text={clue.slice(cut + 3)} /></p>
-                <p className="record-artist">{clue.slice(0, cut)}</p>
-            </div>
-        );
-    }
-    if (question.kind === "emoji") return <p className="clue emoji">{clue}</p>;
-    if (question.kind === "scramble" || question.kind === "vowels") return <p className="clue letters">{clue}</p>;
-    return <p className={clue.length <= 3 ? "clue symbol" : "clue"}><Clue text={clue} /></p>;
-}
-
-export function DuelScreen({ game, room, duel }: Props) {
+export function DuelScreen({ game, room, duel, flat }: Props) {
     const elapsed = useElapsed(game.receivedAt);
     const [text, setText] = useState("");
     const input = useRef<HTMLInputElement>(null);
@@ -48,11 +21,8 @@ export function DuelScreen({ game, room, duel }: Props) {
     const inDuel = duel.challenger.playerId === game.playerId || duel.defender.playerId === game.playerId;
     const me = findPlayer(room, game.playerId)!;
     const active = findPlayer(room, duel.activePlayerId)!;
-    const lockedMs = Math.max(0, duel.lockedMs - elapsed);
     const question = duel.question;
     const category = categoryName(game, duel.categoryId);
-    // showing an emoji before the duel gets the emoji font ready in time
-    const isEmoji = game.categories.find((entry) => entry.id === duel.categoryId)?.kind === "emoji";
     const guess = game.lastGuess;
     const reveal = game.reveal;
     const voice = useVoice();
@@ -88,20 +58,20 @@ export function DuelScreen({ game, room, duel }: Props) {
         setText("");
     }
 
-    function side(duelist: DuelistView) {
+    // one player's part of the graphic: name plate and clock
+    function side(duelist: DuelistView, place: "left" | "right") {
+        const player = findPlayer(room, duelist.playerId)!;
         const isActive = running && duel.activePlayerId === duelist.playerId;
         const ms = isActive ? duelist.remainingMs - elapsed : duelist.remainingMs;
         const isMe = duelist.playerId === game.playerId;
         return (
-            <div className={"side" + (isActive ? (isMe ? " selected" : " lit") : "") + (isActive && ms < 10000 ? " urgent" : "")}
-                style={{ flexGrow: Math.max(1, ms) }}>
-                <span className="side-name">{isMe ? "You" : findPlayer(room, duelist.playerId)!.name}</span>
+            <div className={"side " + place + (isActive ? (isMe ? " selected" : " lit") : "") + (isActive && ms < 10000 ? " urgent" : "")}>
+                <span className="side-name"><StickFigure color={player.color} /><span>{isMe ? "You" : player.name}</span>{duelist.boosted && <small>+5 sec</small>}</span>
                 <span className="side-clock" role="timer">
                     {formatClock(ms).split("").map((character, index) => (
                         <span key={index} className={character === "." ? "point" : "digit"}>{character}</span>
                     ))}
                 </span>
-                {duelist.boosted && <span className="side-boost">+5 seconds</span>}
             </div>
         );
     }
@@ -136,41 +106,32 @@ export function DuelScreen({ game, room, duel }: Props) {
         else feedback = guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\". Try again";
     }
 
+    let title = turn;
+    let detail = question ? question.prompt : "Your clock is still running";
+    if (!running) {
+        title = iGoFirst ? "You go first" : inDuel ? challengerName + " goes first, then you" : challengerName + " goes first";
+        detail = category + (room.phaseMsLeft === null ? "" : " starts in " + Math.max(1, Math.ceil((room.phaseMsLeft - elapsed) / 1000)));
+    }
+
     return (
-        <main className={"duel" + (myTurn ? " mine" : "") + (hurry ? " hurry" : "")}>
-            <div className="sides">
-                {side(duel.challenger)}
-                {side(duel.defender)}
+        <main className={"hud duel" + (myTurn || (!running && iGoFirst) ? " mine" : "") + (hurry ? " hurry" : "")}>
+            <header className="turn">
+                <div className="turn-text" aria-live="assertive">
+                    <h1>{title}</h1>
+                    <p>{detail}</p>
+                </div>
+                {!running && inDuel && me.hasBoost && !room.final &&
+                    <div className="actions"><button className="button dark" onClick={() => send({ type: "useBoost" })}>Use your 5 second boost</button></div>}
+            </header>
+
+            <div className="view">
+                {flat && question && <Question question={question} />}
+                {question?.clue && <p className="visually-hidden">{question.clue.replace("____", "blank")}</p>}
             </div>
 
-            <div className="stage">
-                {!running && (
-                    <div className="intro">
-                        <p>{room.final ? "Final, round " + room.final.round : inDuel ? "Your duel" : "Next duel"}</p>
-                        <h1>{category}</h1>
-                        {isEmoji && <p className="emoji" aria-hidden="true">🤔</p>}
-                        <p className={"first" + (iGoFirst ? " yellow" : "")}>{iGoFirst ? "You go first" : inDuel ? challengerName + " goes first, then you" : challengerName + " goes first"}</p>
-                        <p className="intro-count" role="timer">{Math.max(1, Math.ceil(((room.phaseMsLeft ?? 0) - elapsed) / 1000))}</p>
-                        {inDuel && me.hasBoost && !room.final &&
-                            <button className="button yellow" onClick={() => send({ type: "useBoost" })}>Use your 5 second boost</button>}
-                    </div>
-                )}
-                {running && (
-                    <>
-                        <div className="turn-line" aria-live="assertive">
-                            <h1>{turn}</h1>
-                            <p>{question ? question.prompt : "Your clock is still running"}</p>
-                        </div>
-                        <div className="screen">
-                            {question
-                                ? <Question question={question} isAlbum={duel.categoryId === "album-covers"} />
-                                : <p className="clue">Next one in {Math.max(1, Math.ceil(lockedMs / 1000))}</p>}
-                        </div>
-                    </>
-                )}
-            </div>
-
-            <div className="answer-area">
+            <div className="versus">
+                {side(duel.challenger, "left")}
+                {side(duel.defender, "right")}
                 {inDuel ? (
                     <form className={"answer" + (myTurn && question ? " open" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
                         <label className="visually-hidden" htmlFor="answer">Your answer</label>
@@ -178,33 +139,28 @@ export function DuelScreen({ game, room, duel }: Props) {
                             placeholder={placeholder}
                             onChange={(event) => { if (myTurn) setText(event.target.value); }} />
                         <button className="button yellow" disabled={!myTurn || !question}>Guess</button>
-                        <button className="button quiet" type="button" disabled={!myTurn || !question}
+                        <button className="button" type="button" disabled={!myTurn || !question}
                             onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
                     </form>
                 ) : (
-                    <div className="watching">
-                        <p>{me.eliminated ? "You're out, watching this duel" : "You're watching this duel"}</p>
+                    <div className="answer watching">
+                        <p>{guess && guess.playerId === duel.activePlayerId ? guess.text : me.eliminated ? "You're out, watching this duel" : "You're watching this duel"}</p>
                         {me.eliminated && <button className="button" onClick={() => send({ type: "leaveRoom" })}>Leave game</button>}
                     </div>
                 )}
-                <p key={guess?.count} className={"feedback" + (feedback !== "" && guess ? " " + guess.result : "")} role="status">{feedback}</p>
-                <div className="under">
-                    {reveal && (
-                        <div className="reveal">
-                            {reveal.imageUrl && <img src={reveal.imageUrl} alt="" />}
-                            <p>
-                                <span>Last answer: <strong>{reveal.answer}</strong></span>
-                                {reveal.credit && <small>Photo: {reveal.credit}</small>}
-                            </p>
-                        </div>
-                    )}
-                    <div className="small-actions">
-                        {inDuel && <VoiceButton className="sound" />}
-                        <SoundButton />
-                    </div>
+            </div>
+
+            <footer className="under">
+                <p key={guess?.count} className={"feedback" + (feedback !== "" && guess ? " " + guess.result : "")} role="status">
+                    {feedback}
+                    {feedback === "" && reveal && <>Last answer: <strong>{reveal.answer}</strong>{reveal.credit && <small> Photo: {reveal.credit}</small>}</>}
+                </p>
+                <div className="small-actions">
+                    {inDuel && <VoiceButton className="link" />}
+                    <SoundButton />
                 </div>
                 {inDuel && voice.problem !== "" && <p className="hint" role="status">{voice.problem}</p>}
-            </div>
+            </footer>
         </main>
     );
 }

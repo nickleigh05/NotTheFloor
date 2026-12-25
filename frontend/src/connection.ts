@@ -42,7 +42,7 @@ export function useGame(): Game {
 
 let socket: WebSocket | null = null;
 let connectedName = "";
-let waiting: ClientMessage | null = null;       // sent as soon as the server has welcomed us
+let waiting: ClientMessage[] = [];              // sent as soon as the server has welcomed us
 let errorTimer = 0;
 let retryTimer = 0;
 let failedTries = 0;
@@ -92,14 +92,19 @@ export function reconnect(): void {
 }
 
 // Used on the home screen, where the name can still change
-export function enter(name: string, message: ClientMessage): void {
+export function enter(name: string, color: number, message: ClientMessage): void {
     localStorage.setItem("name", name);
+    waiting = [{ type: "chooseColor", color: color }, message];
     if (game.status === "online" && name === connectedName) {
-        send(message);
+        sendWaiting();
         return;
     }
-    waiting = message;
     open(name);
+}
+
+function sendWaiting(): void {
+    for (const message of waiting) send(message);
+    waiting = [];
 }
 
 export function send(message: ClientMessage): void {
@@ -121,10 +126,7 @@ function receive(message: ServerMessage): void {
             localStorage.setItem("token", message.token);
             // if we are still in a game, its state follows right after this
             update({ status: "online", playerId: message.playerId, categories: message.categories, room: null });
-            if (waiting) {
-                send(waiting);
-                waiting = null;
-            }
+            sendWaiting();
             break;
         case "state": {
             const newDuel = message.room.phase === "intro";

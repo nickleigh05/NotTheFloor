@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
-import { loadFloorScene } from "./Floor3D.tsx";
+// Before the game: everybody already stands on the floor, and you pick the category you defend.
+
+import { useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { categoryName, findPlayer, useElapsed } from "./helpers.ts";
+import { setMe, useMe } from "./me.ts";
+import { StickFigure, Swatches } from "./StickFigure.tsx";
 import { VoiceButton } from "./VoiceButton.tsx";
 import { useVoice, voiceSupported } from "./voice.ts";
 import type { CategoryInfo, QuestionKind, RoomView } from "../../shared/protocol.ts";
@@ -21,15 +24,16 @@ const kindsOfPlay: { kind: QuestionKind; name: string; how: string }[] = [
 export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     const elapsed = useElapsed(game.receivedAt);
     const voice = useVoice();
+    const saved = useMe();
     const [copied, setCopied] = useState(false);
     const [showLink, setShowLink] = useState(false);
+    const [search, setSearch] = useState("");
+    const [kind, setKind] = useState<QuestionKind | "all">("all");
     const link = location.origin + "/?room=" + room.code;
-    useEffect(() => { loadFloorScene().catch(() => {}); }, []);
     const isHost = room.hostId === game.playerId;
-    const me = findPlayer(room, game.playerId);
+    const me = findPlayer(room, game.playerId)!;
     const hostName = findPlayer(room, room.hostId)?.name;
     const openSquares = room.size - room.players.length;
-    const chosen = me?.categoryId ? categoryName(game, me.categoryId) : null;
 
     function copyLink(): void {
         // browsers only allow copying on secure addresses, so otherwise show the link to copy by hand
@@ -37,77 +41,114 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
         navigator.clipboard.writeText(link).then(() => setCopied(true), () => setShowLink(true));
     }
 
-    function categoryButton(category: CategoryInfo) {
-        const owner = room.players.find((player) => player.categoryId === category.id);
-        const mine = owner?.id === game.playerId;
-        const state = mine ? "yellow" : owner ? "taken" : "open";
-        return (
-            <button key={category.id} className={"category " + state} aria-pressed={mine} disabled={owner !== undefined && !mine}
-                onClick={() => send({ type: "chooseCategory", categoryId: category.id })}>
-                <span className="category-name">{category.name}</span>
-                {owner && <span className="category-owner">{mine ? "Yours" : "Taken by " + owner.name}</span>}
-            </button>
-        );
+    function choose(category: CategoryInfo): void {
+        send({ type: "chooseCategory", categoryId: category.id });
     }
+
+    function surprise(): void {
+        const free = game.categories.filter((category) => !room.players.some((player) => player.categoryId === category.id));
+        choose(free[Math.floor(Math.random() * free.length)]);
+    }
+
+    const wanted = search.trim().toLowerCase();
+    const groups = kindsOfPlay.filter((play) => kind === "all" || kind === play.kind).map((play) => ({
+        play: play,
+        categories: game.categories.filter((category) => category.kind === play.kind && category.name.toLowerCase().includes(wanted)),
+    })).filter((group) => group.categories.length > 0);
 
     let when = isHost ? "Start whenever you're ready." : "Waiting for " + hostName + " to start.";
     if (room.phaseMsLeft !== null) {
-        when = "Starts by itself in " + Math.ceil(Math.max(0, room.phaseMsLeft - elapsed) / 1000) + " seconds.";
+        when = "Starts in " + Math.ceil(Math.max(0, room.phaseMsLeft - elapsed) / 1000) + " seconds.";
     }
 
     return (
-        <main className="lobby">
-            <aside className="lobby-side">
-                <div>
-                    <p className="code-label" id="code-label">Room code</p>
-                    <p className="code" aria-labelledby="code-label">{room.code}</p>
+        <main className="hud lobby">
+            <header className="lobby-bar">
+                <div className="room-code">
+                    <span id="code-label">Room code</span>
+                    <strong aria-labelledby="code-label">{room.code}</strong>
                 </div>
-                <button className="button quiet" onClick={copyLink}>{copied ? "Link copied" : "Copy invite link"}</button>
+                <button className="button yellow" onClick={copyLink}>{copied ? "Link copied" : "Copy invite link"}</button>
+                <button className="link" onClick={() => send({ type: "leaveRoom" })}>Leave</button>
                 {showLink && <p className="invite-link">{link}</p>}
-                <ul className="people">
+            </header>
+
+            <div className="view" />
+
+            <section className="lobby-people" aria-label="Players">
+                <ul>
                     {room.players.map((player) => (
                         <li key={player.id}>
-                            <span className="person-name">{player.id === game.playerId ? "You" : player.name}{player.id === room.hostId && " (host)"}</span>
-                            <span className="person-note">{player.connected ? categoryName(game, player.categoryId) || "Choosing a category" : "Reconnecting"}</span>
+                            <StickFigure color={player.color} />
+                            <span>{player.id === game.playerId ? "You" : player.name}{player.id === room.hostId && ", host"}{!player.connected && ", reconnecting"}</span>
                         </li>
                     ))}
                 </ul>
-                <p className="hint">
-                    {openSquares === 0 ? "The floor is full." : openSquares + (openSquares === 1 ? " open square goes to a bot." : " open squares go to bots.")}
-                </p>
-                <button className="button quiet" onClick={() => send({ type: "leaveRoom" })}>Leave room</button>
-            </aside>
-
-            <section className="lobby-main">
-                <h1>Pick the category you know best</h1>
-                <p>It's yours to defend. Anyone who challenges you has to beat you at it.</p>
-                <div className="talk">
-                    <div>
-                        <strong>{voice.on ? "Microphone on. Just say your answers" : "Answer out loud, like on the show"}</strong>
-                        <p className="hint">
-                            {voice.problem !== "" ? voice.problem : voiceSupported
-                                ? "Say \"pass\" to skip. Typing always works too. Your browser turns speech into text, and may use its maker's online service for that."
-                                : "This browser can't listen. Use Chrome, Edge or Safari to talk, or type your answers here."}
-                        </p>
-                    </div>
-                    <VoiceButton className={voice.on ? "button quiet" : "button yellow"} />
-                </div>
-                {kindsOfPlay.map((play) => (
-                    <div key={play.kind}>
-                        <h2>{play.name}</h2>
-                        <p className="hint">{play.how}</p>
-                        <div className="categories">{game.categories.filter((category) => category.kind === play.kind).map(categoryButton)}</div>
-                    </div>
-                ))}
+                <p className="hint">{openSquares === 0 ? "The floor is full." : openSquares === 1 ? "A bot takes the last square." : "Bots take the other " + openSquares + " squares."}</p>
             </section>
 
-            <footer className="lobby-go">
-                <p>
-                    <strong>{chosen ? "You're defending " + chosen + "." : "No category yet. You'll get a random one."}</strong>{" "}
-                    <span>{when}</span>
-                </p>
-                {isHost && <button className="button yellow" onClick={() => send({ type: "startGame" })}>Start game</button>}
-            </footer>
+            <section className="picker">
+                <div className="picker-top">
+                    <h1>What do you know best?</h1>
+                    <p>Your category is yours to defend. Whoever challenges you has to beat you at it.</p>
+                    <div className="search-row">
+                        <input type="search" aria-label="Search categories" placeholder={"Search " + game.categories.length + " categories"} value={search} onChange={(event) => setSearch(event.target.value)} />
+                        <button className="button" onClick={surprise}>Surprise me</button>
+                    </div>
+                    <div className="chips" role="group" aria-label="Type of play">
+                        <button aria-pressed={kind === "all"} onClick={() => setKind("all")}>All</button>
+                        {kindsOfPlay.map((play) => <button key={play.kind} aria-pressed={kind === play.kind} onClick={() => setKind(play.kind)}>{play.name}</button>)}
+                    </div>
+                </div>
+
+                <div className="picker-list">
+                    {groups.length === 0 && <p className="hint">No category called "{search}". Try a shorter word.</p>}
+                    {groups.map((group) => (
+                        <div key={group.play.kind}>
+                            <h2>{group.play.name}</h2>
+                            <p className="hint">{group.play.how}</p>
+                            <div className="categories">
+                                {group.categories.map((category) => {
+                                    const owner = room.players.find((player) => player.categoryId === category.id);
+                                    const mine = owner?.id === game.playerId;
+                                    return (
+                                        <button key={category.id} className={"category" + (mine ? " mine" : owner ? " taken" : "")} aria-pressed={mine} disabled={owner !== undefined && !mine}
+                                            onClick={() => choose(category)}>
+                                            {category.name}
+                                            {owner && !mine && <small>{owner.name} has it</small>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ))}
+                    <div className="lobby-extra">
+                        <h2>Your color</h2>
+                        <Swatches chosen={me.color} taken={room.players.map((player) => player.color)}
+                            onChoose={(color) => { setMe(saved.name, color); send({ type: "chooseColor", color: color }); }} />
+                    </div>
+                </div>
+
+                <div className="lobby-voice">
+                    <p>
+                        <strong>{voice.on ? "Microphone on. Just say your answers" : "Answer out loud, like on the show"}</strong>
+                        <small>
+                            {voice.problem !== "" ? voice.problem : voiceSupported
+                                ? "Say \"pass\" to skip. Typing works too. Your browser may use an online service to turn speech into text."
+                                : "This browser can't listen. Use Chrome, Edge or Safari to talk, or type here."}
+                        </small>
+                    </p>
+                    <VoiceButton className="button" />
+                </div>
+
+                <footer className="lobby-go">
+                    <p>
+                        <strong>{me.categoryId ? "You defend " + categoryName(game, me.categoryId) : "No category yet"}</strong>
+                        <span>{me.categoryId ? when : "Without one you get a random one. " + when}</span>
+                    </p>
+                    {isHost && <button className="button yellow big" onClick={() => send({ type: "startGame" })}>Start game</button>}
+                </footer>
+            </section>
         </main>
     );
 }

@@ -10,7 +10,7 @@ export function SoundButton() {
     }
 
     return (
-        <button type="button" className="sound" onMouseDown={(event) => event.preventDefault()} onClick={toggle}>
+        <button type="button" className="link" onMouseDown={(event) => event.preventDefault()} onClick={toggle}>
             {muted ? "Turn sound on" : "Turn sound off"}
         </button>
     );

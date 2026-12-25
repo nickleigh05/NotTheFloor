@@ -23,7 +23,7 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 
 | `room.phase` | Show | Send |
 |---|---|---|
-| `lobby` | code, players, category picker (taken ones disabled) | `chooseCategory`; host: `startGame` |
+| `lobby` | code, players, category picker (taken ones disabled) | `chooseCategory`, `chooseColor`; host: `startGame` |
 | `randomizer` | animation landing on `challengerId` | |
 | `challenge` | the floor, with `options` (player ids) highlighted | challenger: `challenge` |
 | `intro` | "A vs B", the category, countdown | duelist with `hasBoost`: `useBoost` |
@@ -75,11 +75,30 @@ Always show `prompt` ("Name this animal").
 - The answer may be anywhere in the sentence: "um lion, no wait, tiger" is right for a tiger.
 - Browsers only allow the microphone on `localhost` or `https`. On `http://192.168...` people can still type.
 
-## The 3D floor
+## The 3D studio
 
-- `Floor3D.tsx` works out how every square should look, `floorScene.ts` draws it with three.js and animates the change.
-- It only draws while something moves, and it loads separately from the rest of the page.
-- Without 3D support the flat `FloorBoard.tsx` is shown.
+The whole game happens in one 3D TV studio that stays open behind every screen. Going from the lobby to a duel is a camera move.
+The React screens only draw the TV graphics on top (`.hud`) and leave a hole called `.view`. The camera fits its shot into that hole.
+
+| File | Does |
+|---|---|
+| `StudioView.tsx` | turns the latest `state` into a `StudioPicture`: who stands where, which shot, what is on the giant screen |
+| `useShow.ts` | timing the server doesn't care about, like the hopping light |
+| `studio/types.ts` | what a `StudioPicture` is |
+| `studio/studio.ts` | puts everything together, draws every frame, finds the square you tapped |
+| `studio/set.ts` | the stage, the ramps, the podium, the lights |
+| `studio/tiles.ts` | the squares of the floor |
+| `studio/figures.ts` | the neon figures: standing, walking, cheering |
+| `studio/screen.ts` | paints the giant screen, so also every kind of question |
+| `studio/camera.ts` | the camera shots |
+
+- To change a camera angle, change its line in `planShot` in `camera.ts`.
+- Without 3D support the flat `FloorBoard.tsx` and `Question.tsx` are shown instead.
+
+## Colors
+
+Every player has a `color`, a place in `figureColors`. Send `chooseColor` before joining, or in the lobby. If somebody already has it you get
+another one. Yellow is not in the list, because yellow means "you are selected".
 
 ## Limits
 

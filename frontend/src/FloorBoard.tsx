@@ -4,7 +4,7 @@
 import type { CSSProperties } from "react";
 import type { Game } from "./connection.ts";
 import { categoryName, findPlayer } from "./helpers.ts";
-import type { SquareLook } from "./floorScene.ts";
+import type { SquareLook } from "./studio/types.ts";
 import type { RoomView } from "../../shared/protocol.ts";
 
 export type FloorProps = {
