@@ -41,7 +41,7 @@ export function createDuel(playerA: string, playerB: string, startMsA: number = 
 }
 
 
-export function switchActivePlayer(duel: DuelState): DuelState {
+function switchActivePlayer(duel: DuelState): DuelState {
 
     return {
         players: duel.players,
@@ -124,8 +124,3 @@ export function submitAnswer(duel: DuelState, isCorrect: boolean, nowMs: number)
 
     return duel;
 }
-
-
-
-
-

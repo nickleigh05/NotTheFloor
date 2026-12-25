@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { CategoryInfo, ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
-export type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null; imageUrl: string | null };
+export type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null };
 export type LastGuess = { playerId: string; text: string; result: "correct" | "close" | "wrong"; count: number };
 
 export type Game = {
@@ -47,7 +47,7 @@ let errorTimer = 0;
 let retryTimer = 0;
 let failedTries = 0;
 
-export function savedName(): string {
+function savedName(): string {
     return localStorage.getItem("name") ?? "";
 }
 
@@ -144,13 +144,7 @@ function receive(message: ServerMessage): void {
             break;
         }
         case "answer":
-            // the old question is still in `room` here, the next state replaces it
-            update({
-                reveal: {
-                    answer: message.answer, reason: message.reason, credit: message.credit,
-                    imageUrl: game.room?.duel?.question?.imageUrl ?? null,
-                },
-            });
+            update({ reveal: { answer: message.answer, reason: message.reason, credit: message.credit } });
             break;
         case "leftRoom":
             update({ room: null });

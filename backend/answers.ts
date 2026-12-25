@@ -39,7 +39,7 @@ function isNumber(answer: string): boolean {
 }
 
 // "maybe twenty four" -> "maybe 24". Expects normalized text.
-export function numbersToDigits(text: string): string {
+function numbersToDigits(text: string): string {
 
     if (soundsLikeNumber[text]) return soundsLikeNumber[text];
 
@@ -84,7 +84,7 @@ export function toKey(text: string): string {
 }
 
 // How many typos separate two words. Adding, removing, changing or swapping letters each count as one.
-export function countTypos(a: string, b: string): number {
+function countTypos(a: string, b: string): number {
 
     const table: number[][] = [];
 
