@@ -63,26 +63,6 @@ export const extraRounds: ExtraRound[] = [
 
     // ======================================= Disney =======================================
     {
-        category: "disney", prompt: "Which Disney or Pixar character is one of these?", kind: "picture",
-        items: [
-            "Nemo | Marlin | Finding Nemo @ Amphiprioninae", "Dory @ Paracanthurus", "Pumbaa @ Common warthog", "Timon @ Meerkat", "Sven @ Reindeer", "Crush | Squirt @ Green sea turtle", "Simba | Mufasa | Scar | Nala | Lion King @ Lion",
-            "Tigger | Rajah | Shere Khan @ Tiger", "Zazu @ Southern yellow-billed hornbill", "Rafiki @ Mandrill", "Eeyore @ Donkey", "Bambi @ White-tailed deer", "Abu @ Tufted capuchin", "Iago @ Scarlet macaw", "Sebastian @ Crab", "Hank | Ursula @ Octopus",
-            "Dumbo @ Asian elephant", "Nick Wilde | Robin Hood | Tod | Nick @ Red fox", "Judy Hopps | Thumper | White Rabbit | Rabbit | Judy @ European rabbit", "Flash @ Sloth", "Remy | Ratatouille @ Brown rat", "Pongo | Perdita | 101 Dalmatians @ Dalmatian (dog)", "Meeko @ Raccoon",
-            "Baloo | Winnie the Pooh | Pooh @ Brown bear", "Bagheera @ Black panther", "Kaa @ Indian python", "Pascal @ Panther chameleon", "Piglet | Pua @ Pig", "Jiminy Cricket | Cri-Kee @ Cricket (insect)", "Slinky Dog | Slinky @ Dachshund", "Lady @ English Cocker Spaniel", "Flower @ Striped skunk", "Heihei @ Chicken",
-            "Mickey Mouse | Mickey | Minnie Mouse @ House mouse", "Donald Duck | Donald | Daisy Duck @ American Pekin", "Kala | Kerchak | Tarzan @ Gorilla", "Kevin @ Himalayan monal", "Francis @ Coccinella septempunctata", "Mr. Ray @ Spotted eagle ray", "Bruce @ Great white shark", "Bing Bong @ Cotton candy", "Olaf @ Snowman", "Chip and Dale | Chip | Dale @ Eastern chipmunk",
-        ],
-    },
-    {
-        category: "disney", prompt: "Which Disney or Pixar movie does this make you think of?", kind: "picture",
-        items: [
-            "Sleeping Beauty | Maleficent @ Spinning wheel", "Up @ Toy balloon", "Aladdin @ Oil lamp", "Beauty and the Beast @ Garden roses", "Snow White | Snow White and the Seven Dwarfs @ Apple", "Frozen @ Snowflake", "Cinderella @ Pumpkin", "Tangled | Rapunzel @ Sky lantern",
-            "Mary Poppins @ Umbrella", "Coco @ Tagetes erecta", "Alice in Wonderland @ Pocket watch", "Toy Story @ Cowboy boot", "Winnie the Pooh @ Honey", "Ratatouille @ Ratatouille", "Moana @ Outrigger boat", "Brave @ Bow and arrow", "The Hunchback of Notre Dame | Hunchback of Notre Dame @ Notre-Dame de Paris",
-            "Mulan @ Great Wall of China", "Cars @ Stock car racing", "Peter Pan @ Big Ben", "The Little Mermaid | Little Mermaid @ Fork", "Lady and the Tramp @ Spaghetti", "Hercules @ Mount Olympus", "Tarzan @ Liana", "The Sword in the Stone | Sword in the Stone @ Excalibur", "Pirates of the Caribbean @ Jolly Roger",
-            "The Princess and the Frog | Princess and the Frog @ Frog", "A Bug's Life | Bugs Life @ Ant", "Monsters, Inc. | Monsters Inc | Monsters University @ Door", "The Incredibles | Incredibles @ Domino mask", "Encanto @ Colombia", "Soul @ Jazz piano", "Onward @ Van", "Turning Red @ Red panda", "Luca @ Cinque Terre", "Inside Out @ Marble (toy)", "Pocahontas @ Willow",
-            "The Aristocats | Aristocats @ Turkish Angora", "The Jungle Book | Jungle Book @ Jungle", "Dumbo @ Circus", "WALL-E @ Landfill", "Lilo & Stitch | Lilo and Stitch @ Surfing",
-        ],
-    },
-    {
         category: "disney", prompt: "Who is this?", kind: "picture",
         items: [
             "Mickey Mouse | Mickey @ Mickey Mouse", "Minnie Mouse | Minnie @ Minnie Mouse", "Buzz Lightyear | Buzz @ Buzz Lightyear", "Woody | Sheriff Woody @ Woody (Toy Story)", "Lightning McQueen | McQueen @ Lightning McQueen", "Captain Hook | Hook @ Captain Hook",
