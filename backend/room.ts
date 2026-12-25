@@ -15,6 +15,7 @@ import { categories, otherAnswers, QuestionDeck, shuffle, type Question } from "
 import { countSquares, createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
 import { figureColors, type DuelView, type Phase, type RoomView, type ServerMessage } from "../shared/protocol.ts";
 
+const botPassChance = 0.25;     // how often a bot doesn't know the answer
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForBoost = 3;         // three duels in a row without returning to the floor
 
@@ -39,7 +40,7 @@ export const normalTiming: Timing = {
     duelOver: 6500,
     decision: 15000,
     absent: 1200,
-    botThink: 6000,
+    botThink: 12000,            // a person needs about 5 seconds per answer, bots must be beatable
 };
 
 type Player = {
@@ -405,7 +406,7 @@ export class Room {
 
     botMove(bot: Player): void {
         const question = this.duel!.question!;
-        if (Math.random() < 0.15) {
+        if (Math.random() < botPassChance) {
             this.pass(bot.id);
         } else {
             this.guess(bot.id, [question.answers[0]]);
