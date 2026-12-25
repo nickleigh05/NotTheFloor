@@ -70,6 +70,19 @@ function followRenames(title: string, query: any): string {
     return current;
 }
 
+// "File:Apple logo black.svg" asks for exactly that file. Only from Wikimedia Commons, where everything is free to use.
+async function findFiles(files: string[]): Promise<Found[]> {
+    const reply = await askWikipedia({ titles: files.join("|"), prop: "imageinfo", iiprop: "url", iiurlwidth: "500" });
+    const found: Found[] = [];
+    for (const file of files) {
+        const info = reply.query.pages.find((entry: any) => entry.title === followRenames(file, reply.query));
+        if (info && info.imagerepository === "shared") {
+            found.push({ page: file, imageName: file.slice("File:".length), thumbnail: info.imageinfo[0].thumburl });
+        }
+    }
+    return found;
+}
+
 // Looks up to 50 pages at once
 async function findPhotos(pages: string[]): Promise<Found[]> {
     const reply = await askWikipedia({
@@ -140,7 +153,12 @@ const downloadsAtOnce = 4;      // more than this and Wikimedia starts refusing
 console.log(todo.length + " photos to download");
 
 for (let start = 0; start < todo.length; start += 50) {
-    const found = await findPhotos(todo.slice(start, start + 50));
+    const batch = todo.slice(start, start + 50);
+    const files = batch.filter((page) => page.startsWith("File:"));
+    const pages = batch.filter((page) => !page.startsWith("File:"));
+    const found: Found[] = [];
+    if (files.length > 0) for (const entry of await findFiles(files)) found.push(entry);
+    if (pages.length > 0) for (const entry of await findPhotos(pages)) found.push(entry);
     if (found.length === 0) continue;
     const credits = await findCredits(found);
 

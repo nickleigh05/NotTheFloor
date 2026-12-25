@@ -75,3 +75,4 @@ Different from the show: boards have 4 to 25 squares instead of 100, and categor
 Edit `backend/content/pictureCategories.ts` or `textCategories.ts`, the format is explained at the top of each.
 To give a category a second type of question (photos in Disney, emojis in Video Games), add a round to `extraRounds.ts`.
 After adding picture questions run `npm run images`, then look at the new photos: Wikipedia sometimes gives a map or a logo with the answer on it. A board needs more categories than it has squares.
+For a logo or a sign you need one exact picture: write `"Apple @ File:Apple logo black.svg"`, the name of a file on Wikimedia Commons.
