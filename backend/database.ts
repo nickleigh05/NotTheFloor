@@ -73,6 +73,19 @@ export function getSeen(playerIds: string[]): Map<string, number> {
     return seen;
 }
 
+// 0 for somebody who never played a bot
+export function getBotLevel(playerId: string): number {
+
+    const row = db.prepare("SELECT level FROM bot_levels WHERE player_id = ?").get(playerId);
+    return row ? row.level as number : 0;
+}
+
+export function changeBotLevel(playerId: string, change: number): void {
+
+    const level = Math.max(-5, Math.min(5, getBotLevel(playerId) + change));
+    db.prepare("INSERT OR REPLACE INTO bot_levels (player_id, level) VALUES (?, ?)").run(playerId, level);
+}
+
 export function getLeaderboard(): object[] {
 
     return db.prepare(`

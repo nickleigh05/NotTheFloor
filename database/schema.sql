@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS seen_questions (
     PRIMARY KEY (player_id, question_key)
 ) WITHOUT ROWID;
 
+-- How good the bots are against somebody. Up after a win, down after a loss, so it ends up at 50/50
+CREATE TABLE IF NOT EXISTS bot_levels (
+    player_id     TEXT PRIMARY KEY REFERENCES players(id),
+    level         INTEGER NOT NULL                  -- -5 = slow bots, 0 = where everybody starts, 5 = fast bots
+);
+
 CREATE TABLE IF NOT EXISTS games (
     id            INTEGER PRIMARY KEY,
     size          INTEGER NOT NULL,

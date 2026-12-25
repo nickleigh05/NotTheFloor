@@ -46,6 +46,7 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **No accounts.** A browser gets a secret token on its first visit. Sending it again makes you the same player, also mid-game.
 - **Nothing can freeze.** Every phase has a time limit. If a player is gone, the server moves on for them.
 - **Empty squares become bots.** Duels between two bots are decided instantly.
+- **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50.
 - **Photos have random file names**, so the address does not give the answer away.
 
 ## Rules, from the US show

@@ -16,6 +16,7 @@ import { countSquares, createFloor, getNeighbors, takeTerritory, type Floor } fr
 import { figureColors, type DuelView, type Phase, type RoomView, type ServerMessage } from "../shared/protocol.ts";
 
 const botPassChance = 0.25;     // how often a bot doesn't know the answer
+const botLevelStep = 1.25;      // one level up = bots think 1.25 times faster
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForBoost = 3;         // three duels in a row without returning to the floor
 
@@ -28,7 +29,7 @@ export type Timing = {
     duelOver: number;
     decision: number;
     absent: number;             // how long to wait for bots and disconnected players
-    botThink: number;           // slowest bot answer
+    botThink: number;           // slowest bot answer at level 0, see bot_levels in schema.sql
 };
 
 export const normalTiming: Timing = {
@@ -40,7 +41,7 @@ export const normalTiming: Timing = {
     duelOver: 6500,
     decision: 15000,
     absent: 1200,
-    botThink: 12000,            // a person needs about 5 seconds per answer, bots must be beatable
+    botThink: 9000,             // 50/50 for somebody who needs 5 seconds per answer
 };
 
 type Player = {
@@ -66,6 +67,7 @@ type Duel = {
     categoryId: string;
     deck: QuestionDeck;
     question: Question | null;
+    botThink: number;           // slowest answer of a bot in this duel
     lastTickMs: number;
     winnerId: string | null;
 };
@@ -82,6 +84,8 @@ export type RoomEvents = {
     gameFinished: (size: number, playerIds: string[], winnerId: string, winnerName: string, winnerIsBot: boolean) => void;
     questionShown: (playerIds: string[], questionKey: string) => void;
     getSeen: (playerIds: string[]) => Map<string, number>;
+    getBotLevel: (playerId: string) => number;
+    changeBotLevel: (playerId: string, change: number) => void;
 };
 
 const botNames = shuffle([
@@ -311,6 +315,7 @@ export class Room {
     startIntro(challengerId: string, defenderId: string, categoryId: string = this.getPlayer(defenderId)!.categoryId!): void {
         const challenger = this.getPlayer(challengerId)!;
         const defender = this.getPlayer(defenderId)!;
+        const botLevel = this.events.getBotLevel(challenger.isBot ? defenderId : challengerId);
         this.challengerId = challengerId;
         this.duel = {
             state: createDuel(challenger.name, defender.name, this.timing.duelClock, this.timing.duelClock),
@@ -319,6 +324,7 @@ export class Room {
             categoryId: categoryId,
             deck: new QuestionDeck(categoryId, this.events.getSeen([challengerId, defenderId])),
             question: null,
+            botThink: this.timing.botThink / Math.pow(botLevelStep, botLevel),
             lastTickMs: 0,
             winnerId: null,
         };
@@ -398,8 +404,8 @@ export class Room {
 
         const active = this.getPlayer(duel.ids[duel.state.activePlayer])!;
         if (active.isBot && duel.question) {
-            const fastest = this.timing.botThink / 4;
-            const slowest = this.timing.botThink * (1 - active.botSkill / 2);
+            const fastest = duel.botThink / 4;
+            const slowest = duel.botThink * (1 - active.botSkill / 2);
             this.botTimer = setTimeout(() => this.botMove(active), fastest + Math.random() * (slowest - fastest));
         }
     }
@@ -490,6 +496,9 @@ export class Room {
         duel.question = null;
         winner.duelsWon++;
         this.events.duelFinished(winner.id, loser.id);
+        // walking away doesn't count, or the bots would get easier for nothing
+        if (loser.isBot && !winner.isBot && winner.connected) this.events.changeBotLevel(winner.id, 1);
+        if (winner.isBot && !loser.isBot && loser.connected) this.events.changeBotLevel(loser.id, -1);
 
         if (this.final) {
             this.finishFinalRound(winner, loser);

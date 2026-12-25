@@ -16,7 +16,7 @@ let server: ChildProcess;
 
 before(async () => {
     server = spawn(process.execPath, [join(import.meta.dirname, "..", "server.ts")], {
-        env: { PATH: process.env.PATH, PORT: String(port), GAME_SPEED: "40", DATABASE_FILE: join(folder, "test.db") },
+        env: { PATH: process.env.PATH, PORT: String(port), GAME_SPEED: "80", DATABASE_FILE: join(folder, "test.db") },
         stdio: ["ignore", "pipe", "inherit"],
     });
     await new Promise((resolve) => server.stdout!.once("data", resolve));
@@ -91,7 +91,7 @@ class TestPlayer {
                 if (!this.speaks) return this.send({ type: "guess", guesses: [answer] });
                 this.send({ type: "speech", questionId: question.id, heard: ["um is it"], isFinal: false });
                 this.send({ type: "speech", questionId: question.id, heard: ["um is it " + answer + " maybe"], isFinal: false });
-            }, 60);
+            }, 30);
         }
     }
 }
