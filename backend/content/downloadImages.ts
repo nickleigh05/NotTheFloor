@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { pictureCategories } from "./pictureCategories.ts";
+import { extraRounds } from "./extraRounds.ts";
 import { parsePictureLine } from "./parse.ts";
 
 type ImageRecord = { file: string; credit: string; source: string };
@@ -116,14 +117,22 @@ async function download(entry: Found, credit: { credit: string; source: string }
 }
 
 const missing = new Set<string>();
-for (const category of pictureCategories) {
-    for (const line of category.items) {
+
+function addMissing(items: string[]): void {
+    for (const line of items) {
         const page = parsePictureLine(line).page;
         const existing = manifest[page];
         if (!existing || !existsSync(join(imageFolder, existing.file))) {
             missing.add(page);
         }
     }
+}
+
+for (const category of pictureCategories) {
+    addMissing(category.items);
+}
+for (const round of extraRounds) {
+    if (round.kind === "picture" || round.kind === "closeup") addMissing(round.items);
 }
 
 const todo = Array.from(missing);

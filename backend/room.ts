@@ -79,6 +79,8 @@ export type RoomEvents = {
     send: (playerId: string, message: ServerMessage) => void;
     duelFinished: (winnerId: string, loserId: string) => void;
     gameFinished: (size: number, playerIds: string[], winnerId: string, winnerName: string, winnerIsBot: boolean) => void;
+    questionShown: (playerIds: string[], questionKey: string) => void;
+    getSeen: (playerIds: string[]) => Map<string, number>;
 };
 
 const botNames = shuffle([
@@ -314,7 +316,7 @@ export class Room {
             ids: { A: challengerId, B: defenderId },
             boosted: { A: false, B: false },
             categoryId: categoryId,
-            deck: new QuestionDeck(categoryId),
+            deck: new QuestionDeck(categoryId, this.events.getSeen([challengerId, defenderId])),
             question: null,
             lastTickMs: 0,
             winnerId: null,
@@ -353,9 +355,17 @@ export class Room {
     startDuel(): void {
         const duel = this.duel!;
         duel.lastTickMs = performance.now();
-        duel.question = duel.deck.next();
+        duel.question = this.nextQuestion();
         this.setPhase("duel", null, () => {});
         this.scheduleDuelTimers();
+    }
+
+    // Everyone in the room sees the question, so it counts as seen for the people watching too
+    nextQuestion(): Question {
+        const question = this.duel!.deck.next();
+        const people = this.players.filter((player) => !player.isBot && player.connected);
+        this.events.questionShown(people.map((player) => player.id), question.key);
+        return question;
     }
 
     // Takes the time since the last call off the active player's clock. Returns true if that ended the duel.
@@ -444,7 +454,7 @@ export class Room {
         const duel = this.duel!;
         this.reveal(duel.question!, "correct");
         duel.state = submitAnswer(duel.state, true, performance.now());
-        duel.question = duel.deck.next();
+        duel.question = this.nextQuestion();
         this.scheduleDuelTimers();
         this.sendState();
     }
@@ -461,7 +471,7 @@ export class Room {
         this.unlockTimer = setTimeout(() => {
             if (this.advanceClock()) return;
             duel.state.lockedUntilMs = 0;
-            duel.question = duel.deck.next();
+            duel.question = this.nextQuestion();
             this.scheduleDuelTimers();
             this.sendState();
         }, duel.state.lockedUntilMs - performance.now());

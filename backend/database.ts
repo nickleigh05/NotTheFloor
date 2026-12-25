@@ -51,6 +51,28 @@ export function saveGame(size: number, playerIds: string[], winnerId: string, wi
     db.prepare("UPDATE players SET games_won = games_won + 1 WHERE id = ?").run(winnerId);
 }
 
+export function saveSeen(playerIds: string[], questionKey: string): void {
+
+    for (const id of playerIds) {
+        db.prepare("INSERT OR REPLACE INTO seen_questions (player_id, question_key, seen_at) VALUES (?, ?, ?)")
+            .run(id, questionKey, Date.now());
+    }
+}
+
+// Question key -> when one of these players last saw it. Questions nobody saw are not in here.
+export function getSeen(playerIds: string[]): Map<string, number> {
+
+    const seen = new Map<string, number>();
+    for (const id of playerIds) {
+        const rows = db.prepare("SELECT question_key, seen_at FROM seen_questions WHERE player_id = ?").all(id);
+        for (const row of rows) {
+            const key = row.question_key as string;
+            seen.set(key, Math.max(seen.get(key) ?? 0, row.seen_at as number));
+        }
+    }
+    return seen;
+}
+
 export function getLeaderboard(): object[] {
 
     return db.prepare(`

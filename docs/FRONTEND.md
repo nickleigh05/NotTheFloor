@@ -47,6 +47,8 @@ Do not decide anything when a clock hits zero. Wait for the server.
 
 ## Questions
 
+Draw by `question.kind`, not by the category: a `mixed` category has several kinds, each question with its own `prompt`.
+
 - `picture`: show `imageUrl`. Some photos are transparent, so put them on a white background. Never crop, use `object-fit: contain`.
 - `blank`: `clue` is text with `____` where the missing word goes. For the category `album-covers` it reads `Artist - Album ____`: draw it as a record cover.
 - `clue`: `clue` is plain text, such as a slogan or a country.

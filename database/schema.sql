@@ -11,6 +11,14 @@ CREATE TABLE IF NOT EXISTS players (
     games_won     INTEGER NOT NULL DEFAULT 0
 );
 
+-- Which questions somebody has already been shown, so the next game can use other ones
+CREATE TABLE IF NOT EXISTS seen_questions (
+    player_id     TEXT NOT NULL REFERENCES players(id),
+    question_key  TEXT NOT NULL,
+    seen_at       INTEGER NOT NULL,                 -- milliseconds since 1970
+    PRIMARY KEY (player_id, question_key)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS games (
     id            INTEGER PRIMARY KEY,
     size          INTEGER NOT NULL,

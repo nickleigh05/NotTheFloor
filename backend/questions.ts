@@ -1,14 +1,17 @@
 // Loads every category and hands out questions in random order.
 
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pictureCategories } from "./content/pictureCategories.ts";
 import { textCategories } from "./content/textCategories.ts";
+import { extraRounds } from "./content/extraRounds.ts";
 import { cleanCredit, parsePictureLine, parseTextLine, removeVowels, scramble, splitAnswers } from "./content/parse.ts";
 import type { CategoryInfo, QuestionKind } from "../shared/protocol.ts";
 
 export type Question = {
     id: number;
+    key: string;                // stays the same after a restart, used to remember who saw it
     kind: QuestionKind;
     prompt: string;
     clue: string | null;
@@ -20,66 +23,99 @@ export type Question = {
 export type Category = {
     id: string;
     name: string;
-    kind: QuestionKind;
+    kind: QuestionKind | "mixed";
     questions: Question[];
 };
 
 const imageFolder = join(import.meta.dirname, "content", "images");
 const manifestPath = join(import.meta.dirname, "content", "images.json");
+const images: Record<string, { file: string; credit: string }> = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, "utf8"))
+    : {};
 
 let nextQuestionId = 1;
+
+function makeKey(categoryId: string, kind: QuestionKind, prompt: string, shown: string): string {
+    return createHash("sha1").update([categoryId, kind, prompt, shown].join("|")).digest("hex").slice(0, 16);
+}
+
+function pictureQuestions(categoryId: string, kind: QuestionKind, prompt: string, items: string[], lastNameCounts: boolean): Question[] {
+
+    const questions: Question[] = [];
+    for (const line of items) {
+        const parsed = parsePictureLine(line);
+        const image = images[parsed.page];
+        if (!image || !existsSync(join(imageFolder, image.file))) {
+            continue;       // no photo, no question
+        }
+        const answers = parsed.answers.slice();
+        if (lastNameCounts) {
+            const words = parsed.answers[0].split(" ");
+            answers.push(words[words.length - 1]);
+        }
+        questions.push({
+            id: nextQuestionId++, key: makeKey(categoryId, kind, prompt, parsed.page), kind: kind, prompt: prompt, clue: null,
+            imageUrl: "/images/" + image.file, credit: cleanCredit(image.credit), answers: answers,
+        });
+    }
+    return questions;
+}
+
+function textQuestions(categoryId: string, kind: QuestionKind, prompt: string, items: string[]): Question[] {
+
+    const questions: Question[] = [];
+    for (const line of items) {
+        let clue = "";
+        let shown = line;
+        let answers = splitAnswers(line);
+        if (kind === "scramble") {
+            clue = scramble(answers[0]);
+            shown = answers[0];         // the letters are mixed differently after every restart
+        } else if (kind === "vowels") {
+            clue = removeVowels(answers[0]);
+            shown = answers[0];
+        } else {
+            const parsed = parseTextLine(line);
+            clue = parsed.clue;
+            shown = parsed.clue;
+            answers = parsed.answers;
+        }
+        questions.push({
+            id: nextQuestionId++, key: makeKey(categoryId, kind, prompt, shown), kind: kind, prompt: prompt, clue: clue,
+            imageUrl: null, credit: null, answers: answers,
+        });
+    }
+    return questions;
+}
 
 function loadCategories(): Map<string, Category> {
 
     const categories = new Map<string, Category>();
-    const images: Record<string, { file: string; credit: string }> = existsSync(manifestPath)
-        ? JSON.parse(readFileSync(manifestPath, "utf8"))
-        : {};
 
     for (const source of pictureCategories) {
         const kind = source.kind ?? "picture";
-        const questions: Question[] = [];
-        for (const line of source.items) {
-            const parsed = parsePictureLine(line);
-            const image = images[parsed.page];
-            if (!image || !existsSync(join(imageFolder, image.file))) {
-                continue;       // no photo, no question
-            }
-            const answers = parsed.answers.slice();
-            if (source.lastNameCounts) {
-                const words = parsed.answers[0].split(" ");
-                answers.push(words[words.length - 1]);
-            }
-            questions.push({
-                id: nextQuestionId++, kind: kind, prompt: source.prompt, clue: null,
-                imageUrl: "/images/" + image.file, credit: cleanCredit(image.credit), answers: answers,
-            });
-        }
+        const questions = pictureQuestions(source.id, kind, source.prompt, source.items, source.lastNameCounts);
         if (questions.length > 0) {
             categories.set(source.id, { id: source.id, name: source.name, kind: kind, questions: questions });
         }
     }
 
     for (const source of textCategories) {
-        const questions: Question[] = [];
-        for (const line of source.items) {
-            let clue = "";
-            let answers = splitAnswers(line);
-            if (source.kind === "scramble") {
-                clue = scramble(answers[0]);
-            } else if (source.kind === "vowels") {
-                clue = removeVowels(answers[0]);
-            } else {
-                const parsed = parseTextLine(line);
-                clue = parsed.clue;
-                answers = parsed.answers;
-            }
-            questions.push({
-                id: nextQuestionId++, kind: source.kind, prompt: source.prompt, clue: clue,
-                imageUrl: null, credit: null, answers: answers,
-            });
-        }
+        const questions = textQuestions(source.id, source.kind, source.prompt, source.items);
         categories.set(source.id, { id: source.id, name: source.name, kind: source.kind, questions: questions });
+    }
+
+    for (const round of extraRounds) {
+        const category = categories.get(round.category);
+        if (!category) continue;        // a picture category without its photos
+        const isPhoto = round.kind === "picture" || round.kind === "closeup";
+        const questions = isPhoto
+            ? pictureQuestions(round.category, round.kind, round.prompt, round.items, round.lastNameCounts ?? false)
+            : textQuestions(round.category, round.kind, round.prompt, round.items);
+        for (const question of questions) {
+            if (question.kind !== category.kind) category.kind = "mixed";
+            category.questions.push(question);
+        }
     }
 
     return categories;
@@ -121,20 +157,61 @@ export function otherAnswers(categoryId: string, question: Question): string[] {
     return others;
 }
 
-// A shuffled pile of questions. Reshuffles if a very long duel uses them all.
+// A photo, then emojis, then a song, then a photo again... Without this, the type with the most
+// questions would show up nearly every time. Each type of question has its own prompt.
+function takeTurns(questions: Question[]): Question[] {
+    const byPrompt = new Map<string, Question[]>();
+    for (const question of questions) {
+        const group = byPrompt.get(question.prompt) ?? [];
+        group.push(question);
+        byPrompt.set(question.prompt, group);
+    }
+
+    const result: Question[] = [];
+    while (result.length < questions.length) {
+        for (const group of shuffle(Array.from(byPrompt.values()))) {
+            const question = group.pop();
+            if (question) result.push(question);
+        }
+    }
+    return result;
+}
+
+// The pile of questions for one duel. Questions these players never saw come first,
+// after that the ones they saw longest ago.
 export class QuestionDeck {
 
     categoryId: string;
+    lastSeen: Map<string, number>;      // question key -> when, see getSeen in database.ts
     pile: Question[] = [];
+    usedAnswers: string[] = [];
 
-    constructor(categoryId: string) {
+    constructor(categoryId: string, lastSeen: Map<string, number>) {
         this.categoryId = categoryId;
+        this.lastSeen = lastSeen;
+    }
+
+    fillPile(): void {
+        const all = shuffle(categories.get(this.categoryId)!.questions);
+        const fresh = all.filter((question) => !this.lastSeen.has(question.key));
+        const seen = all.filter((question) => this.lastSeen.has(question.key));
+        seen.sort((a, b) => this.lastSeen.get(a.key)! - this.lastSeen.get(b.key)!);
+
+        // the older half first, but shuffled, or an old duel would come back in exactly the same order
+        const middle = Math.ceil(seen.length / 2);
+        this.pile = takeTurns(fresh).concat(takeTurns(shuffle(seen.slice(0, middle))), takeTurns(shuffle(seen.slice(middle))));
+        this.usedAnswers = [];
     }
 
     next(): Question {
         if (this.pile.length === 0) {
-            this.pile = shuffle(categories.get(this.categoryId)!.questions);
+            this.fillPile();
         }
-        return this.pile.pop()!;
+        // Cinderella can be a photo, a clue and emojis, but only one of those in the same duel
+        let index = this.pile.findIndex((question) => !this.usedAnswers.includes(question.answers[0]));
+        if (index === -1) index = 0;
+        const question = this.pile.splice(index, 1)[0];
+        this.usedAnswers.push(question.answers[0]);
+        return question;
     }
 }

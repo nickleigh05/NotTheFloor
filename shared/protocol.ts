@@ -3,7 +3,8 @@
 
 export type QuestionKind = "picture" | "closeup" | "blank" | "clue" | "emoji" | "scramble" | "vowels" | "link" | "number";
 
-export type CategoryInfo = { id: string; name: string; kind: QuestionKind };
+// "mixed" = the category has several kinds of questions. Every question still has a kind of its own
+export type CategoryInfo = { id: string; name: string; kind: QuestionKind | "mixed" };
 
 export const boardSizes = [4, 9, 16, 25];
 

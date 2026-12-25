@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { checkGuess, checkSpeech, saidPass } from "../answers.ts";
 import { createDuel, getWinner, tickDown } from "../gameLogic.ts";
 import { createFloor, getNeighbors, takeTerritory } from "../floor.ts";
-import { categories, otherAnswers } from "../questions.ts";
+import { categories, otherAnswers, QuestionDeck } from "../questions.ts";
 import { cleanCredit, removeVowels, scramble } from "../content/parse.ts";
 
 test("guesses are forgiving but not careless", () => {
@@ -61,7 +61,7 @@ test("scrambled words and missing vowels", () => {
     assert.equal(removeVowels("Green Day"), "GRN DY");
     for (const category of categories.values()) {
         for (const question of category.questions) {
-            if (category.kind !== "scramble" && category.kind !== "vowels") continue;
+            if (question.kind !== "scramble" && question.kind !== "vowels") continue;
             assert.ok(question.clue !== "" && question.clue !== question.answers[0].toUpperCase(), question.answers[0]);
         }
     }
@@ -94,5 +94,22 @@ test("every question accepts each of its own answers", () => {
                 assert.equal(checkGuess(answer, question.answers, otherAnswers(category.id, question)), "correct", answer);
             }
         }
+    }
+});
+
+test("questions a player has already seen come last", () => {
+    const disney = categories.get("disney")!.questions;
+    const seen = new Map<string, number>();
+    for (const question of disney.slice(0, 200)) {
+        seen.set(question.key, 1);
+    }
+
+    const deck = new QuestionDeck("disney", seen);
+    const answers: string[] = [];
+    for (let i = 0; i < 40; i++) {
+        const question = deck.next();
+        assert.ok(!seen.has(question.key), question.answers[0] + " was already seen");
+        assert.ok(!answers.includes(question.answers[0]), question.answers[0] + " came twice in one duel");
+        answers.push(question.answers[0]);
     }
 });

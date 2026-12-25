@@ -7,9 +7,10 @@ import { setMe, useMe } from "./me.ts";
 import { StickFigure, Swatches } from "./StickFigure.tsx";
 import { VoiceButton } from "./VoiceButton.tsx";
 import { useVoice, voiceSupported } from "./voice.ts";
-import type { CategoryInfo, QuestionKind, RoomView } from "../../shared/protocol.ts";
+import type { CategoryInfo, RoomView } from "../../shared/protocol.ts";
 
-const kindsOfPlay: { kind: QuestionKind; name: string; how: string }[] = [
+const kindsOfPlay: { kind: CategoryInfo["kind"]; name: string; how: string }[] = [
+    { kind: "mixed", name: "A bit of everything", how: "Photos, emojis, clues, missing words. Every question can be a different kind." },
     { kind: "picture", name: "Pictures", how: "Name what's in the photo." },
     { kind: "closeup", name: "Close-ups", how: "The photo starts zoomed in and slowly pulls back." },
     { kind: "emoji", name: "Emoji", how: "Work out what the emojis mean." },
@@ -28,7 +29,7 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     const [copied, setCopied] = useState(false);
     const [showLink, setShowLink] = useState(false);
     const [search, setSearch] = useState("");
-    const [kind, setKind] = useState<QuestionKind | "all">("all");
+    const [kind, setKind] = useState<CategoryInfo["kind"] | "all">("all");
     const link = location.origin + "/?room=" + room.code;
     const isHost = room.hostId === game.playerId;
     const me = findPlayer(room, game.playerId)!;

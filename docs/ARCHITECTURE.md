@@ -19,7 +19,7 @@ browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLo
 | `backend/gameLogic.ts` | Pure duel rules |
 | `backend/answers.ts` | Forgiving answer matching |
 | `backend/floor.ts` | Pure grid rules |
-| `backend/questions.ts` | Loads the content, shuffles decks |
+| `backend/questions.ts` | Loads the content, deals the questions of a duel |
 | `backend/content/` | The questions, the photos, and the photo downloader |
 | `backend/database.ts` | Players, results, leaderboard |
 
@@ -61,7 +61,15 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 
 Different from the show: boards have 4 to 25 squares instead of 100, and category steals, the Golden Square and money are left out.
 
+## Why games don't repeat
+
+- The table `seen_questions` remembers every question a player had on screen. A duel first deals questions that neither player has seen, then the ones they saw longest ago.
+- The types of question in a category take turns, and an answer comes up only once per duel.
+- A question is remembered by its text or photo page (`Question.key`), so adding or moving questions is safe. Changing a clue makes it a new question.
+- The memory belongs to the browser's saved token. A private window starts from zero.
+
 ## Adding questions
 
 Edit `backend/content/pictureCategories.ts` or `textCategories.ts`, the format is explained at the top of each.
-After adding picture questions run `npm run images`. A board needs more categories than it has squares.
+To give a category a second type of question (photos in Disney, emojis in Video Games), add a round to `extraRounds.ts`.
+After adding picture questions run `npm run images`, then look at the new photos: Wikipedia sometimes gives a map or a logo with the answer on it. A board needs more categories than it has squares.

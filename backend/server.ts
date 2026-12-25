@@ -5,7 +5,7 @@ import { createReadStream, statSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
-import { findOrCreatePlayer, getLeaderboard, saveDuel, saveGame } from "./database.ts";
+import { findOrCreatePlayer, getLeaderboard, getSeen, saveDuel, saveGame, saveSeen } from "./database.ts";
 import { Lobby } from "./lobby.ts";
 import { normalTiming, type Timing } from "./room.ts";
 import { listCategories } from "./questions.ts";
@@ -97,7 +97,9 @@ const timing: Timing = {
     botThink: normalTiming.botThink / speed,
 };
 
-const lobby = new Lobby({ send: send, duelFinished: saveDuel, gameFinished: saveGame }, timing);
+const lobby = new Lobby({
+    send: send, duelFinished: saveDuel, gameFinished: saveGame, questionShown: saveSeen, getSeen: getSeen,
+}, timing);
 const webSockets = new WebSocketServer({ server: server, path: "/ws", maxPayload: 4096 });
 
 function sayHello(socket: WebSocket, message: ClientMessage): Session | null {
