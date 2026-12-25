@@ -74,7 +74,7 @@ export function numbersToDigits(text: string): string {
 }
 
 // Form used for comparing: no spaces and no plural s, so "kitkats" equals "Kit Kat"
-function toKey(text: string): string {
+export function toKey(text: string): string {
 
     const joined = normalize(text).replace(/ /g, "");
     if (joined.length >= 4 && joined.endsWith("s")) {
@@ -113,8 +113,37 @@ function allowedTypos(answer: string): number {
 
     if (/[0-9]/.test(answer) || answer.length <= 3) return 0;
     if (answer.length <= 7) return 1;
-    if (answer.length <= 12) return 2;
-    return 3;
+    if (answer.length <= 10) return 2;
+    if (answer.length <= 15) return 3;
+    return Math.min(6, Math.floor(answer.length / 4));
+}
+
+const smallWords = new Set("the a an of and in on to for with at by from is it i you my your as or".split(" "));
+
+// The words that matter: "The Lord of the Rings" -> ["lord", "rings"]
+export function bigWords(text: string): string[] {
+    return normalize(text).split(" ").filter((word) => word !== "" && !smallWords.has(word));
+}
+
+function isSameWord(guess: string, word: string): boolean {
+    const guessKey = toKey(guess);
+    const wordKey = toKey(word);
+    if (guessKey === wordKey) return true;
+    if (wordKey.length <= 5 && guessKey[0] !== wordKey[0]) return false;
+    return !notTypos.includes(guessKey) && countTypos(guessKey, wordKey) <= allowedTypos(wordKey);
+}
+
+// Two or more words of a longer answer, in any order: "chocolate cookie" for "Chocolate chip cookie".
+// Every word has to be in the answer, or "New York Jets" would count for "New York Giants".
+function isPartOf(guess: string[], answer: string): boolean {
+    if (guess.length < 2) return false;
+    const left = bigWords(answer);
+    for (const word of guess) {
+        const found = left.findIndex((candidate) => isSameWord(word, candidate));
+        if (found === -1) return false;
+        left.splice(found, 1);
+    }
+    return true;
 }
 
 // otherAnswers = every other answer in the category. If the guess fits one of those better
@@ -153,6 +182,15 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
     if (notTypos.includes(guessKey)) {
         return "wrong";
     }
+
+    // "blood cells" fits both the red and the white ones, so that isn't enough
+    const guessWords = bigWords(guess);
+    if (accepted.some((answer) => isPartOf(guessWords, answer))) {
+        const acceptedKeys = accepted.map(toKey);
+        const fitsAnother = otherAnswers.some((other) => !acceptedKeys.includes(toKey(other)) && isPartOf(guessWords, other));
+        return fitsAnother ? "wrong" : "correct";
+    }
+
     for (const other of otherAnswers) {
         if (countTypos(guessKey, toKey(other)) < bestTypos) {
             return "wrong";

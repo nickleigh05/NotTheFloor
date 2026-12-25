@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pictureCategories } from "./content/pictureCategories.ts";
 import { textCategories } from "./content/textCategories.ts";
+import { addKeyWords } from "./keyWords.ts";
 import { extraRounds } from "./content/extraRounds.ts";
 import { cleanCredit, parsePictureLine, parseTextLine, removeVowels, scramble, splitAnswers } from "./content/parse.ts";
 import type { CategoryInfo, QuestionKind } from "../shared/protocol.ts";
@@ -118,6 +119,7 @@ function loadCategories(): Map<string, Category> {
         }
     }
 
+    addKeyWords(categories);
     return categories;
 }
 

@@ -17,7 +17,8 @@ browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLo
 | `backend/lobby.ts` | Rooms, room codes, quick play, checking incoming messages |
 | `backend/room.ts` | One game: phases, timers, bots, the final |
 | `backend/gameLogic.ts` | Pure duel rules |
-| `backend/answers.ts` | Forgiving answer matching |
+| `backend/answers.ts` | Forgiving answer matching: typos, and two words of a long answer |
+| `backend/keyWords.ts` | Finds the one rare word that is enough: "proboscis" for "Proboscis monkey". Words that prove nothing are in `neutralWords` |
 | `backend/floor.ts` | Pure grid rules |
 | `backend/questions.ts` | Loads the content, deals the questions of a duel |
 | `backend/content/` | The questions, the photos, and the photo downloader |

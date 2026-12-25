@@ -29,6 +29,30 @@ test("guesses are forgiving but not careless", () => {
     }
 });
 
+test("part of a long answer is enough", () => {
+    const cells = ["Red blood cells", "White blood cells"];
+    const cases: [string, string[], string[], string][] = [
+        ["chocolate cookie", ["Chocolate chip cookie"], ["Oatmeal raisin cookie"], "correct"],
+        ["pestle and mortar", ["Mortar and pestle"], [], "correct"],
+        ["reincarnated slime", ["That Time I Got Reincarnated as a Slime"], [], "correct"],
+        ["charlie choclate factry", ["Charlie and the Chocolate Factory"], [], "correct"],
+        ["red cells", [cells[0]], [cells[1]], "correct"],
+        ["blood cells", [cells[0]], [cells[1]], "wrong"],
+        ["New York Jets", ["New York Giants"], [], "wrong"],
+        ["of the", ["Lord of the Rings"], [], "wrong"],
+        ["antitokumpo", ["Antetokounmpo"], [], "correct"],
+    ];
+    for (const [guess, accepted, others, expected] of cases) {
+        assert.equal(checkGuess(guess, accepted, others), expected, guess + " for " + accepted[0]);
+    }
+
+    // one word is enough when it is rare and fits nothing else
+    const answersOf = (categoryId: string, shown: string) => categories.get(categoryId)!.questions.find((question) => question.answers[0] === shown)!.answers;
+    assert.ok(answersOf("wild-animals", "Proboscis monkey").includes("proboscis"));
+    assert.ok(!answersOf("flags", "South Africa").includes("south"));
+    assert.ok(!answersOf("emoji-words", "White House").includes("white"));
+});
+
 test("spoken answers are found inside a sentence", () => {
     const say = (text: string, accepted: string[]) => checkSpeech([text], accepted, ["Lion", "Zebra"]).result;
     assert.equal(say("um is it a tiger", ["Tiger"]), "correct");
