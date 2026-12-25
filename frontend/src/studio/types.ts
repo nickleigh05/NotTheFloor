@@ -24,7 +24,7 @@ export type ScreenContent =
     | { type: "logo" }
     | { type: "title"; small: string; big: string; note: string; emoji: boolean }
     | { type: "question"; question: QuestionView; isAlbum: boolean }
-    | { type: "wait"; seconds: number };
+    | { type: "wait"; seconds: number; answer: string };
 
 export type StudioPicture = {
     roomCode: string;           // "" on the home screen

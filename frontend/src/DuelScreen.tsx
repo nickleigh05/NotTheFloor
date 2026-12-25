@@ -124,7 +124,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     }, [tick]);
 
     // the big line above the question always says who has to answer
-    let turn = active.name + " is answering";
+    let turn = active.name + (question ? " is answering" : " passed");
     if (myTurn) turn = !question ? "You passed" : hurry ? "Your turn! Hurry!" : "Your turn!";
 
     let feedback = "";
@@ -135,7 +135,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     }
 
     let title = turn;
-    let detail = question ? question.prompt : "Your clock is still running";
+    let detail = question ? question.prompt : reveal?.reason === "pass" ? "The answer was " + reveal.answer : "The clock is still running";
     if (!running) {
         title = iGoFirst ? "You go first" : inDuel ? challengerName + " goes first, then you" : challengerName + " goes first";
         detail = category + (room.phaseMsLeft === null ? "" : " starts in " + Math.max(1, Math.ceil((room.phaseMsLeft - elapsed) / 1000)));

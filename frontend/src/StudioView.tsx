@@ -150,7 +150,8 @@ function screenContent(game: Game, room: RoomView, bigDuel: boolean): ScreenCont
     if (room.phase === "duel") {
         if (duel.question) return { type: "question", question: duel.question, isAlbum: duel.categoryId === "album-covers" };
         const elapsed = performance.now() - game.receivedAt;
-        return { type: "wait", seconds: Math.max(1, Math.ceil((duel.lockedMs - elapsed) / 1000)) };
+        const answer = game.reveal?.reason === "pass" ? game.reveal.answer : "";
+        return { type: "wait", seconds: Math.max(1, Math.ceil((duel.lockedMs - elapsed) / 1000)), answer: answer };
     }
     if (room.phase === "duelOver") {
         const winner = findPlayer(room, duel.winnerId);

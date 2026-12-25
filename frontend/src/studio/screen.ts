@@ -121,14 +121,24 @@ function paintLogo(pen: Pen): void {
     pen.shadowColor = "transparent";
 }
 
+const emojiSize = 160;          // some browsers cut off emojis that are drawn much bigger than this
+
+// Drawn on a small canvas of their own, with room to spare, and then enlarged to fit the screen
 function paintEmoji(pen: Pen, text: string, centerY: number, most: number): void {
-    pen.textAlign = "center";
-    pen.textBaseline = "middle";
-    pen.font = most + "px " + emojiFont;
-    const size = Math.min(most, most * (width * 0.86) / pen.measureText(text).width);
-    pen.font = size + "px " + emojiFont;
-    pen.fillStyle = ink;
-    pen.fillText(text, width / 2, centerY + size * 0.06);
+    const small = document.createElement("canvas");
+    const smallPen = small.getContext("2d")!;
+    smallPen.font = emojiSize + "px " + emojiFont;
+    const textWidth = smallPen.measureText(text).width;
+    small.width = Math.ceil(textWidth + emojiSize);
+    small.height = emojiSize * 2;
+    smallPen.font = emojiSize + "px " + emojiFont;     // a canvas forgets its font when its size changes
+    smallPen.textAlign = "center";
+    smallPen.textBaseline = "middle";
+    smallPen.fillStyle = ink;
+    smallPen.fillText(text, small.width / 2, small.height / 2 + emojiSize * 0.06);
+
+    const scale = Math.min(most / emojiSize, width * 0.86 / textWidth);
+    pen.drawImage(small, (width - small.width * scale) / 2, centerY - small.height * scale / 2, small.width * scale, small.height * scale);
 }
 
 const recordColors = [["#ffffff", ink], ["#0a5fe0", "#ffffff"], ["#04205c", "#ffffff"], ["#9cc4ff", ink]];
@@ -197,8 +207,11 @@ export function createGiantScreen(anisotropy: number, calm: boolean): GiantScree
             if (content.note !== "") paintText(pen, content.note, 120, 650, width - 240, 90, { most: 70, weight: 750, color: "#cfe0ff", align: "center", spacing: 0 });
         } else if (content.type === "wait") {
             paintWall(pen, 0.4);
-            paintText(pen, "Next one in", 120, 120, width - 240, 110, { most: 80, weight: 650, color: "#cfe0ff", align: "center", spacing: 0 });
-            paintText(pen, String(content.seconds), 120, 230, width - 240, 440, { most: 380, weight: 900, color: "#ffffff", align: "center", spacing: 0 });
+            if (content.answer !== "") {
+                paintText(pen, "The answer was", 120, 90, width - 240, 110, { most: 80, weight: 650, color: "#cfe0ff", align: "center", spacing: 0 });
+                paintText(pen, content.answer, 90, 210, width - 180, 400, { most: 210, weight: 900, color: "#ffffff", align: "center", spacing: 0 });
+            }
+            paintText(pen, "Next one in " + content.seconds, 120, content.answer === "" ? 380 : 650, width - 240, 110, { most: 80, weight: 650, color: "#cfe0ff", align: "center", spacing: 0 });
         } else {
             paintQuestion();
         }
