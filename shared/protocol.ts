@@ -3,7 +3,7 @@
 
 export type QuestionKind = "picture" | "closeup" | "blank" | "clue" | "emoji" | "scramble" | "vowels" | "link" | "number";
 
-// "mixed" = the category has several kinds of questions. Every question still has a kind of its own
+// "mixed" = the category has several kinds of questions. One duel only uses one of them
 export type CategoryInfo = { id: string; name: string; kind: QuestionKind | "mixed" };
 
 export const boardSizes = [4, 9, 16, 25];

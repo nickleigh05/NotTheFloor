@@ -10,7 +10,7 @@ import { useVoice, voiceSupported } from "./voice.ts";
 import type { CategoryInfo, RoomView } from "../../shared/protocol.ts";
 
 const kindsOfPlay: { kind: CategoryInfo["kind"]; name: string; how: string }[] = [
-    { kind: "mixed", name: "A bit of everything", how: "Photos, emojis, clues, missing words. Every question can be a different kind." },
+    { kind: "mixed", name: "A bit of everything", how: "Photos, emojis, clues or missing words. Each duel is one of those from start to finish." },
     { kind: "picture", name: "Pictures", how: "Name what's in the photo." },
     { kind: "closeup", name: "Close-ups", how: "The photo starts zoomed in and slowly pulls back." },
     { kind: "emoji", name: "Emoji", how: "Work out what the emojis mean." },

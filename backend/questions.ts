@@ -159,24 +159,29 @@ export function otherAnswers(categoryId: string, question: Question): string[] {
     return others;
 }
 
-// A photo, then emojis, then a song, then a photo again... Without this, the type with the most
-// questions would show up nearly every time. Each type of question has its own prompt.
-function takeTurns(questions: Question[]): Question[] {
-    const byPrompt = new Map<string, Question[]>();
-    for (const question of questions) {
-        const group = byPrompt.get(question.prompt) ?? [];
+const enoughForDuel = 20;       // a type with fewer answers than this would start repeating halfway
+
+function countAnswers(questions: Question[]): number {
+    return new Set(questions.map((question) => question.answers[0])).size;
+}
+
+// One duel is one type of question from start to finish: only photos, or only emojis, or only songs.
+// Each type has its own prompt. Picks a random one, if possible one with enough questions these players never saw.
+function pickType(categoryId: string, lastSeen: Map<string, number>): Question[] {
+    const byType = new Map<string, Question[]>();
+    for (const question of categories.get(categoryId)!.questions) {
+        const type = question.kind + "|" + question.prompt;
+        const group = byType.get(type) ?? [];
         group.push(question);
-        byPrompt.set(question.prompt, group);
+        byType.set(type, group);
     }
 
-    const result: Question[] = [];
-    while (result.length < questions.length) {
-        for (const group of shuffle(Array.from(byPrompt.values()))) {
-            const question = group.pop();
-            if (question) result.push(question);
-        }
-    }
-    return result;
+    const types = shuffle(Array.from(byType.values()));
+    const bigEnough = types.filter((group) => countAnswers(group) >= enoughForDuel);
+    const mostlyNew = bigEnough.filter((group) => countAnswers(group.filter((question) => !lastSeen.has(question.key))) >= enoughForDuel);
+    if (mostlyNew.length > 0) return mostlyNew[0];
+    if (bigEnough.length > 0) return bigEnough[0];
+    return types.sort((a, b) => b.length - a.length)[0];
 }
 
 // The pile of questions for one duel. Questions these players never saw come first,
@@ -185,23 +190,25 @@ export class QuestionDeck {
 
     categoryId: string;
     lastSeen: Map<string, number>;      // question key -> when, see getSeen in database.ts
+    questions: Question[];              // all of the same type
     pile: Question[] = [];
     usedAnswers: string[] = [];
 
     constructor(categoryId: string, lastSeen: Map<string, number>) {
         this.categoryId = categoryId;
         this.lastSeen = lastSeen;
+        this.questions = pickType(categoryId, lastSeen);
     }
 
     fillPile(): void {
-        const all = shuffle(categories.get(this.categoryId)!.questions);
+        const all = shuffle(this.questions);
         const fresh = all.filter((question) => !this.lastSeen.has(question.key));
         const seen = all.filter((question) => this.lastSeen.has(question.key));
         seen.sort((a, b) => this.lastSeen.get(a.key)! - this.lastSeen.get(b.key)!);
 
         // the older half first, but shuffled, or an old duel would come back in exactly the same order
         const middle = Math.ceil(seen.length / 2);
-        this.pile = takeTurns(fresh).concat(takeTurns(shuffle(seen.slice(0, middle))), takeTurns(shuffle(seen.slice(middle))));
+        this.pile = fresh.concat(shuffle(seen.slice(0, middle)), shuffle(seen.slice(middle)));
         this.usedAnswers = [];
     }
 
@@ -209,7 +216,7 @@ export class QuestionDeck {
         if (this.pile.length === 0) {
             this.fillPile();
         }
-        // Cinderella can be a photo, a clue and emojis, but only one of those in the same duel
+        // Cinderella can be the answer to several clues, but only one of those in the same duel
         let index = this.pile.findIndex((question) => !this.usedAnswers.includes(question.answers[0]));
         if (index === -1) index = 0;
         const question = this.pile.splice(index, 1)[0];

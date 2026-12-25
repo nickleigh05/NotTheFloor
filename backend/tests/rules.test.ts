@@ -121,19 +121,41 @@ test("every question accepts each of its own answers", () => {
     }
 });
 
+test("a duel is one type of question, and never repeats an answer", () => {
+    for (const category of categories.values()) {
+        // there are only so many colors, so "What color" has to use an answer again
+        const mayRepeat = new Set(category.questions.map((question) => question.answers[0])).size < 20;
+        for (let round = 0; round < 10; round++) {
+            const deck = new QuestionDeck(category.id, new Map());
+            const first = deck.next();
+            const answers = [first.answers[0]];
+            for (let i = 1; i < 20; i++) {
+                const question = deck.next();
+                assert.equal(question.kind, first.kind, category.name);
+                assert.equal(question.prompt, first.prompt, category.name);
+                assert.ok(mayRepeat || !answers.includes(question.answers[0]), question.answers[0] + " came twice in one duel");
+                answers.push(question.answers[0]);
+            }
+        }
+    }
+});
+
+test("Disney is not the same type of question every time", () => {
+    const kinds = new Set<string>();
+    for (let i = 0; i < 300; i++) kinds.add(new QuestionDeck("disney", new Map()).next().kind);
+    assert.ok(kinds.size > 2, Array.from(kinds).join(", "));
+});
+
 test("questions a player has already seen come last", () => {
-    const disney = categories.get("disney")!.questions;
+    const dogs = categories.get("dogs")!.questions;
     const seen = new Map<string, number>();
-    for (const question of disney.slice(0, 200)) {
+    for (const question of dogs.slice(0, 50)) {
         seen.set(question.key, 1);
     }
 
-    const deck = new QuestionDeck("disney", seen);
-    const answers: string[] = [];
-    for (let i = 0; i < 40; i++) {
+    const deck = new QuestionDeck("dogs", seen);
+    for (let i = 0; i < 25; i++) {
         const question = deck.next();
         assert.ok(!seen.has(question.key), question.answers[0] + " was already seen");
-        assert.ok(!answers.includes(question.answers[0]), question.answers[0] + " came twice in one duel");
-        answers.push(question.answers[0]);
     }
 });

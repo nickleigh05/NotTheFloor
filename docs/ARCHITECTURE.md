@@ -66,7 +66,7 @@ Different from the show: boards have 4 to 25 squares instead of 100, and categor
 ## Why games don't repeat
 
 - The table `seen_questions` remembers every question a player had on screen. A duel first deals questions that neither player has seen, then the ones they saw longest ago.
-- The types of question in a category take turns, and an answer comes up only once per duel.
+- A duel is one type of question from start to finish, picked at random. Types with fewer than 20 answers are skipped, they would run out. An answer comes up only once per duel.
 - A question is remembered by its text or photo page (`Question.key`), so adding or moving questions is safe. Changing a clue makes it a new question.
 - The memory belongs to the browser's saved token. A private window starts from zero.
 
