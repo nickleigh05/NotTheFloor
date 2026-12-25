@@ -72,8 +72,12 @@ Always show `prompt` ("Name this animal").
 `frontend/src/voice.ts` uses the browser's own speech recognition (Chrome, Edge, Safari; not Firefox).
 
 - It listens for the whole duel but only sends `speech` on your own turn, with the id of the question on screen.
-- The browser reports what it hears while you talk. A right answer counts at once. A wrong one only counts when you
-  pause (`isFinal`), and saying "pass" passes.
+- The browser reports what it hears while you talk, in pieces. We send everything since the question appeared, glued together, and a
+  right answer counts at once.
+- A wrong answer or "pass" only counts when you stop talking (`isFinal`). We decide that after 0.7 seconds without new words
+  (`quietMs`), because the browser itself takes longer.
+- Holding the talk button or the space bar starts a clean answer. Letting go sends it without waiting for a silence.
+- Browsers stop listening after a silence, so it is started again right away.
 - The answer may be anywhere in the sentence: "um lion, no wait, tiger" is right for a tiger.
 - Browsers only allow the microphone on `localhost` or `https`. On `http://192.168...` people can still type.
 

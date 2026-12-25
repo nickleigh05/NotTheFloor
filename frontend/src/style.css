@@ -223,6 +223,9 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .answer input:focus-visible { outline: none; }
 .answer input::placeholder { color: var(--soft); font-weight: 550; opacity: 1; }
 .answer .button { height: 100%; }
+.answer.talking { grid-template-columns: 1fr auto auto auto; }
+.talk { min-width: 10.5em; touch-action: none; user-select: none; -webkit-user-select: none; }
+.talk.held { background: var(--chalk); color: var(--ink); }
 .answer.open { border-color: var(--yellow); }
 .answer.open input { background: var(--chalk); color: var(--ink); }
 .answer.open input::placeholder { color: #55608a; }
@@ -323,6 +326,8 @@ button.label { pointer-events: auto; }
     .right .side-clock { grid-column: 3 / 5; margin-left: 2px; clip-path: none; padding: 0; }
     .answer { grid-area: 3 / 1 / 4 / 5; min-height: 62px; }
     .answer .button { padding: 0.5em 0.8em; }
+    .answer.talking { grid-template-columns: 1fr auto auto; }
+    .talk { grid-column: 1 / -1; order: 1; min-height: 56px; }
     .answer input { font-size: 1.125rem; min-height: 44px; }
     .under { padding: 4px 14px 8px; }
 }

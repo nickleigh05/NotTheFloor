@@ -5,7 +5,7 @@ import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
 import { StickFigure } from "./StickFigure.tsx";
 import { VoiceButton } from "./VoiceButton.tsx";
-import { forgetHeard, startListening, stopListening, useVoice } from "./voice.ts";
+import { forgetHeard, holdToTalk, letGo, startFresh, startListening, stopListening, useVoice } from "./voice.ts";
 import { categoryName, findPlayer, formatClock, useElapsed } from "./helpers.ts";
 import type { DuelistView, DuelView, RoomView } from "../../shared/protocol.ts";
 
@@ -38,7 +38,10 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
         });
         return stopListening;
     }, [listen]);
-    useEffect(() => { forgetHeard(); }, [question?.id, myTurn]);
+    useEffect(() => {
+        if (answering.current === 0) startFresh();
+        else forgetHeard();
+    }, [question?.id, myTurn]);
 
     // a new question means a fresh box, and your turn means the cursor is already in it
     useEffect(() => { setText(""); }, [question?.id, myTurn]);
@@ -51,6 +54,30 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     useEffect(() => {
         if (guess && guess.playerId === game.playerId) playSound(guess.result === "correct" ? "correct" : "wrong");
     }, [guess?.count]);
+
+    // hold the button, or the space bar while the box is empty
+    const canTalk = listen && myTurn && question !== null;
+    useEffect(() => {
+        if (!canTalk) return;
+        function press(event: KeyboardEvent): void {
+            const inBox = event.target === input.current;
+            if (event.code !== "Space" || (inBox ? input.current!.value !== "" : event.target !== document.body)) return;
+            event.preventDefault();
+            if (!event.repeat) holdToTalk();
+        }
+        function release(event: KeyboardEvent): void {
+            if (event.code === "Space") letGo();
+        }
+        window.addEventListener("keydown", press);
+        window.addEventListener("keyup", release);
+        window.addEventListener("blur", letGo);
+        return () => {
+            window.removeEventListener("keydown", press);
+            window.removeEventListener("keyup", release);
+            window.removeEventListener("blur", letGo);
+            letGo();
+        };
+    }, [canTalk]);
 
     function submit(): void {
         if (!myTurn || !question || text.trim() === "") return;
@@ -83,7 +110,8 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     if (running) placeholder = "Wait for your turn";
     if (myTurn && !question) placeholder = "Next one is coming";
     if (myTurn && question) {
-        placeholder = !voice.listening ? "Type your answer" : voice.heard === "" ? "Say it or type it" : "Heard: " + voice.heard;
+        placeholder = "Type your answer";
+        if (listen) placeholder = !voice.listening ? "Microphone is starting" : voice.heard !== "" ? voice.heard : voice.holding ? "Listening" : "Say it or type it";
     }
 
     // the last ten seconds of your own clock
@@ -133,11 +161,14 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                 {side(duel.challenger, "left")}
                 {side(duel.defender, "right")}
                 {inDuel ? (
-                    <form className={"answer" + (myTurn && question ? " open" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
+                    <form className={"answer" + (myTurn && question ? " open" : "") + (listen ? " talking" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
                         <label className="visually-hidden" htmlFor="answer">Your answer</label>
                         <input key="answer" id="answer" ref={input} value={text} maxLength={80} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
                             placeholder={placeholder}
                             onChange={(event) => { if (myTurn) setText(event.target.value); }} />
+                        {listen && <button className={"button talk" + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="Or hold the space bar"
+                            onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
+                            onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>{voice.holding ? "Let go to answer" : "Hold to talk"}</button>}
                         <button className="button yellow" disabled={!myTurn || !question}>Guess</button>
                         <button className="button" type="button" disabled={!myTurn || !question}
                             onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>

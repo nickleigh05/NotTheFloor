@@ -29,11 +29,12 @@ export const voiceSupported = SpeechRecognizer !== undefined;
 export type Voice = {
     on: boolean;                // the player wants to use the microphone
     listening: boolean;         // it is really hearing us right now
-    heard: string;              // what was said since the question appeared
+    heard: string;              // what you are saying right now
+    holding: boolean;           // the talk button is down
     problem: string;
 };
 
-let voice: Voice = { on: voiceSupported && localStorage.getItem("voice") === "on", listening: false, heard: "", problem: "" };
+let voice: Voice = { on: voiceSupported && localStorage.getItem("voice") === "on", listening: false, heard: "", holding: false, problem: "" };
 const listeners = new Set<() => void>();
 
 function update(changes: Partial<Voice>): void {
@@ -56,13 +57,54 @@ let recognizer: Recognizer | null = null;
 let onHeard: OnHeard | null = null;     // set while a duel wants to listen
 let restartTimer = 0;
 
-// Everything before this point was said during an earlier question
-let firstResult = 0;
-let wordsToSkip = 0;
-let results: SpeechEvent["results"] | null = null;
+const quietMs = 700;            // the text didn't change for this long: you stopped talking. Browsers take much longer to decide that
+
+let latest: SpeechEvent["results"] | null = null;
+let oldWords: string[] = [];        // said before this question
+let judgedWords: string[] = [];     // already sent as a finished guess, so don't send them again
+let holding = false;                // the talk button is down
+let quietTimer = 0;
+let startedAt = 0;
 
 function wordsOf(text: string): string[] {
     return text.trim().split(/\s+/).filter((word) => word !== "");
+}
+
+// The browser hands over speech in pieces ("golden", "retriever"), so glue them together
+function allWords(): string[] {
+    const words: string[] = [];
+    for (let i = 0; latest && i < latest.length; i++) {
+        for (const word of wordsOf(latest[i][0].transcript)) words.push(word);
+    }
+    return words;
+}
+
+// The browser sometimes changes its mind about earlier words, so only skip words that are still the same
+function wordsAfter(words: string[], skip: string[]): string[] {
+    const plain = (word: string) => word.toLowerCase().replace(/[.,!?]/g, "");      // "pass" can become "Pass."
+    let same = 0;
+    while (same < skip.length && same < words.length && plain(words[same]) === plain(skip[same])) same++;
+    return words.slice(same);
+}
+
+// Other things the last piece may have been: "tie girl" or "tiger"
+function otherGuesses(): string[] {
+    const guesses: string[] = [];
+    if (!latest || latest.length === 0) return guesses;
+    const piece = latest[latest.length - 1];
+    for (let i = 1; i < piece.length; i++) guesses.push(piece[i].transcript);
+    return guesses;
+}
+
+// You stopped talking: what you said counts as a guess, or as "pass"
+function finishSentence(): void {
+    clearTimeout(quietTimer);
+    const words = allWords();
+    const fresh = wordsAfter(words, judgedWords);
+    judgedWords = words;
+    if (fresh.length === 0) return;
+    update({ heard: "" });
+    if (onHeard) onHeard([fresh.join(" ")].concat(otherGuesses()), true);
 }
 
 function problemText(error: string): string {
@@ -79,9 +121,10 @@ function start(): void {
 
     const current = new SpeechRecognizer();
     recognizer = current;
-    firstResult = 0;
-    wordsToSkip = 0;
-    results = null;
+    latest = null;
+    oldWords = [];
+    judgedWords = [];
+    startedAt = performance.now();
 
     current.lang = "en-US";
     current.continuous = true;
@@ -93,29 +136,35 @@ function start(): void {
         else current.stop();        // it was only started to ask for permission
     };
     current.onresult = (event) => {
-        results = event.results;
-        for (let i = Math.max(event.resultIndex, firstResult); i < event.results.length; i++) {
-            const result = event.results[i];
-            const heard: string[] = [];
-            for (let j = 0; j < result.length; j++) {
-                const words = wordsOf(result[j].transcript);
-                const fresh = i === firstResult ? words.slice(wordsToSkip) : words;
-                if (fresh.length > 0) heard.push(fresh.join(" "));
-            }
-            if (heard.length === 0) continue;
-            update({ heard: heard[0] });
-            if (onHeard) onHeard(heard, result.isFinal);
-        }
+        if (recognizer !== current) return;
+        latest = event.results;
+        const words = allWords();
+        const fresh = wordsAfter(words, judgedWords);
+        if (fresh.length === 0) return;
+        update({ heard: fresh.join(" ") });
+
+        // a right answer counts at once, even in the middle of a sentence
+        const sinceQuestion = wordsAfter(words, oldWords).join(" ");
+        if (onHeard) onHeard([sinceQuestion].concat(otherGuesses()), false);
+
+        clearTimeout(quietTimer);
+        if (holding) return;        // the button decides when you are done
+        if (event.results[event.results.length - 1].isFinal) finishSentence();
+        else quietTimer = window.setTimeout(finishSentence, quietMs);
     };
     current.onerror = (event) => {
         const problem = problemText(event.error);
         if (problem !== "") update({ on: false, problem: problem });
     };
-    // browsers stop by themselves after a silence, so start again as long as the duel goes on
+    // Browsers stop by themselves after a silence. Start again right away, because until then we are deaf
     current.onend = () => {
+        finishSentence();
         recognizer = null;
         update({ listening: false });
-        if (voice.on && onHeard) restartTimer = window.setTimeout(start, 200);
+        if (!voice.on || !onHeard) return;
+        const brokeAtOnce = performance.now() - startedAt < 300;
+        if (brokeAtOnce) restartTimer = window.setTimeout(start, 500);
+        else start();
     };
     current.start();
 }
@@ -141,16 +190,39 @@ export function startListening(callback: OnHeard): void {
 export function stopListening(): void {
     onHeard = null;
     clearTimeout(restartTimer);
-    update({ listening: false, heard: "" });
+    clearTimeout(quietTimer);
+    holding = false;
+    update({ listening: false, heard: "", holding: false });
     if (recognizer) recognizer.abort();
 }
 
 // A new question: whatever was said before it does not count
 export function forgetHeard(): void {
-    if (results && results.length > 0) {
-        const last = results[results.length - 1];
-        firstResult = last.isFinal ? results.length : results.length - 1;
-        wordsToSkip = last.isFinal ? 0 : wordsOf(last[0].transcript).length;
-    }
+    clearTimeout(quietTimer);
+    oldWords = allWords();
+    judgedWords = oldWords;
     if (voice.heard !== "") update({ heard: "" });
+}
+
+// Your turn is over: throw the old words away and be ready with a clean start for your next one
+export function startFresh(): void {
+    if (!latest || !recognizer) return forgetHeard();
+    clearTimeout(quietTimer);
+    latest = null;
+    recognizer.abort();
+}
+
+// Pressing the talk button starts a clean answer, without what you mumbled before
+export function holdToTalk(): void {
+    forgetHeard();
+    holding = true;
+    update({ holding: true });
+}
+
+// Letting go means "that was my answer". Stopping makes the browser give its last words now instead of after a silence
+export function letGo(): void {
+    if (!holding) return;
+    holding = false;
+    update({ holding: false });
+    if (recognizer) recognizer.stop();
 }
