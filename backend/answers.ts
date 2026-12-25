@@ -25,6 +25,54 @@ export function normalize(text: string): string {
     return result;
 }
 
+const numberWords: Record<string, number> = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+// What the microphone often makes of a short number
+const soundsLikeNumber: Record<string, string> = { won: "1", to: "2", too: "2", for: "4", ate: "8" };
+
+function isNumber(answer: string): boolean {
+    return /^[0-9]+$/.test(answer);
+}
+
+// "maybe twenty four" -> "maybe 24". Expects normalized text.
+export function numbersToDigits(text: string): string {
+
+    if (soundsLikeNumber[text]) return soundsLikeNumber[text];
+
+    const result: string[] = [];
+    let total = -1;         // the number being read, -1 = none
+    let room = 0;           // what can still be added: after "twenty" less than 10, after "hundred" less than 100
+
+    for (const word of text.split(" ")) {
+        const value = numberWords[word];
+        if (value !== undefined) {
+            if (total !== -1 && value > 0 && value < room) {
+                total += value;
+            } else {
+                if (total !== -1) result.push(String(total));
+                total = value;
+            }
+            room = value >= 20 ? 10 : 0;
+        } else if (word === "hundred") {
+            total = total === -1 ? 100 : total * 100;
+            room = 100;
+        } else if (word === "and" && room === 100) {
+            continue;       // "two hundred and six"
+        } else {
+            if (total !== -1) result.push(String(total));
+            total = -1;
+            room = 0;
+            result.push(word);
+        }
+    }
+    if (total !== -1) result.push(String(total));
+    return result.join(" ");
+}
+
 // Form used for comparing: no spaces and no plural s, so "kitkats" equals "Kit Kat"
 function toKey(text: string): string {
 
@@ -87,6 +135,9 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
         if (guessKey === answerKey) {
             return "correct";
         }
+        if (isNumber(answer) && numbersToDigits(normalize(guess)) === answer) {
+            return "correct";
+        }
         const typos = countTypos(guessKey, answerKey);
         const sameStart = guessKey[0] === answerKey[0];
         const shortAnswer = answerKey.length <= 5;
@@ -134,7 +185,9 @@ export function checkSpeech(heard: string[], accepted: string[], otherAnswers: s
         if (checkGuess(sentence, accepted, otherAnswers) === "correct") {
             return { result: "correct", text: sentence };
         }
-        const words = normalize(sentence).split(" ");
+        // for a number, "twenty four" has to become 24 first, or it would also count as 4
+        const text = isNumber(accepted[0]) ? numbersToDigits(normalize(sentence)) : normalize(sentence);
+        const words = text.split(" ");
         for (let start = 0; start < words.length; start++) {
             for (let end = start + 1; end <= words.length; end++) {
                 const part = words.slice(start, end).join(" ");
