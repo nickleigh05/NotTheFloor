@@ -6,7 +6,7 @@ import { checkGuess, checkSpeech, saidPass } from "../answers.ts";
 import { createDuel, getWinner, tickDown } from "../gameLogic.ts";
 import { createFloor, getNeighbors, takeTerritory } from "../floor.ts";
 import { categories, otherAnswers } from "../questions.ts";
-import { cleanCredit } from "../content/parse.ts";
+import { cleanCredit, removeVowels, scramble } from "../content/parse.ts";
 
 test("guesses are forgiving but not careless", () => {
     const cases: [string, string[], string[], string][] = [
@@ -39,6 +39,32 @@ test("spoken answers are found inside a sentence", () => {
     assert.equal(checkSpeech(["tie girl", "tiger"], ["Tiger"], []).text, "tiger");
     assert.ok(saidPass(["um pass"]));
     assert.ok(!saidPass(["passport"]));
+});
+
+test("numbers can be typed or said in words", () => {
+    const say = (text: string, answer: string) => checkSpeech([text], [answer], []).result;
+    assert.equal(checkGuess("fifty-six", ["56"], []), "correct");
+    assert.equal(checkGuess("55", ["56"], []), "wrong");
+    assert.equal(checkGuess("two hundred and six", ["206"], []), "correct");
+    assert.equal(say("um twenty four", "24"), "correct");
+    assert.equal(say("is it 24", "24"), "correct");
+    assert.equal(say("twenty four", "4"), "wrong");
+    assert.equal(say("a hundred", "100"), "correct");
+    assert.equal(say("three hundred and sixty six", "366"), "correct");
+    assert.equal(say("seven no eight", "8"), "correct");
+    assert.equal(say("for", "4"), "correct");
+});
+
+test("scrambled words and missing vowels", () => {
+    assert.notEqual(scramble("Robot"), "ROBOT");
+    assert.equal(scramble("Robot").split("").sort().join(""), "BOORT");
+    assert.equal(removeVowels("Green Day"), "GRN DY");
+    for (const category of categories.values()) {
+        for (const question of category.questions) {
+            if (category.kind !== "scramble" && category.kind !== "vowels") continue;
+            assert.ok(question.clue !== "" && question.clue !== question.answers[0].toUpperCase(), question.answers[0]);
+        }
+    }
 });
 
 test("photo credits are short and readable", () => {

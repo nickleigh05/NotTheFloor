@@ -18,6 +18,27 @@ export function parseTextLine(line: string): { clue: string; answers: string[] }
     return { clue: parts[0].trim(), answers: splitAnswers(parts[1]) };
 }
 
+// "Castle" -> "TLSCEA", never the word itself
+export function scramble(word: string): string {
+    const letters = word.toUpperCase().split("");
+    let mixed = letters.join("");
+    while (mixed === word.toUpperCase()) {
+        for (let i = letters.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const temp = letters[i];
+            letters[i] = letters[j];
+            letters[j] = temp;
+        }
+        mixed = letters.join("");
+    }
+    return mixed;
+}
+
+// "Green Day" -> "GRN DY"
+export function removeVowels(text: string): string {
+    return text.toUpperCase().replace(/[AEIOU]/g, "").replace(/\s+/g, " ").trim();
+}
+
 // Wikipedia credits can hold web code, email addresses and whole stories. Keeps the name and the license.
 export function cleanCredit(credit: string): string {
     const cut = credit.lastIndexOf(" (");

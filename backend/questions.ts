@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pictureCategories } from "./content/pictureCategories.ts";
 import { textCategories } from "./content/textCategories.ts";
-import { cleanCredit, parsePictureLine, parseTextLine } from "./content/parse.ts";
+import { cleanCredit, parsePictureLine, parseTextLine, removeVowels, scramble, splitAnswers } from "./content/parse.ts";
 import type { CategoryInfo, QuestionKind } from "../shared/protocol.ts";
 
 export type Question = {
@@ -37,6 +37,7 @@ function loadCategories(): Map<string, Category> {
         : {};
 
     for (const source of pictureCategories) {
+        const kind = source.kind ?? "picture";
         const questions: Question[] = [];
         for (const line of source.items) {
             const parsed = parsePictureLine(line);
@@ -50,22 +51,32 @@ function loadCategories(): Map<string, Category> {
                 answers.push(words[words.length - 1]);
             }
             questions.push({
-                id: nextQuestionId++, kind: "picture", prompt: source.prompt, clue: null,
+                id: nextQuestionId++, kind: kind, prompt: source.prompt, clue: null,
                 imageUrl: "/images/" + image.file, credit: cleanCredit(image.credit), answers: answers,
             });
         }
         if (questions.length > 0) {
-            categories.set(source.id, { id: source.id, name: source.name, kind: "picture", questions: questions });
+            categories.set(source.id, { id: source.id, name: source.name, kind: kind, questions: questions });
         }
     }
 
     for (const source of textCategories) {
         const questions: Question[] = [];
         for (const line of source.items) {
-            const parsed = parseTextLine(line);
+            let clue = "";
+            let answers = splitAnswers(line);
+            if (source.kind === "scramble") {
+                clue = scramble(answers[0]);
+            } else if (source.kind === "vowels") {
+                clue = removeVowels(answers[0]);
+            } else {
+                const parsed = parseTextLine(line);
+                clue = parsed.clue;
+                answers = parsed.answers;
+            }
             questions.push({
-                id: nextQuestionId++, kind: source.kind, prompt: source.prompt, clue: parsed.clue,
-                imageUrl: null, credit: null, answers: parsed.answers,
+                id: nextQuestionId++, kind: source.kind, prompt: source.prompt, clue: clue,
+                imageUrl: null, credit: null, answers: answers,
             });
         }
         categories.set(source.id, { id: source.id, name: source.name, kind: source.kind, questions: questions });

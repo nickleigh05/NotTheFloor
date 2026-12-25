@@ -1,7 +1,7 @@
 // Every message between browser and server, as JSON over the WebSocket at /ws.
 // The frontend should import its types from this file.
 
-export type QuestionKind = "picture" | "blank" | "clue";
+export type QuestionKind = "picture" | "closeup" | "blank" | "clue" | "emoji" | "scramble" | "vowels" | "link" | "number";
 
 export type CategoryInfo = { id: string; name: string; kind: QuestionKind };
 
@@ -69,8 +69,8 @@ export type QuestionView = {
     id: number;
     kind: QuestionKind;
     prompt: string;             // "Name this animal"
-    clue: string | null;        // text to show for "blank" and "clue" questions
-    imageUrl: string | null;    // photo to show for "picture" questions
+    clue: string | null;        // text to show, null when there is a photo
+    imageUrl: string | null;    // photo to show for "picture" and "closeup" questions
 };
 
 export type DuelistView = {

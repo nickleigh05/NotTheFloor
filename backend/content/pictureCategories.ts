@@ -11,6 +11,7 @@ export type PictureCategory = {
     name: string;
     prompt: string;
     lastNameCounts: boolean;    // true = "Hanks" is accepted for "Tom Hanks"
+    kind?: "closeup";           // the photo starts zoomed in. Leave it out for a normal photo
     items: string[];
 };
 
@@ -297,6 +298,63 @@ export const pictureCategories: PictureCategory[] = [
             "Eraser | Rubber", "Pen | Ballpoint pen | Biro @ Ballpoint pen", "Crayons @ Crayon", "Iron | Clothes iron @ Clothes iron", "Vacuum cleaner | Vacuum | Hoover",
             "Clothes hanger | Coat hanger | Hanger", "Buttons @ Button", "Zipper | Zip", "Thimble", "Binder clip | Bulldog clip", "Alarm clock | Clock", "Sponge @ Sponge (tool)",
             "Hourglass | Sand timer | Egg timer", "Mousetrap | Mouse trap", "Band-Aid | Plaster | Bandage @ Adhesive bandage", "Smoke detector | Smoke alarm", "Washing machine | Washer",
+        ],
+    },
+    {
+        id: "zoomed-in", name: "Zoomed In", prompt: "It starts very close. What is it?", lastNameCounts: false, kind: "closeup",
+        items: [
+            "Strawberry", "Pineapple", "Zebra", "Tiger", "Leopard", "Peacock | Peafowl @ Indian peafowl", "Golf ball", "Basketball @ Basketball (ball)", "Tennis ball", "Honeycomb",
+            "Sunflower @ Common sunflower", "Raspberry", "Corn | Corn on the cob @ Corn on the cob", "Brick | Bricks | Brick wall", "Dice | Die @ Dice", "Zipper", "Pine cone | Pinecone @ Conifer cone", "Cactus @ Echinocactus grusonii", "Snowflake",
+            "Waffle", "Pretzel", "Coin | Penny @ Penny (United States coin)", "Banknote | Dollar bill | Money | Dollar @ United States one-dollar bill", "Spider web | Web | Spider", "Chameleon @ Panther chameleon", "Ladybug | Ladybird @ Coccinella septempunctata", "Butterfly @ Monarch butterfly", "Eye | Human eye @ Human eye",
+            "Fingerprint", "Keyboard | Computer keyboard @ Computer keyboard", "Coral @ Brain coral", "Giraffe", "Watermelon", "Pomegranate", "Clock | Watch @ Clock face", "Tire @ Tire", "Match | Matchstick | Matches @ Match", "Artichoke", "Lychee", "Crocodile | Alligator @ Nile crocodile", "Sushi",
+        ],
+    },
+    {
+        id: "famous-art", name: "Famous Art", prompt: "Name this work of art", lastNameCounts: false,
+        items: [
+            "Mona Lisa", "The Starry Night", "The Scream", "Girl with a Pearl Earring", "The Last Supper @ The Last Supper (Leonardo)", "American Gothic", "The Birth of Venus", "The Creation of Adam", "The Great Wave off Kanagawa | The Great Wave", "Whistler's Mother", "Sunflowers @ Sunflowers (Van Gogh series)", "Water Lilies @ Water Lilies (Monet series)",
+            "The Kiss @ The Kiss (Klimt)", "The Night Watch", "Las Meninas", "David | Michelangelo's David @ David (Michelangelo)", "The Thinker", "Venus de Milo", "Café Terrace at Night", "Washington Crossing the Delaware @ Washington Crossing the Delaware (1851 painting)", "Liberty Leading the People", "The Swing @ The Swing (Fragonard)", "Luncheon of the Boating Party",
+            "A Sunday Afternoon on the Island of La Grande Jatte | Sunday Afternoon | La Grande Jatte | Sunday in the Park", "The Garden of Earthly Delights", "Wanderer above the Sea of Fog", "Dogs Playing Poker", "The Milkmaid @ The Milkmaid (Vermeer)", "The School of Athens", "Pietà @ Pietà (Michelangelo)", "The Little Mermaid @ The Little Mermaid (statue)", "Nefertiti | Bust of Nefertiti @ Nefertiti Bust",
+            "Terracotta Army | Terracotta Warriors", "Winged Victory | Winged Victory of Samothrace | Nike @ Winged Victory of Samothrace", "Bayeux Tapestry", "The Potato Eaters", "Bedroom in Arles | The Bedroom", "Easter Island heads | Moai | Easter Island @ Moai", "Manneken Pis | Peeing boy", "The Discus Thrower | Discobolus | Discus Thrower @ Discobolus", "Saturn Devouring His Son", "The Gleaners", "Vitruvian Man", "The Tower of Babel @ The Tower of Babel (Bruegel)",
+        ],
+    },
+    {
+        id: "space", name: "Space", prompt: "Name this thing from space", lastNameCounts: false,
+        items: [
+            "Sun", "Moon", "Earth", "Mars", "Jupiter", "Saturn", "Venus", "Mercury @ Mercury (planet)", "Uranus", "Neptune", "Pluto", "Astronaut | Moon landing | Space suit | Spacesuit | Buzz Aldrin", "International Space Station | Space station | ISS", "Space shuttle @ Space Shuttle", "Hubble Space Telescope | Hubble | Space telescope", "Black hole", "Milky Way", "Comet", "Asteroid", "Solar eclipse | Eclipse", "Lunar eclipse | Blood moon",
+            "Nebula @ Orion Nebula", "Galaxy | Andromeda Galaxy | Andromeda @ Andromeda Galaxy", "Rocket | Saturn V @ Saturn V", "Lunar rover | Moon buggy @ Lunar Roving Vehicle", "Mars rover | Rover | Curiosity @ Curiosity (rover)", "Satellite @ Sputnik 1", "Meteor | Meteor shower | Shooting star | Shooting stars @ Perseids", "Crater | Meteor crater @ Meteor Crater", "Northern lights | Aurora | Aurora borealis @ Aurora", "Telescope",
+            "Big Dipper | The Plough | Ursa Major", "Launch pad | Launchpad @ Launch pad", "Meteorite", "James Webb Space Telescope | James Webb | Webb telescope", "Sunspot | Sunspots @ Sunspot",
+        ],
+    },
+    {
+        id: "wild-weather", name: "Weather & Nature", prompt: "Name this weather or natural sight", lastNameCounts: false,
+        items: [
+            "Tornado", "Lightning", "Rainbow", "Volcano", "Hurricane | Cyclone | Typhoon @ Tropical cyclone", "Geyser", "Glacier", "Iceberg", "Waterfall", "Avalanche", "Sandstorm | Dust storm @ Dust storm", "Fog | Mist", "Cave | Stalactites | Stalagmites", "Canyon | Grand Canyon", "Desert | Sand dunes | Dunes", "Coral reef | Reef @ Coral reef", "Lava | Volcano | Eruption", "Wildfire | Forest fire @ Wildfire", "Flood", "Icicle | Icicles @ Icicle", "Sand dune | Dune | Desert @ Dune",
+            "Swamp | Marsh | Bayou", "Jungle | Rainforest @ Rainforest", "Island", "Beach", "Wave | Waves @ Wind wave", "Sunset", "Hot spring | Geyser", "River", "Lake", "Cliff", "Stalactite | Stalactites | Cave", "Drought", "Whirlpool", "Blizzard | Snowstorm | Snow", "Fossil", "Fjord", "Cloud | Clouds @ Cumulus cloud", 
+        ],
+    },
+    {
+        id: "jobs", name: "Jobs", prompt: "Name this job", lastNameCounts: false,
+        items: [
+            "Firefighter | Fireman", "Police officer | Policeman | Cop | Police", "Chef | Cook", "Dentist", "Nurse | Doctor", "Surgeon | Doctor", "Pilot | Airline pilot @ Aircraft pilot", "Astronaut", "Farmer", "Carpenter", "Plumber", "Electrician", "Welder", "Barber | Hairdresser", "Butcher", "Baker", "Teacher", "Judge", "Soldier | Soldiers | Army", "Photographer", "Waiter | Waitress | Server @ Waiting staff",
+            "Janitor | Cleaner | Custodian", "Lifeguard", "Flight attendant | Stewardess", "Blacksmith", "Beekeeper", "Clown", "Ballerina | Ballet dancer | Dancer @ Ballet dancer", "Cowboy", "Fisherman | Sailor", "Miner", "Lumberjack | Logger", "Scuba diver | Diver @ Scuba diving", "Tailor", "Cashier", "Librarian", "Referee @ Referee",
+            "Window cleaner | Window washer", "Mechanic @ Auto mechanic", "Construction worker | Builder", "Potter @ Pottery", "Shepherd", "Paramedic", "Barista", "Tattoo artist", "Glassblower @ Glassblowing",
+        ],
+    },
+    {
+        id: "drinks", name: "Drinks", prompt: "Name this drink", lastNameCounts: false,
+        items: [
+            "Coffee", "Tea | Green tea", "Milk", "Orange juice", "Beer", "Red wine | Wine @ Red wine", "Champagne | White wine | Wine | Sparkling wine | Prosecco", "Martini @ Martini (cocktail)", "Margarita", "Mojito", "Piña colada", "Bloody Mary @ Bloody Mary (cocktail)", "Cosmopolitan @ Cosmopolitan (cocktail)", "Whiskey | Whisky | Scotch | Bourbon @ Whisky", "Lemonade", "Hot chocolate | Cocoa", "Milkshake", "Smoothie", "Bubble tea | Boba | Boba tea", "Espresso",
+            "Cappuccino | Latte", "Latte | Cappuccino | Flat white", "Iced tea", "Coconut water", "Tomato juice", "Apple cider | Cider | Apple juice", "Eggnog", "Sangria", "Sake", "Old fashioned @ Old fashioned (cocktail)", "Irish coffee", "Mimosa @ Mimosa (cocktail)", "Aperol spritz | Spritz @ Spritz (cocktail)", "Matcha | Green tea", "Water @ Drinking water", "Vodka", "Carrot juice", "Root beer | Beer | Stout", "Coca-Cola | Coke | Cola @ Coca-Cola",
+            "Moscow mule", "Tequila sunrise", "Gin and tonic", "Mulled wine", "Absinthe", "White Russian @ White Russian (cocktail)",
+        ],
+    },
+    {
+        id: "holidays", name: "Holidays & Parties", prompt: "Name this holiday or party item", lastNameCounts: false,
+        items: [
+            "Christmas tree", "Santa Claus | Santa", "Snowman", "Candy cane", "Gingerbread house | Gingerbread @ Gingerbread house", "Reindeer | Caribou", "Wreath", "Christmas stocking | Stocking @ Christmas stocking", "Nutcracker", "Menorah | Hanukkah menorah @ Hanukkah menorah", "Dreidel", "Jack-o'-lantern | Pumpkin @ Jack-o'-lantern", "Easter egg | Easter eggs @ Easter egg", "Easter Bunny | Chocolate bunny",
+            "Fireworks", "Piñata", "Birthday cake", "Balloon | Balloons @ Balloon", "Party hat", "Confetti", "Wedding cake", "Wedding dress | Bride | Wedding gown", "Engagement ring | Ring @ Engagement ring", "Shamrock | Clover | Three-leaf clover", "Turkey | Thanksgiving turkey | Roast turkey @ Turkey as food", "Poinsettia", "Sleigh | Sled @ Sleigh", "Candle", "Gift | Present @ Gift",
+            "Chinese dragon | Dragon dance @ Dragon dance", "Red envelope", "Paper lantern | Lantern @ Paper lantern", "Sugar skull | Calavera @ Calavera", "Trick-or-treating | Trick or treat | Trick-or-treater | Halloween costume", "Scarecrow", "Sparkler", "Disco ball | Mirror ball", "Nativity scene | Nativity", "Valentine's card | Valentine | Valentine's Day @ Valentine's Day", "Witch | Wicked Witch | Witch hat | Witch's hat @ Witch hat", "Elf @ Christmas elf",
         ],
     },
 ];
