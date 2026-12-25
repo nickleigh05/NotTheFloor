@@ -2,20 +2,52 @@
 
 A browser game based on the TV show The Floor. Pick your expert category, duel your neighbors, take over the floor.
 
+![Two players at the podium in a duel, with the question on the giant screen](docs/screenshots/duel.png)
+
+- Play against bots or friends, on a floor of 4, 9, 16 or 25 squares
+- 100 categories: photos, close-ups, emojis, missing words, connections and more
+- Say your answers out loud, like on the show, or type them
+- One 3D TV studio, from the lobby to the final
+- No accounts. Type a name and play
+
+## How to play
+
+1. **Pick a category.** You stand on the floor and defend it.
+2. **Your square turns yellow? You're up.** Challenge a neighbor and duel in their category.
+3. **You each get 45 seconds.** A right answer stops your clock and starts your rival's. Passing costs 3 seconds.
+4. **Out of time means out of the game.** The winner takes your squares. Own the whole floor to win.
+
+| Pick your category | Challenge a neighbor |
+|---|---|
+| ![The lobby, with the players on the floor and the list of categories](docs/screenshots/lobby.png) | ![Your yellow square, with the neighbors you can challenge lit up](docs/screenshots/pick.png) |
+
+![The home screen, where you choose a name and a color](docs/screenshots/home.png)
+
+## Run it
+
 Needs Node 24 or newer.
 
 ```
 npm install
-npm run images    # only if backend/content/images is empty
+npm run images    # downloads the photos (about 340 MB), only needed once
 npm run build     # builds the page
 npm start         # play at http://localhost:3000
 ```
 
-To play with friends on the same network, share the "On your own network" address that `npm start` prints. Playing over the
+Answering out loud works in Chrome, Edge and Safari. In Firefox you can type.
+
+### Play with friends
+
+On the same network, share the "On your own network" address that `npm start` prints. Playing over the
 internet needs a server with `https`, which browsers also require for the microphone.
+
+## Work on it
 
 While working on the page, run `npm run dev` and `npm run dev:web` in two terminals and open the address the second one prints.
 
 - `npm test` plays whole games against the real server, `npm run check` checks the types
+
+Built with TypeScript, React, three.js, WebSockets and SQLite.
+
 - [How the backend works](docs/ARCHITECTURE.md)
 - [Building the frontend](docs/FRONTEND.md)
