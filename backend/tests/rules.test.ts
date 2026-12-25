@@ -48,7 +48,7 @@ test("part of a long answer is enough", () => {
 
     // one word is enough when it is rare and fits nothing else
     const answersOf = (categoryId: string, shown: string) => categories.get(categoryId)!.questions.find((question) => question.answers[0] === shown)!.answers;
-    assert.ok(answersOf("wild-animals", "Proboscis monkey").includes("proboscis"));
+    assert.ok(answersOf("wild-animals", "Komodo dragon").includes("komodo"));
     assert.ok(!answersOf("flags", "South Africa").includes("south"));
     assert.ok(!answersOf("emoji-words", "White House").includes("white"));
 });
@@ -149,7 +149,7 @@ test("Disney is not the same type of question every time", () => {
 test("questions a player has already seen come last", () => {
     const dogs = categories.get("dogs")!.questions;
     const seen = new Map<string, number>();
-    for (const question of dogs.slice(0, 50)) {
+    for (const question of dogs.slice(0, 13)) {
         seen.set(question.key, 1);
     }
 
