@@ -2,7 +2,7 @@
 
 import { Room, normalTiming, type RoomEvents, type Timing } from "./room.ts";
 import { categories } from "./questions.ts";
-import { boardSizes, type ClientMessage, type ServerMessage } from "../shared/protocol.ts";
+import { boardSizes, figureColors, type ClientMessage, type ServerMessage } from "../shared/protocol.ts";
 
 const maxRooms = 500;
 const lobbyGraceMs = 15000;     // time to reconnect before losing your spot in a lobby
@@ -12,6 +12,7 @@ export class Lobby {
 
     rooms = new Map<string, Room>();
     roomOfPlayer = new Map<string, Room>();
+    colorOfPlayer = new Map<string, number>();      // what they asked for, used when they join a room
     events: RoomEvents;
     timing: Timing;
 
@@ -45,7 +46,7 @@ export class Lobby {
     join(playerId: string, name: string, room: Room): void {
         this.leave(playerId);
         this.roomOfPlayer.set(playerId, room);
-        room.addPlayer(playerId, name, false);
+        room.addPlayer(playerId, name, false, this.colorOfPlayer.get(playerId));
     }
 
     leave(playerId: string): void {
@@ -79,6 +80,7 @@ export class Lobby {
     }
 
     disconnected(playerId: string): void {
+        this.colorOfPlayer.delete(playerId);
         const room = this.roomOfPlayer.get(playerId);
         if (!room) return;
         room.setConnected(playerId, false);
@@ -98,6 +100,12 @@ export class Lobby {
 
         // messages that work without being in a room
         switch (message.type) {
+            case "chooseColor": {
+                if (!Number.isInteger(message.color) || !figureColors[message.color]) return this.fail(playerId, "Unknown color");
+                this.colorOfPlayer.set(playerId, message.color);
+                this.roomOfPlayer.get(playerId)?.chooseColor(playerId, message.color);
+                return;
+            }
             case "createRoom": {
                 if (!boardSizes.includes(message.size)) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
                 // everyone needs their own category, plus one spare for the mystery round

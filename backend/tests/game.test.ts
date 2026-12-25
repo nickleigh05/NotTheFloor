@@ -124,6 +124,7 @@ test("whole games", { concurrency: true }, async (t) => {
         t.test("two people and bots, " + size + " squares", async () => {
             const ann = await connect("Ann");
             const bob = await connect("Bob");
+            ann.send({ type: "chooseColor", color: 7 });
             ann.send({ type: "createRoom", size: size, isPublic: false });
             await until(() => ann.room, "room");
             bob.send({ type: "joinRoom", code: ann.room!.code.toLowerCase() });
@@ -133,13 +134,17 @@ test("whole games", { concurrency: true }, async (t) => {
             await until(() => ann.room!.players[0].categoryId === "dogs", "category");
             bob.send({ type: "chooseCategory", categoryId: "dogs" });
             await until(() => bob.errors.length === 1, "taken category to be refused");
+            bob.send({ type: "chooseColor", color: ann.room!.players[0].color });
+            await until(() => bob.errors.length === 2, "taken color to be refused");
             bob.send({ type: "startGame" });
-            await until(() => bob.errors.length === 2, "start by a guest to be refused");
+            await until(() => bob.errors.length === 3, "start by a guest to be refused");
 
             ann.send({ type: "startGame" });
             await until(() => ann.room!.phase === "gameOver", "game over");
             checkFinished(ann.room!);
             assert.equal(ann.room!.players.length, size);
+            assert.equal(new Set(ann.room!.players.map((player) => player.color)).size, size, "everyone has their own color");
+            assert.equal(ann.room!.players[0].color, 7, "Ann got the color she asked for");
             assert.ok(ann.guesses + bob.guesses > 0);
             assert.ok(ann.phases.has("finalPick"));
 

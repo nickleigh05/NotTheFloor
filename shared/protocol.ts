@@ -7,6 +7,14 @@ export type CategoryInfo = { id: string; name: string; kind: QuestionKind };
 
 export const boardSizes = [4, 9, 16, 25];
 
+// Every player is a neon figure in their own color, a room never has the same one twice.
+// No yellow: that color means "you are selected".
+export const figureColors = [
+    "#ff3355", "#ff7a1a", "#8dff2e", "#19f0ff", "#ff4dd8", "#b06bff", "#ffffff", "#1fff8f", "#ffb38a", "#ff9ede",
+    "#00c2a0", "#c8b6ff", "#ff5e3a", "#5cf2c8", "#d63bff", "#a8f0ff", "#e0ffb0", "#ff7088", "#9aa9ff", "#d9905a",
+    "#00d95a", "#e8407f", "#b9c4d6", "#7fd1c7", "#ffd9c7",
+];
+
 
 // ===================================== browser -> server =====================================
 
@@ -16,6 +24,7 @@ export type ClientMessage =
     | { type: "joinRoom"; code: string }
     | { type: "quickPlay" }                                     // join any open public room, or make one
     | { type: "leaveRoom" }
+    | { type: "chooseColor"; color: number }                    // place in figureColors. Before joining a room, or in the lobby
     | { type: "chooseCategory"; categoryId: string }            // lobby
     | { type: "startGame" }                                     // lobby, host only. Empty squares become bots
     | { type: "challenge"; opponentId: string }                 // phase "challenge", challenger only
@@ -54,6 +63,7 @@ export type Phase =
 export type PlayerView = {
     id: string;
     name: string;
+    color: number;              // place in figureColors
     isBot: boolean;
     connected: boolean;
     categoryId: string | null;

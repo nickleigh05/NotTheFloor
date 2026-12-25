@@ -13,7 +13,7 @@ import {
 import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
 import { categories, otherAnswers, QuestionDeck, shuffle, type Question } from "./questions.ts";
 import { countSquares, createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
-import type { DuelView, Phase, RoomView, ServerMessage } from "../shared/protocol.ts";
+import { figureColors, type DuelView, type Phase, type RoomView, type ServerMessage } from "../shared/protocol.ts";
 
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForBoost = 3;         // three duels in a row without returning to the floor
@@ -35,8 +35,8 @@ export const normalTiming: Timing = {
     publicLobby: 45000,
     randomizer: 4000,
     challenge: 25000,
-    intro: 5000,
-    duelOver: 5000,
+    intro: 6500,                // time to walk up to the podium
+    duelOver: 6500,
     decision: 15000,
     absent: 1200,
     botThink: 6000,
@@ -45,6 +45,7 @@ export const normalTiming: Timing = {
 type Player = {
     id: string;
     name: string;
+    color: number;
     isBot: boolean;
     botSkill: number;           // 0 = slow, 1 = fast
     connected: boolean;
@@ -184,9 +185,19 @@ export class Room {
         return this.phase === "lobby" && this.players.length < this.size;
     }
 
-    addPlayer(id: string, name: string, isBot: boolean): void {
+    // The color you asked for if nobody has it, otherwise any free one
+    pickColor(wanted: number): number {
+        const taken = this.players.map((player) => player.color);
+        const free = figureColors.map((_, index) => index).filter((color) => !taken.includes(color));
+        if (free.includes(wanted)) return wanted;
+        const easyToTellApart = free.filter((color) => color < 10);
+        const choices = easyToTellApart.length > 0 ? easyToTellApart : free;
+        return choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    addPlayer(id: string, name: string, isBot: boolean, wantedColor: number = -1): void {
         this.players.push({
-            id: id, name: name, isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
+            id: id, name: name, color: this.pickColor(wantedColor), isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
             eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
         });
         if (this.hostId === "") {
@@ -208,6 +219,14 @@ export class Room {
     // Public rooms start by themselves, private rooms wait for the host
     openLobby(): void {
         this.setPhase("lobby", this.isPublic ? this.timing.publicLobby : null, () => this.startGame());
+    }
+
+    chooseColor(playerId: string, color: number): void {
+        const player = this.getPlayer(playerId)!;
+        if (this.phase !== "lobby" || player.color === color) return;
+        if (this.pickColor(color) !== color) return this.fail(playerId, "Someone already has that color");
+        player.color = color;
+        this.sendState();
     }
 
     chooseCategory(playerId: string, categoryId: string): void {
@@ -628,6 +647,7 @@ export class Room {
             players: this.players.map((player) => ({
                 id: player.id,
                 name: player.name,
+                color: player.color,
                 isBot: player.isBot,
                 connected: player.connected,
                 categoryId: player.categoryId,
