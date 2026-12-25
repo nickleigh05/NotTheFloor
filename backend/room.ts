@@ -15,7 +15,7 @@ import { categories, otherAnswers, QuestionDeck, shuffle, type Question } from "
 import { countSquares, createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
 import { figureColors, type DuelView, type Phase, type RoomView, type ServerMessage } from "../shared/protocol.ts";
 
-const botPassChance = 0.25;     // how often a bot doesn't know the answer
+const botMissChance = 0.4;      // how often a bot doesn't know the answer. Then it passes or says something wrong
 const botLevelStep = 1.25;      // one level up = bots think 1.25 times faster
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForBoost = 3;         // three duels in a row without returning to the floor
@@ -41,7 +41,7 @@ export const normalTiming: Timing = {
     duelOver: 6500,
     decision: 15000,
     absent: 1200,
-    botThink: 9000,             // 50/50 for somebody who needs 5 seconds per answer
+    botThink: 12000,            // easy at first, the bots get faster when you win
 };
 
 type Player = {
@@ -411,11 +411,17 @@ export class Room {
     }
 
     botMove(bot: Player): void {
-        const question = this.duel!.question!;
-        if (Math.random() < botPassChance) {
+        const duel = this.duel!;
+        const question = duel.question!;
+        if (Math.random() >= botMissChance) {
+            this.guess(bot.id, [question.answers[0]]);
+        } else if (Math.random() < 0.5) {
             this.pass(bot.id);
         } else {
-            this.guess(bot.id, [question.answers[0]]);
+            const wrong = shuffle(duel.deck.questions).find((other) => other.answers[0] !== question.answers[0])!;
+            this.guess(bot.id, [wrong.answers[0]]);
+            // still the same question, so the bot has to think again
+            if (this.isActive(bot.id) && duel.question === question) this.scheduleDuelTimers();
         }
     }
 
