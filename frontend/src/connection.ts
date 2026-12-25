@@ -144,7 +144,10 @@ function receive(message: ServerMessage): void {
             break;
         }
         case "answer":
-            update({ reveal: { answer: message.answer, reason: message.reason, credit: message.credit } });
+            update({
+                reveal: { answer: message.answer, reason: message.reason, credit: message.credit },
+                lastGuess: message.reason === "correct" ? game.lastGuess : null,       // a wrong guess belongs to the old question
+            });
             break;
         case "leftRoom":
             update({ room: null });

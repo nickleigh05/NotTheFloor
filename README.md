@@ -14,7 +14,7 @@ A browser game based on the TV show The Floor. Pick your expert category, duel y
 
 1. **Pick a category.** You stand on the floor and defend it.
 2. **Your square turns yellow? You're up.** Challenge a neighbor and duel in their category.
-3. **You each get 45 seconds.** A right answer stops your clock and starts your rival's. Passing costs 3 seconds.
+3. **You each get 45 seconds.** A right answer stops your clock and starts your rival's. Skipping costs 3 seconds.
 4. **Out of time means out of the game.** The winner takes your squares. Own the whole floor to win.
 
 | Pick your category | Challenge a neighbor |

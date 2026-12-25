@@ -62,6 +62,7 @@ test("spoken answers are found inside a sentence", () => {
     assert.equal(say("golden", ["Golden Retriever"]), "wrong");
     assert.equal(checkSpeech(["tie girl", "tiger"], ["Tiger"], []).text, "tiger");
     assert.ok(saidPass(["um pass"]));
+    assert.ok(saidPass(["skip"]));
     assert.ok(!saidPass(["passport"]));
 });
 

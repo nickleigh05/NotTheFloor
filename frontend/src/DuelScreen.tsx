@@ -51,9 +51,17 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
         if (inDuel && !talkingOnPhone) input.current?.focus();
     }, [myTurn, question?.id, inDuel]);
 
+    // your own guess: a sound, and for a moment the screen flashes red or green
+    const [flash, setFlash] = useState<"" | "correct" | "close" | "wrong">("");
     useEffect(() => {
-        if (guess && guess.playerId === game.playerId) playSound(guess.result === "correct" ? "correct" : "wrong");
+        if (!guess || guess.playerId !== game.playerId) return setFlash("");
+        playSound(guess.result === "correct" ? "correct" : "wrong");
+        setFlash(guess.result);
+        const timer = setTimeout(() => setFlash(""), 1500);
+        return () => clearTimeout(timer);
     }, [guess?.count]);
+    const gotItRight = flash === "correct" && running && !myTurn;
+    const gotItWrong = (flash === "wrong" || flash === "close") && myTurn && question !== null;
 
     // hold the button, or the space bar while the box is empty
     const canTalk = listen && myTurn && question !== null;
@@ -110,7 +118,8 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     if (running) placeholder = "Wait for your turn";
     if (myTurn && !question) placeholder = "Next one is coming";
     if (myTurn && question) {
-        placeholder = "Type your answer";
+        const missed = guess && guess.result !== "correct" && guess.playerId === game.playerId;
+        placeholder = missed ? "Not \"" + guess.text + "\"" : "Type your answer";
         if (listen) placeholder = !voice.listening ? "Microphone is starting" : voice.heard !== "" ? voice.heard : voice.holding ? "Listening" : "Say it or type it";
     }
 
@@ -124,25 +133,30 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     }, [tick]);
 
     // the big line above the question always says who has to answer
-    let turn = active.name + (question ? " is answering" : " passed");
-    if (myTurn) turn = !question ? "You passed" : hurry ? "Your turn! Hurry!" : "Your turn!";
+    let turn = active.name + (question ? " is answering" : " skipped");
+    if (myTurn) turn = !question ? "You skipped" : hurry ? "Your turn! Hurry!" : "Your turn!";
 
     let feedback = "";
     if (running && inDuel && !myTurn && guess?.result === "correct" && guess.playerId === game.playerId) feedback = "Correct! " + active.name + " is up.";
     if (guess && guess.result !== "correct" && guess.playerId === duel.activePlayerId) {
         if (!myTurn) feedback = active.name + " guessed \"" + guess.text + "\"";
-        else feedback = guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\". Try again";
+        else feedback = guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\". Try again, or skip";
     }
+    if (!running && inDuel) feedback = "Type or say the answer, then tap Send. Don't know it? Tap Skip.";
 
     let title = turn;
     let detail = question ? question.prompt : reveal?.reason === "pass" ? "The answer was " + reveal.answer : "The clock is still running";
+    if (gotItRight) title = "Correct!";
+    if (gotItRight) detail = "Now " + active.name + " has to answer";
+    if (gotItWrong) title = flash === "close" ? "So close!" : "Wrong!";
+    if (gotItWrong) detail = flash === "close" ? "Check your spelling" : "Still your turn. Try again or skip";
     if (!running) {
         title = iGoFirst ? "You go first" : inDuel ? challengerName + " goes first, then you" : challengerName + " goes first";
         detail = category + (room.phaseMsLeft === null ? "" : " starts in " + Math.max(1, Math.ceil((room.phaseMsLeft - elapsed) / 1000)));
     }
 
     return (
-        <main className={"hud duel" + (myTurn || (!running && iGoFirst) ? " mine" : "") + (hurry ? " hurry" : "")}>
+        <main className={"hud duel" + (myTurn || (!running && iGoFirst) ? " mine" : "") + (hurry ? " hurry" : "") + (gotItRight ? " right-guess" : "") + (gotItWrong ? " wrong-guess" : "")}>
             <header className="turn">
                 <div className="turn-text" aria-live="assertive">
                     <h1>{title}</h1>
@@ -169,9 +183,9 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                         {listen && <button className={"button talk" + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="Or hold the space bar"
                             onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
                             onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>{voice.holding ? "Let go to answer" : "Hold to talk"}</button>}
-                        <button className="button yellow" disabled={!myTurn || !question}>Guess</button>
+                        <button className="button yellow" disabled={!myTurn || !question} onMouseDown={(event) => event.preventDefault()}>Send</button>
                         <button className="button" type="button" disabled={!myTurn || !question}
-                            onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
+                            onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Skip</button>
                     </form>
                 ) : (
                     <div className="answer watching">

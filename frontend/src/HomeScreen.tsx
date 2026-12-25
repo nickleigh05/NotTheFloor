@@ -107,7 +107,7 @@ export function HomeScreen({ game }: { game: Game }) {
                         <ol className="rules">
                             <li><StickFigure color={me.color} /><p><strong>You stand on the floor</strong> with the category you know best. So does everybody else.</p></li>
                             <li><i className="rule-square" /><p><strong>Your square turns yellow?</strong> You're up. Challenge a neighbor and duel in their category.</p></li>
-                            <li><b className="rule-clock">45</b><p><strong>Each of you gets 45 seconds.</strong> Say or type the answer, and your rival's clock runs instead of yours. Passing costs 3 seconds.</p></li>
+                            <li><b className="rule-clock">45</b><p><strong>Each of you gets 45 seconds.</strong> Say or type the answer, and your rival's clock runs instead of yours. Don't know it? Skip, and the next one comes after 3 seconds.</p></li>
                             <li><i className="rule-square blue" /><p><strong>Out of time means out of the game.</strong> The winner takes your squares. Own the whole floor to win.</p></li>
                         </ol>
                         {leaders.length > 0 && (

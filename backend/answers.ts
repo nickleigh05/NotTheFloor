@@ -239,5 +239,5 @@ export function checkSpeech(heard: string[], accepted: string[], otherAnswers: s
 }
 
 export function saidPass(heard: string[]): boolean {
-    return / pass$/.test(" " + normalize(heard[0]));
+    return / (pass|skip)$/.test(" " + normalize(heard[0]));
 }

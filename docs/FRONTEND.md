@@ -27,7 +27,7 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 | `randomizer` | animation landing on `challengerId` | |
 | `challenge` | the floor, with `options` (player ids) highlighted | challenger: `challenge` |
 | `intro` | "A vs B", the category, countdown | duelist with `hasBoost`: `useBoost` |
-| `duel` | question, two clocks, text box, pass button | active player: `guess`, `speech`, `pass` |
+| `duel` | question, two clocks, text box, skip button | active player: `guess`, `speech`, `pass` |
 | `duelOver` | `duel.winnerId`, squares changing hands | |
 | `decision` | choice for `challengerId` | `decide` |
 | `finalPick` | `options` (category ids) | challenger: `chooseFinalCategory` |
@@ -74,7 +74,7 @@ Always show `prompt` ("Name this animal").
 - It listens for the whole duel but only sends `speech` on your own turn, with the id of the question on screen.
 - The browser reports what it hears while you talk, in pieces. We send everything since the question appeared, glued together, and a
   right answer counts at once.
-- A wrong answer or "pass" only counts when you stop talking (`isFinal`). We decide that after 0.7 seconds without new words
+- A wrong answer or "skip" (or "pass") only counts when you stop talking (`isFinal`). We decide that after 0.7 seconds without new words
   (`quietMs`), because the browser itself takes longer.
 - Holding the talk button or the space bar starts a clean answer. Letting go sends it without waiting for a silence.
 - Browsers stop listening after a silence, so it is started again right away.
@@ -100,6 +100,13 @@ The React screens only draw the TV graphics on top (`.hud`) and leave a hole cal
 
 - To change a camera angle, change its line in `planShot` in `camera.ts`.
 - Without 3D support the flat `FloorBoard.tsx` and `Question.tsx` are shown instead.
+
+## Phones
+
+- `main.tsx` measures the part of the page you can see. `--screen` is its height, `--slid` is how far an iPhone slid the page up for
+  its keyboard. Everything that is `position: fixed` has to use `--slid`, otherwise it ends up above the screen.
+- With less than 520 pixels of height, so with the keyboard open, the page has the class `short` and the question gets all the space.
+- The footer is hidden then, so anything a player must know also has to be in the line at the top.
 
 ## Colors
 

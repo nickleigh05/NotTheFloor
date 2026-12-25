@@ -104,7 +104,9 @@ export function createStudio(holder: HTMLElement): Studio {
             slowFrames = 0;
         }
 
-        const free = document.querySelector(".view")?.getBoundingClientRect() ?? { left: 0, top: 0, width: width, height: height };
+        const view = document.querySelector(".view")?.getBoundingClientRect();
+        const top = holder.getBoundingClientRect().top;         // not 0 when a phone slid the page up for its keyboard
+        const free = view ? { left: view.left, top: view.top - top, width: view.width, height: view.height } : { left: 0, top: 0, width: width, height: height };
         set.update(now, passed);
         tiles.update(now, passed);
         giant.update(now);
