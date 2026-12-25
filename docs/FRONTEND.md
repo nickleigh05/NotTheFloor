@@ -50,6 +50,11 @@ Do not decide anything when a clock hits zero. Wait for the server.
 - `picture`: show `imageUrl`. Some photos are transparent, so put them on a white background. Never crop, use `object-fit: contain`.
 - `blank`: `clue` is text with `____` where the missing word goes. For the category `album-covers` it reads `Artist - Album ____`: draw it as a record cover.
 - `clue`: `clue` is plain text, such as a slogan or a country.
+- `closeup`: a photo like `picture`, but it starts zoomed in and pulls back in 8 seconds.
+- `emoji`: `clue` is a few emojis. Draw them big.
+- `link`: `clue` is three things that have something in common.
+- `scramble`: `clue` is the answer with its letters mixed. `vowels`: `clue` is the answer without its vowels.
+- `number`: the answer is a number. Digits and words ("fifty six") both count.
 
 Always show `prompt` ("Name this animal").
 

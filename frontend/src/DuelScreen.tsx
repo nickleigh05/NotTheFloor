@@ -17,6 +17,9 @@ function Clue({ text }: { text: string }) {
 }
 
 function Question({ question, isAlbum }: { question: QuestionView; isAlbum: boolean }) {
+    if (question.imageUrl && question.kind === "closeup") {
+        return <div key={question.id} className="closeup"><img className="photo" src={question.imageUrl} alt={question.prompt} /></div>;
+    }
     if (question.imageUrl) {
         return <img key={question.id} className="photo" src={question.imageUrl} alt={question.prompt} />;
     }
@@ -30,6 +33,8 @@ function Question({ question, isAlbum }: { question: QuestionView; isAlbum: bool
             </div>
         );
     }
+    if (question.kind === "emoji") return <p className="clue emoji">{clue}</p>;
+    if (question.kind === "scramble" || question.kind === "vowels") return <p className="clue letters">{clue}</p>;
     return <p className={clue.length <= 3 ? "clue symbol" : "clue"}><Clue text={clue} /></p>;
 }
 
@@ -46,6 +51,8 @@ export function DuelScreen({ game, room, duel }: Props) {
     const lockedMs = Math.max(0, duel.lockedMs - elapsed);
     const question = duel.question;
     const category = categoryName(game, duel.categoryId);
+    // showing an emoji before the duel gets the emoji font ready in time
+    const isEmoji = game.categories.find((entry) => entry.id === duel.categoryId)?.kind === "emoji";
     const guess = game.lastGuess;
     const reveal = game.reveal;
     const voice = useVoice();
@@ -141,6 +148,7 @@ export function DuelScreen({ game, room, duel }: Props) {
                     <div className="intro">
                         <p>{room.final ? "Final, round " + room.final.round : inDuel ? "Your duel" : "Next duel"}</p>
                         <h1>{category}</h1>
+                        {isEmoji && <p className="emoji" aria-hidden="true">🤔</p>}
                         <p className={"first" + (iGoFirst ? " yellow" : "")}>{iGoFirst ? "You go first" : inDuel ? challengerName + " goes first, then you" : challengerName + " goes first"}</p>
                         <p className="intro-count" role="timer">{Math.max(1, Math.ceil(((room.phaseMsLeft ?? 0) - elapsed) / 1000))}</p>
                         {inDuel && me.hasBoost && !room.final &&

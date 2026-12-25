@@ -4,7 +4,19 @@ import { send, type Game } from "./connection.ts";
 import { categoryName, findPlayer, useElapsed } from "./helpers.ts";
 import { VoiceButton } from "./VoiceButton.tsx";
 import { useVoice, voiceSupported } from "./voice.ts";
-import type { CategoryInfo, RoomView } from "../../shared/protocol.ts";
+import type { CategoryInfo, QuestionKind, RoomView } from "../../shared/protocol.ts";
+
+const kindsOfPlay: { kind: QuestionKind; name: string; how: string }[] = [
+    { kind: "picture", name: "Pictures", how: "Name what's in the photo." },
+    { kind: "closeup", name: "Close-ups", how: "The photo starts zoomed in and slowly pulls back." },
+    { kind: "emoji", name: "Emoji", how: "Work out what the emojis mean." },
+    { kind: "blank", name: "Fill in the blank", how: "Say the missing word." },
+    { kind: "clue", name: "Clues", how: "Read the clue, give the answer." },
+    { kind: "link", name: "Connections", how: "Say what three things have in common." },
+    { kind: "scramble", name: "Scrambled words", how: "Put the letters in the right order." },
+    { kind: "vowels", name: "Missing vowels", how: "Read the word without its vowels." },
+    { kind: "number", name: "Numbers", how: "Every answer is a number." },
+];
 
 export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     const elapsed = useElapsed(game.receivedAt);
@@ -80,10 +92,13 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
                     </div>
                     <VoiceButton className={voice.on ? "button quiet" : "button yellow"} />
                 </div>
-                <h2>Pictures</h2>
-                <div className="categories">{game.categories.filter((category) => category.kind === "picture").map(categoryButton)}</div>
-                <h2>Words</h2>
-                <div className="categories">{game.categories.filter((category) => category.kind !== "picture").map(categoryButton)}</div>
+                {kindsOfPlay.map((play) => (
+                    <div key={play.kind}>
+                        <h2>{play.name}</h2>
+                        <p className="hint">{play.how}</p>
+                        <div className="categories">{game.categories.filter((category) => category.kind === play.kind).map(categoryButton)}</div>
+                    </div>
+                ))}
             </section>
 
             <footer className="lobby-go">

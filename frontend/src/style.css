@@ -148,7 +148,8 @@ input:not([type="radio"]) { width: 100%; border: 0; border-radius: 4px; padding:
 
 .lobby-main { padding: clamp(20px, 3.4vw, 44px); }
 .lobby-main h1 + p { margin-top: 8px; color: var(--soft); }
-.lobby-main h2 { margin: 26px 0 10px; }
+.lobby-main h2 { margin: 26px 0 2px; }
+.lobby-main h2 + .hint { margin-bottom: 10px; }
 .talk { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 20px; padding: 14px 18px; background: var(--panel); border-left: 4px solid var(--floor); }
 .talk .hint { max-width: 62ch; }
 .talk .button { flex: none; }
@@ -296,6 +297,13 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
 .photo { width: 100%; height: 100%; object-fit: contain; }
 .clue { font-weight: 850; font-stretch: 108%; font-size: clamp(1.5rem, 1rem + 3vw, 3.125rem); line-height: 1.2; text-wrap: balance; padding: 0 3%; }
 .symbol { font-size: clamp(5rem, 22dvh, 11rem); line-height: 1; }
+/* for computers without emojis of their own. Only downloaded when an emoji is on screen */
+@font-face { font-family: "Game Emoji"; src: local("Noto Color Emoji"), url("@fontsource/noto-color-emoji/files/noto-color-emoji-emoji-400-normal.woff2") format("woff2"); }
+.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Game Emoji", sans-serif; font-weight: 400; font-size: clamp(3rem, 1.5rem + 7vw, 7rem); line-height: 1.25; }
+.letters { letter-spacing: 0.12em; font-size: clamp(1.75rem, 1rem + 5vw, 4.5rem); }
+.closeup { width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+.closeup .photo { animation: zoom-out 8s linear both; }
+@keyframes zoom-out { from { transform: scale(6); } to { transform: scale(1); } }
 .blank { display: inline-block; width: 2.6em; height: 0.95em; margin: 0 0.12em; vertical-align: -0.14em; background: var(--floor); }
 
 .record { height: 100%; max-width: 100%; aspect-ratio: 1; padding: 7%; text-align: left; display: flex; flex-direction: column; justify-content: space-between; container-type: inline-size; }
@@ -309,6 +317,7 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
 .record-artist { font-weight: 750; font-size: max(5.4cqw, 0.9rem); }
 
 .intro { margin: auto; padding: 0 16px; display: grid; gap: 14px; justify-items: center; }
+.intro .emoji { font-size: 3.5rem; line-height: 1; }
 .intro h1 { font-size: clamp(2.25rem, 1.5rem + 4.6vw, 5rem); }
 .intro p { font-size: 1.25rem; }
 .intro .first { font-weight: 750; padding: 0.35em 1em; background: var(--chalk); color: var(--ink); }
@@ -393,11 +402,13 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
     .side-boost, .under { display: none; }
     .stage { gap: 6px; }
     .turn-line { display: flex; gap: 10px; align-items: baseline; justify-content: center; padding: 4px 12px; }
-    .turn-line h1 { font-size: 1.1875rem; }
+    .turn-line h1 { font-size: 1.1875rem; flex: none; max-width: 65%; }
     .turn-line p { font-size: 0.9375rem; text-align: left; line-height: 1.2; }
     .screen { padding: 4px; border-width: 4px; width: calc(100% - 16px); }
     .clue { font-size: 1.375rem; }
     .symbol { font-size: 5rem; }
+    .emoji { font-size: 3rem; }
+    .letters { font-size: 1.75rem; }
     .intro { gap: 4px; }
     .intro h1 { font-size: 2rem; }
     .intro .intro-count { font-size: 2.25rem; }
@@ -409,4 +420,6 @@ button.label:hover .label-category { text-decoration: underline; text-decoration
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
+    /* the zoom is the question itself, so it stays, in a few still steps */
+    .closeup .photo { animation: zoom-out 8s steps(5) both !important; }
 }
