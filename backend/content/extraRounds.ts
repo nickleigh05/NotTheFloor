@@ -296,4 +296,16 @@ export const extraRounds: ExtraRound[] = [
         ],
     },
     { category: "quick-math", prompt: "Work it out", kind: "number", items: makeSums() },
+    {
+        category: "us-states", prompt: "Which state is red on the map?", kind: "picture",
+        items: [
+            "Alabama @ File:Alabama in United States.svg", "Alaska @ File:Alaska in United States.svg", "Arizona @ File:Arizona in United States.svg", "Arkansas @ File:Arkansas in United States.svg", "California @ File:California in United States.svg", "Colorado @ File:Colorado in United States.svg",
+            "Florida @ File:Florida in United States.svg", "Georgia @ File:Georgia in United States.svg", "Hawaii @ File:Hawaii in United States.svg", "Idaho @ File:Idaho in United States.svg", "Illinois @ File:Illinois in United States.svg", "Indiana @ File:Indiana in United States.svg",
+            "Iowa @ File:Iowa in United States.svg", "Kansas @ File:Kansas in United States.svg", "Kentucky @ File:Kentucky in United States.svg", "Louisiana @ File:Louisiana in United States.svg", "Maine @ File:Maine in United States.svg", "Michigan @ File:Michigan in United States.svg",
+            "Minnesota @ File:Minnesota in United States.svg", "Mississippi @ File:Mississippi in United States.svg", "Missouri @ File:Missouri in United States.svg", "Montana @ File:Montana in United States.svg", "Nebraska @ File:Nebraska in United States.svg", "Nevada @ File:Nevada in United States.svg",
+            "New Mexico @ File:New Mexico in United States.svg", "New York @ File:New York in United States.svg", "North Carolina @ File:North Carolina in United States.svg", "North Dakota @ File:North Dakota in United States.svg", "Ohio @ File:Ohio in United States.svg", "Oklahoma @ File:Oklahoma in United States.svg",
+            "Oregon @ File:Oregon in United States.svg", "Pennsylvania @ File:Pennsylvania in United States.svg", "South Carolina @ File:South Carolina in United States.svg", "South Dakota @ File:South Dakota in United States.svg", "Tennessee @ File:Tennessee in United States.svg", "Texas @ File:Texas in United States.svg",
+            "Utah @ File:Utah in United States.svg", "Virginia @ File:Virginia in United States.svg", "Washington @ File:Washington in United States.svg", "West Virginia @ File:West Virginia in United States.svg", "Wisconsin @ File:Wisconsin in United States.svg", "Wyoming @ File:Wyoming in United States.svg",
+        ],
+    },
 ];
