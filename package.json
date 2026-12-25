@@ -1,0 +1,35 @@
+{
+  "name": "not-the-floor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node backend/server.ts",
+    "dev": "node --watch backend/server.ts",
+    "images": "node backend/content/downloadImages.ts",
+    "check": "tsc --noEmit && tsc -p frontend",
+    "test": "node --test backend/tests/*.test.ts",
+    "dev:web": "vite frontend",
+    "build": "vite build frontend"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/noto-color-emoji": "^5.3.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
