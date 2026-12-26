@@ -3,12 +3,13 @@
 //
 // Files get random names on purpose: a file called "golden_retriever.jpg" would give away the answer.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { pictureCategories } from "./pictureCategories.ts";
 import { extraRounds } from "./extraRounds.ts";
 import { parsePictureLine } from "./parse.ts";
+import { shrinkPhoto } from "./shrinkPhoto.ts";
 
 type ImageRecord = { file: string; credit: string; source: string };
 
@@ -140,17 +141,47 @@ async function download(entry: Found, credit: { credit: string; source: string }
     const photo = await politeFetch(entry.thumbnail);
     const type = photo.headers.get("content-type") ?? "";
     const extension = type.includes("png") ? ".png" : type.includes("webp") ? ".webp" : ".jpg";
-    const file = randomBytes(8).toString("hex") + extension;
-    writeFileSync(join(imageFolder, file), Buffer.from(await photo.arrayBuffer()));
+    const original = Buffer.from(await photo.arrayBuffer());
+    const small = await shrinkPhoto(original);
+    const file = randomBytes(8).toString("hex") + (small ? ".webp" : extension);
+    writeFileSync(join(imageFolder, file), small ?? original);
     manifest[entry.page] = { file: file, credit: credit.credit, source: credit.source };
+    saveManifest();
+}
+
+function saveManifest(): void {
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 }
 
+// Photos from before we made them small. The old file stays, a server that is still running may be using it.
+async function shrinkOldPhotos(pages: string[]): Promise<void> {
+    const todo = pages.filter((page) => manifest[page] && !manifest[page].file.endsWith(".webp"));
+    let done = 0;
+    async function worker(): Promise<void> {
+        while (todo.length > 0) {
+            const record = manifest[todo.pop()!];
+            const small = await shrinkPhoto(readFileSync(join(imageFolder, record.file)));
+            if (!small) continue;
+            const file = randomBytes(8).toString("hex") + ".webp";
+            writeFileSync(join(imageFolder, file), small);
+            record.file = file;
+            done++;
+        }
+    }
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker(), worker(), worker()]);
+    if (done > 0) {
+        saveManifest();
+        console.log("Made " + done + " photos smaller. Restart the server to use them.");
+    }
+}
+
+const used = new Set<string>();
 const missing = new Set<string>();
 
 function addMissing(items: string[]): void {
     for (const line of items) {
         const page = parsePictureLine(line).page;
+        used.add(page);
         const existing = manifest[page];
         if (!existing || !existsSync(join(imageFolder, existing.file))) {
             missing.add(page);
@@ -200,5 +231,10 @@ for (let start = 0; start < todo.length; start += 50) {
     await Promise.all(workers);
     console.log((todo.length - missing.size) + " / " + todo.length);
 }
+
+await shrinkOldPhotos(Array.from(used).filter((page) => !missing.has(page)));
+
+const big = Array.from(used).filter((page) => !missing.has(page) && statSync(join(imageFolder, manifest[page].file)).size > 300000);
+if (big.length > 0) console.log(big.length + " photos are bigger than 300 KB, that is slow on a phone. Install ImageMagick and run this again.");
 
 console.log(missing.size === 0 ? "All photos ready." : "No photo for:\n" + Array.from(missing).join("\n"));
