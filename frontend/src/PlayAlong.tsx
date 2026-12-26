@@ -27,6 +27,7 @@ export function PlayAlong({ game, room, question }: { game: Game; room: RoomView
     // on a phone the cursor opens the keyboard, and somebody who only wants to watch doesn't need that
     useEffect(() => {
         if (canAnswer && !window.matchMedia("(pointer: coarse)").matches) input.current?.focus();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new question moves the cursor
     }, [question?.id]);
 
     let placeholder = "Play along";
