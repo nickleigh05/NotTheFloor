@@ -18,7 +18,8 @@
 
 * { box-sizing: border-box; margin: 0; }
 
-html, body { height: 100%; overflow: hidden; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
 body {
     background: var(--stage);
     color: var(--chalk);
@@ -49,7 +50,7 @@ button:disabled { cursor: default; }
 .studio canvas { display: block; touch-action: manipulation; }
 
 /* the overlay. .view is the part we leave free, the camera puts everything important inside it */
-.hud { position: fixed; inset: 0 0 auto; height: var(--screen, 100dvh); display: grid; pointer-events: none; }
+.hud { position: fixed; inset: var(--screen-top, 0px) 0 auto; height: var(--screen, 100dvh); display: grid; pointer-events: none; }
 .hud > :not(.view) { pointer-events: auto; }
 .view { min-width: 0; min-height: 0; display: grid; place-items: center; }
 .view > * { pointer-events: auto; }
@@ -103,6 +104,12 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .size input:checked + .size-grid { background: var(--ink); }
 .size input:checked + .size-grid i { background: var(--yellow); }
 .size input:focus-visible + .size-grid { outline: 3px solid var(--chalk); outline-offset: 3px; }
+
+.rooms { display: grid; gap: 6px; max-height: 40dvh; overflow-y: auto; }
+.room { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 0; border-radius: 4px; padding: 8px 14px; text-align: left; line-height: 1.2; background: var(--floor); }
+.room:hover:not(:disabled) { filter: brightness(1.12); }
+.room span { min-width: 0; }
+.room strong { display: block; overflow-wrap: anywhere; }
 
 .rules { display: grid; gap: 18px; }
 .rules li { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; }
@@ -280,19 +287,21 @@ button.label { pointer-events: auto; }
 
 /* ======================================= small screens ======================================= */
 
-@media (max-width: 860px) {
-    .home { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+/* phones held upright, also with the keyboard open. A phone on its side has the layout of a computer, see below */
+@media (max-width: 560px), (max-width: 860px) and (orientation: portrait) {
+    .home { grid-template: minmax(0, 1fr) minmax(0, auto) / minmax(0, 1fr); }
     .home .view { grid-area: 1 / 1; }
-    .home-panel { grid-area: 2 / 1; max-height: 78dvh; align-content: start; padding: 28px 20px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(2 4 11 / 0.94) 28px); }
+    .home-panel { grid-area: 2 / 1; max-height: calc(var(--screen, 100dvh) * 0.8); align-content: start; padding: 28px 20px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(2 4 11 / 0.94) 28px); }
     .panel-page { gap: 12px; max-width: 520px; width: 100%; margin: 0 auto; }
     .panel-page > h2 { font-size: 1.5rem; }
     .panel-page .link { padding: 2px 0; }
 
-    .lobby { grid-template: auto minmax(110px, 24dvh) minmax(0, 1fr) / minmax(0, 1fr); }
-    .lobby-bar { flex-wrap: nowrap; padding: 10px 16px; gap: 14px; }
+    .lobby { grid-template: auto calc(var(--screen, 100dvh) * 0.2) minmax(0, 1fr) / minmax(0, 1fr); }
+    .lobby-bar { flex-wrap: nowrap; padding: 10px 16px; gap: 10px; }
     .lobby-bar .link { margin-left: auto; }
+    .lobby-bar .button { font-size: 0.9375rem; padding-inline: 0.9em; }
     .room-code span { display: none; }
-    .room-code strong { font-size: 1.75rem; }
+    .room-code strong { font-size: 1.5rem; }
     .lobby:has(.invite-link) .lobby-bar { flex-wrap: wrap; }
     .lobby-people { display: none; }
     .picker { grid-area: 3 / 1; }
@@ -304,16 +313,15 @@ button.label { pointer-events: auto; }
     .picker-list { padding: 4px 16px 16px; }
     .categories { grid-template-columns: 1fr 1fr; }
     .lobby-voice { padding: 8px 16px; }
-    .lobby-voice small { display: none; }
     .lobby-go { padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
-    .lobby-go span { font-size: 0.875rem; }
 
     .turn { min-width: 100%; padding: 10px 28px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%); }
     .turn-text { flex: 1 1 200px; }
     .turn-text p { font-size: 0.9375rem; line-height: 1.25; }
     .floor-bottom { flex-wrap: wrap; padding: 8px 16px 12px; }
     .standings { order: 3; width: 100%; justify-content: flex-start; font-size: 0.9375rem; }
-    .choices { flex-wrap: wrap; justify-content: stretch; max-height: 38dvh; overflow: hidden auto; padding: 8px 12px 14px; gap: 6px; }
+    .rooms { max-height: none; overflow: visible; }
+    .choices { flex-wrap: wrap; justify-content: stretch; max-height: calc(var(--screen, 100dvh) * 0.38); overflow: hidden auto; padding: 8px 12px 14px; gap: 6px; }
     .choices li { flex: 1 1 150px; min-width: 0; }
     .choice { width: 100%; min-height: 54px; padding: 6px 10px; white-space: normal; font-size: 0.9375rem; }
     .choice strong { font-size: 1rem; }
@@ -338,8 +346,9 @@ button.label { pointer-events: auto; }
     .turn-text { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
     .duel .turn { min-height: 0; padding-block: 4px 6px; }
     .turn h1 { font-size: 1.125rem; flex: none; max-width: 60%; }
+    .versus { grid-template-rows: 32px 54px; }
 }
-@media (max-width: 860px) and (max-height: 520px) {
+@container duel (max-height: 520px) and (max-width: 560px) {
     .versus { grid-template-rows: 42px 0 auto; }
     .side-name { justify-content: flex-start; padding: 0 10px; }
     .side-name small { display: none; }
@@ -348,9 +357,42 @@ button.label { pointer-events: auto; }
     .side-clock { grid-row: 1; font-size: 1.75rem; background: none !important; z-index: 1; pointer-events: none; }
     .left .side-clock { grid-column: 2; justify-content: flex-end; padding-right: 22px; }
     .right .side-clock { grid-column: 3; justify-content: flex-start; padding-left: 22px; }
-    .home .view { display: none; }
-    .home { grid-template-rows: 0 1fr; }
-    .home-panel { max-height: none; }
+}
+/* the list of categories needs the space: everything around it scrolls away, only searching and starting stay */
+@media (max-width: 560px), (max-width: 860px) and (orientation: portrait), (max-height: 520px) {
+    .picker { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+    .picker > * { flex: none; }
+    .lobby-voice { order: -1; }
+    .lobby-voice small { display: none; }
+    .picker-top { position: sticky; top: -38px; z-index: 1; background: #040b22; }
+    .picker-top h1 { font-size: 1.25rem; white-space: nowrap; }
+    .picker-list { overflow: visible; flex: 1 0 auto; }
+    .lobby-go { position: sticky; bottom: 0; z-index: 1; background: #040b22; border-top: 2px solid var(--plate-dark); }
+    .lobby-go span { font-size: 0.875rem; }
+    .lobby-go .button { font-size: 1.0625rem; }
+}
+/* a phone on its side */
+@media (min-width: 561px) and (max-height: 520px) {
+    .home { grid-template-columns: minmax(340px, 48vw) 1fr; }
+    .home-panel { align-content: start; padding: 16px 24px; }
+    .panel-page { gap: 12px; }
+    .panel-page > h2 { font-size: 1.375rem; }
+    .lobby { grid-template-columns: minmax(0, 1fr) minmax(340px, 52vw); }
+    .lobby-bar { padding: 10px 16px; gap: 6px 14px; }
+    .room-code strong { font-size: 1.75rem; }
+    .lobby-people { display: none; }
+    .picker-top { padding: 12px 16px 8px; gap: 8px; }
+    .picker-top > p { display: none; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; }
+    .chips button { flex: none; }
+    .picker-list, .lobby-voice, .lobby-go { padding-inline: 16px; }
+    .floor-screen .turn { padding: 4px 48px 6px; }
+    .floor-screen .turn h1 { font-size: 1.25rem; }
+    .turn-text p { font-size: 0.9375rem; line-height: 1.25; }
+    .turn-clock b { font-size: 1.75rem; }
+    .floor-bottom, .choices { padding-block: 4px 8px; }
+    .choice { min-height: 48px; padding-block: 4px; }
+    .standings { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }

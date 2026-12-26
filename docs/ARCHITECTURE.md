@@ -46,6 +46,7 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **Games live in memory.** Restarting the server ends running games. Players and results are in SQLite and survive.
 - **No accounts.** A browser gets a secret token on its first visit. Sending it again makes you the same player, also mid-game.
 - **Nothing can freeze.** Every phase has a time limit. If a player is gone, the server moves on for them.
+- **Public rooms wait for a second person.** Then a 45 second countdown starts, so an absent host can't keep strangers waiting. Quick play rooms count down right away.
 - **Empty squares become bots.** Duels between two bots are decided instantly.
 - **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50.
 - **Photos have random file names**, so the address does not give the answer away.

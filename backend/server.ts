@@ -58,6 +58,7 @@ function handleRequest(request: IncomingMessage, response: ServerResponse): void
 
     if (path === "/api/health") return sendJson(response, 200, { ok: true });
     if (path === "/api/categories") return sendJson(response, 200, listCategories());
+    if (path === "/api/rooms") return sendJson(response, 200, lobby.publicRooms());
     if (path === "/api/leaderboard") return sendJson(response, 200, getLeaderboard());
     if (path.startsWith("/images/")) {
         if (!sendFile(response, imageFolder, path.slice("/images/".length))) sendJson(response, 404, { error: "Not found" });

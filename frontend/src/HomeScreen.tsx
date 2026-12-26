@@ -5,10 +5,10 @@ import { enter, type Game } from "./connection.ts";
 import { setMe, useMe } from "./me.ts";
 import { StickFigure, Swatches } from "./StickFigure.tsx";
 import { boardSizes } from "../../shared/protocol.ts";
-import type { ClientMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, PublicRoom } from "../../shared/protocol.ts";
 
 type Row = { name: string; gamesWon: number; duelsWon: number };
-type Page = "start" | "friends" | "rules";
+type Page = "start" | "rooms" | "friends" | "rules";
 
 const invitedTo = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase();
 const sizeNotes: Record<number, string> = { 4: "Quick", 9: "Normal", 16: "Long", 25: "Epic" };
@@ -20,6 +20,7 @@ export function HomeScreen({ game }: { game: Game }) {
     const [code, setCode] = useState("");
     const [size, setSize] = useState(9);
     const [leaders, setLeaders] = useState<Row[]>([]);
+    const [rooms, setRooms] = useState<PublicRoom[]>([]);
     const busy = game.status === "connecting";
 
     useEffect(() => {
@@ -27,6 +28,17 @@ export function HomeScreen({ game }: { game: Game }) {
             .then((response) => response.json())
             .then((rows: Row[]) => setLeaders(rows.filter((row) => row.duelsWon > 0).slice(0, 5)))
             .catch(() => {});       // the page works fine without it
+    }, []);
+
+    // the open rooms change all the time, so keep asking while somebody is looking
+    useEffect(() => {
+        function load(): void {
+            if (document.hidden) return;
+            fetch("/api/rooms").then((response) => response.json()).then(setRooms).catch(() => {});
+        }
+        load();
+        const timer = setInterval(load, 2500);
+        return () => clearInterval(timer);
     }, []);
 
     function hasName(): boolean {
@@ -41,6 +53,24 @@ export function HomeScreen({ game }: { game: Game }) {
     }
 
     const back = <button type="button" className="back" onClick={() => setPage("start")}>Back</button>;
+
+    const sizePicker = (question: string) => (
+        <fieldset className="field sizes">
+            <legend>{question}</legend>
+            <div className="size-row">
+                {boardSizes.map((option) => (
+                    <label key={option} className="size">
+                        <input type="radio" name="size" checked={size === option} onChange={() => setSize(option)} />
+                        <span className="size-grid" style={{ gridTemplateColumns: "repeat(" + Math.sqrt(option) + ", 1fr)" }}>
+                            {Array.from({ length: option }, (_, square) => <i key={square} />)}
+                        </span>
+                        <span>{option} players</span>
+                        <small>{sizeNotes[option]}</small>
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
 
     return (
         <main className="hud home">
@@ -61,9 +91,39 @@ export function HomeScreen({ game }: { game: Game }) {
                             <Swatches chosen={me.color} taken={[]} onChoose={(color) => setMe(me.name, color)} />
                         </div>
                         <button className="button yellow big" disabled={busy}>{busy ? "Connecting" : invitedTo ? "Join room " + invitedTo : "Play now"}</button>
+                        <button type="button" className="button big" disabled={busy} onClick={() => { if (hasName()) setPage("rooms"); }}>
+                            Public rooms{rooms.length > 0 && <small> {rooms.length} open</small>}
+                        </button>
                         <button type="button" className="button big" disabled={busy} onClick={() => { if (hasName()) setPage("friends"); }}>Play with friends</button>
                         <button type="button" className="link" onClick={() => setPage("rules")}>How to play</button>
                     </form>
+                )}
+
+                {page === "rooms" && (
+                    <div className="panel-page">
+                        {back}
+                        <h2>Public rooms</h2>
+                        {rooms.length === 0
+                            ? <p className="hint">Nobody is waiting right now. Open a room and other people see it here.</p>
+                            : <ul className="rooms">
+                                {rooms.map((room) => (
+                                    <li key={room.code}>
+                                        <button className="room" disabled={busy} onClick={() => go({ type: "joinRoom", code: room.code })}>
+                                            <span>
+                                                <strong>{room.hostName}'s room</strong>
+                                                <small>{room.players} of {room.size} players{room.startsInMs === null ? "" : ", starts in " + Math.ceil(room.startsInMs / 1000) + " sec"}</small>
+                                            </span>
+                                            <b>Join</b>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>}
+                        {sizePicker("Open your own. How big is the floor?")}
+                        <button className="button yellow big" disabled={busy} onClick={() => go({ type: "createRoom", size: size, isPublic: true })}>
+                            {busy ? "Connecting" : "Open a public room"}
+                        </button>
+                        <p className="hint">Everybody can see your name and join. Bots fill the squares that stay empty.</p>
+                    </div>
                 )}
 
                 {page === "friends" && (
@@ -78,21 +138,7 @@ export function HomeScreen({ game }: { game: Game }) {
                                 <button className={"button" + (code.trim().length === 4 ? " yellow" : "")} disabled={busy || code.trim().length !== 4}>Join</button>
                             </div>
                         </form>
-                        <fieldset className="field sizes">
-                            <legend>Or make a room. How big is the floor?</legend>
-                            <div className="size-row">
-                                {boardSizes.map((option) => (
-                                    <label key={option} className="size">
-                                        <input type="radio" name="size" checked={size === option} onChange={() => setSize(option)} />
-                                        <span className="size-grid" style={{ gridTemplateColumns: "repeat(" + Math.sqrt(option) + ", 1fr)" }}>
-                                            {Array.from({ length: option }, (_, square) => <i key={square} />)}
-                                        </span>
-                                        <span>{option} players</span>
-                                        <small>{sizeNotes[option]}</small>
-                                    </label>
-                                ))}
-                            </div>
-                        </fieldset>
+                        {sizePicker("Or make a room. How big is the floor?")}
                         <button className="button yellow big" disabled={busy} onClick={() => go({ type: "createRoom", size: size, isPublic: false })}>
                             {busy ? "Connecting" : "Make a room"}
                         </button>

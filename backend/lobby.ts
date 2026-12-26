@@ -2,9 +2,10 @@
 
 import { Room, normalTiming, type RoomEvents, type Timing } from "./room.ts";
 import { categories } from "./questions.ts";
-import { boardSizes, figureColors, type ClientMessage, type ServerMessage } from "../shared/protocol.ts";
+import { boardSizes, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
 
 const maxRooms = 500;
+const maxListed = 30;           // public rooms shown on the home screen
 const lobbyGraceMs = 15000;     // time to reconnect before losing your spot in a lobby
 const emptyRoomMs = 60000;      // a game nobody is watching is closed after this
 
@@ -36,9 +37,21 @@ export class Lobby {
         }
     }
 
-    createRoom(size: number, isPublic: boolean): Room | null {
+    // The rooms anybody can walk into, the fullest first
+    publicRooms(): PublicRoom[] {
+        return Array.from(this.rooms.values())
+            .filter((room) => room.isPublic && room.canJoin() && room.hasConnectedHumans())
+            .map((room) => ({
+                code: room.code, hostName: room.getPlayer(room.hostId)?.name ?? "", players: room.players.length, size: room.size, startsInMs: room.msLeft(),
+            }))
+            .sort((a, b) => b.players - a.players)
+            .slice(0, maxListed);
+    }
+
+    createRoom(size: number, isPublic: boolean, waitsForPeople: boolean): Room | null {
         if (this.rooms.size >= maxRooms) return null;
         const room = new Room(this.makeCode(), size, isPublic, this.events, this.timing);
+        room.waitsForPeople = waitsForPeople;
         this.rooms.set(room.code, room);
         return room;
     }
@@ -110,7 +123,7 @@ export class Lobby {
                 if (!boardSizes.includes(message.size)) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
                 // everyone needs their own category, plus one spare for the mystery round
                 if (message.size >= categories.size) return this.fail(playerId, "Not enough categories for that board. Run: npm run images");
-                const room = this.createRoom(message.size, message.isPublic === true);
+                const room = this.createRoom(message.size, message.isPublic === true, true);
                 if (!room) return this.fail(playerId, "The server is full, try again later");
                 return this.join(playerId, name, room);
             }
@@ -125,7 +138,7 @@ export class Lobby {
                 const current = this.roomOfPlayer.get(playerId);
                 if (current && current.isPublic && current.phase === "lobby") return current.sendState();
                 const open = Array.from(this.rooms.values()).find((room) => room.isPublic && room.canJoin());
-                const room = open ?? this.createRoom(9, true);
+                const room = open ?? this.createRoom(9, true, false);
                 if (!room) return this.fail(playerId, "The server is full, try again later");
                 return this.join(playerId, name, room);
             }

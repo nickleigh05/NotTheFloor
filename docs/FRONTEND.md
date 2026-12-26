@@ -113,6 +113,7 @@ another one. Yellow is not in the list, because yellow means "you are selected".
 ## HTTP
 
 - `GET /api/leaderboard`: top 20, `{ name, gamesWon, gamesPlayed, duelsWon, duelsLost }`
+- `GET /api/rooms`: public rooms you can join right now (`PublicRoom`). Join one with `joinRoom` and its `code`
 - `GET /api/categories`: the same list as in `welcome`
 - `GET /api/health`
 

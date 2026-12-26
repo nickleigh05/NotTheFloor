@@ -36,7 +36,14 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     const hostName = findPlayer(room, room.hostId)?.name;
     const openSquares = room.size - room.players.length;
 
+    // phones have their own share menu, with your chats in it
+    const canShare = navigator.share !== undefined && window.matchMedia("(pointer: coarse)").matches;
+
     function copyLink(): void {
+        if (canShare) {
+            navigator.share({ title: "Not the Floor", text: "Duel me in room " + room.code, url: link }).catch(() => {});     // closed the menu
+            return;
+        }
         // browsers only allow copying on secure addresses, so otherwise show the link to copy by hand
         if (!navigator.clipboard) return setShowLink(true);
         navigator.clipboard.writeText(link).then(() => setCopied(true), () => setShowLink(true));
@@ -58,6 +65,7 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     })).filter((group) => group.categories.length > 0);
 
     let when = isHost ? "Start whenever you're ready." : "Waiting for " + hostName + " to start.";
+    if (room.isPublic && isHost && room.players.length === 1) when = "Anyone can join. Wait for people, or start with bots.";
     if (room.phaseMsLeft !== null) {
         when = "Starts in " + Math.ceil(Math.max(0, room.phaseMsLeft - elapsed) / 1000) + " seconds.";
     }
@@ -66,10 +74,10 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
         <main className="hud lobby">
             <header className="lobby-bar">
                 <div className="room-code">
-                    <span id="code-label">Room code</span>
+                    <span id="code-label">{room.isPublic ? "Public room" : "Room code"}</span>
                     <strong aria-labelledby="code-label">{room.code}</strong>
                 </div>
-                <button className="button yellow" onClick={copyLink}>{copied ? "Link copied" : "Copy invite link"}</button>
+                <button className="button yellow" onClick={copyLink}>{canShare ? "Invite" : copied ? "Link copied" : "Copy invite link"}</button>
                 <button className="link" onClick={() => send({ type: "leaveRoom" })}>Leave</button>
                 {showLink && <p className="invite-link">{link}</p>}
             </header>

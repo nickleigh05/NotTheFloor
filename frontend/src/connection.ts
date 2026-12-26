@@ -80,6 +80,19 @@ function open(name: string): void {
     };
 }
 
+// A phone cuts the connection when it locks or you switch apps, often without telling us. So connect again as soon as you're back
+const awayMs = 5000;
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        hiddenAt = performance.now();
+        return;
+    }
+    if (game.status !== "online" && game.status !== "connecting") return;
+    const lost = !socket || socket.readyState > WebSocket.OPEN;
+    if (lost || (game.status === "online" && performance.now() - hiddenAt > awayMs)) open(connectedName);
+});
+
 // Coming back to the page puts you back in your game
 export function resumeSession(): void {
     if (savedName() !== "" && localStorage.getItem("token")) {

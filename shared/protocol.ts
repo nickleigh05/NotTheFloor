@@ -105,6 +105,15 @@ export type FinalView = {
     wins: Record<string, number>;       // player id -> rounds won. First to 2 wins
 };
 
+// One line in the list of rooms anybody can join, from GET /api/rooms
+export type PublicRoom = {
+    code: string;
+    hostName: string;
+    players: number;
+    size: number;
+    startsInMs: number | null;          // null = waiting for more people, or for the host
+};
+
 export type RoomView = {
     code: string;
     isPublic: boolean;
