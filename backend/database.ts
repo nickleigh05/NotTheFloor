@@ -13,6 +13,9 @@ const db = new DatabaseSync(process.env.DATABASE_FILE ?? join(folder, "game.db")
 db.exec("PRAGMA journal_mode = WAL");
 db.exec("PRAGMA max_page_count = 262144");      // 1 GB at most, so nobody can fill the disk
 db.exec("CREATE TABLE IF NOT EXISTS traffic (day TEXT PRIMARY KEY, bytes INTEGER NOT NULL)");       // see limits.ts
+// Don't wait for the disk after every save, with full rooms that froze the whole server for seconds.
+// Only a power cut can lose the last few saves, the file itself stays fine.
+db.exec("PRAGMA synchronous = NORMAL");
 db.exec(readFileSync(join(folder, "schema.sql"), "utf8"));
 
 // Prepared once, used for as long as the server runs
