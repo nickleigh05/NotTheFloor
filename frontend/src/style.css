@@ -347,6 +347,8 @@ button.label { pointer-events: auto; }
     .duel .turn { min-height: 0; padding-block: 4px 6px; }
     .turn h1 { font-size: 1.125rem; flex: none; max-width: 60%; }
     .versus { grid-template-rows: 32px 54px; }
+    .answer { padding: 4px 9px; }
+    .answer input { font-size: 1.125rem; }
 }
 @container duel (max-height: 520px) and (max-width: 560px) {
     .versus { grid-template-rows: 42px 0 auto; }
