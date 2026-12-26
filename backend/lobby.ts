@@ -7,7 +7,7 @@ import { pickRandom } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
 import { boardSizes, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
 
-const maxRooms = 500;
+const maxRooms = 2000;          // somebody alone with bots also needs a whole room
 const maxListed = 30;           // public rooms shown on the home screen
 const lobbyGraceMs = 15000;     // time to reconnect before losing your spot in a lobby
 const emptyRoomMs = 60000;      // a game nobody is watching is closed after this
