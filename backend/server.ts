@@ -9,7 +9,7 @@ import { gzipSync } from "node:zlib";
 import { WebSocketServer, type WebSocket } from "ws";
 import { DailyFloor, dailyTiming } from "./daily.ts";
 import {
-    changeBotLevel, findOrCreatePlayer, getBotLevel, getDaily, getDailyDays, getLeaderboard, getSeen, loadTraffic, rankDaily, saveDaily, saveDuel, saveGame,
+    changeBotLevel, findOrCreatePlayer, getBotLevel, getDaily, getDailyDays, getDailySecret, getLeaderboard, getSeen, loadTraffic, rankDaily, saveDaily, saveDuel, saveGame,
     saveSeen, saveTraffic,
 } from "./database.ts";
 import { isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
@@ -243,7 +243,7 @@ const daily = new DailyFloor({
     getDaily: (day, playerId) => orElse(null, () => getDaily(day, playerId)),
     getDailyDays: (playerId) => orElse([], () => getDailyDays(playerId)),
     rankDaily: (day, won, ms) => orElse({ players: 0, worse: 0 }, () => rankDaily(day, won, ms)),
-}, { clock: dailyTiming.clock / speed, countdown: dailyTiming.countdown / speed });
+}, getDailySecret(), { clock: dailyTiming.clock / speed, countdown: dailyTiming.countdown / speed });
 const webSockets = new WebSocketServer({
     server: server, path: "/ws", maxPayload: 4096, verifyClient: (info: { req: IncomingMessage }) => mayConnect(info.req),
 });

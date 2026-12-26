@@ -27,16 +27,17 @@ beforeEach(() => {
         getDaily: (day, player) => saved.get(day + player) ?? null,
         getDailyDays: () => Array.from(saved.keys()).map((key) => key.slice(0, 10)),
         rankDaily: () => ({ players: saved.size, worse: 0 }),
-    });
+    }, "secret");
 });
 
 const answer = () => daily.currentQuestion("Ann")!.answers[0];
 
 test("everybody gets the same nine categories, and tomorrow other ones", () => {
-    const names = (day: string) => floorOf(day).map((square) => square.categoryId + square.question.key);
-    assert.deepEqual(names("2027-01-01"), names("2027-01-01"));
-    assert.notDeepEqual(names("2027-01-01"), names("2027-01-02"));
-    assert.equal(new Set(floorOf("2027-01-01").map((square) => square.categoryId)).size, 9);
+    const names = (day: string, secret: string) => floorOf(day, secret).map((square) => square.categoryId + square.question.key);
+    assert.deepEqual(names("2027-01-01", "a"), names("2027-01-01", "a"));
+    assert.notDeepEqual(names("2027-01-01", "a"), names("2027-01-02", "a"));
+    assert.notDeepEqual(names("2027-01-01", "a"), names("2027-01-01", "b"), "you can't work it out without the secret");
+    assert.equal(new Set(floorOf("2027-01-01", "a").map((square) => square.categoryId)).size, 9);
 });
 
 test("a whole floor: answers are hidden until a square is over", () => {

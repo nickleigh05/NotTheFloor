@@ -62,7 +62,7 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **Empty squares become bots.** Duels between two bots are decided instantly.
 - **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50. The categories marked `easy` have faster bots that miss less, and their own level (`easy_bot_levels`).
 - **The audience plays along in private.** Only you hear if your answer was right, so nobody at the podium gets help. It costs no message to the others.
-- **The Daily Floor is picked from the date.** Everybody gets the same nine questions without anything being stored. A new one starts at midnight in New York. The clock keeps running when you lose your connection, and you have one try.
+- **The Daily Floor is picked from the date and a secret.** Everybody gets the same nine questions. The secret is made once and only lives in the database, so nobody can work out tomorrow's questions from this code. A new one starts at midnight in New York. The clock keeps running when you lose your connection, and you have one try.
 - **1 on 1 doesn't count as a floor won** on the leaderboard, only as a duel won. Nobody there after 15 seconds? Then you play a bot. Leaving means losing.
 - **A rude wrong guess is shown to the others as `****`.** Right and close answers are never hidden.
 - **Results don't wait for the disk** (`synchronous = NORMAL`). A power cut can lose the last few results, but a full server never freezes.

@@ -49,3 +49,9 @@ CREATE TABLE IF NOT EXISTS daily_results (
     PRIMARY KEY (day, player_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS daily_results_of_player ON daily_results (player_id, day);
+
+-- Things the server makes up once and has to remember
+CREATE TABLE IF NOT EXISTS secrets (
+    name          TEXT PRIMARY KEY,
+    value         TEXT NOT NULL
+) WITHOUT ROWID;

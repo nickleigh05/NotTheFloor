@@ -74,8 +74,9 @@ function randomFrom(text: string): () => number {
     return () => createHash("sha256").update(text + "|" + count++).digest().readUInt32BE(0) / 2 ** 32;
 }
 
-export function floorOf(day: string): Square[] {
-    const random = randomFrom(day);
+// The secret keeps people who read this code from working out tomorrow's floor
+export function floorOf(day: string, secret: string): Square[] {
+    const random = randomFrom(secret + "|" + day);
     const fits = (question: Question) => !slowKinds.includes(question.kind);
     const usable = shuffle(Array.from(categories.values()).filter((category) => category.questions.some(fits)), random);
     const easy = usable.filter((category) => category.easy).slice(0, easySquares);
@@ -90,10 +91,12 @@ export class DailyFloor {
 
     runs = new Map<string, Run>();
     events: DailyEvents;
+    secret: string;
     timing: DailyTiming;
 
-    constructor(events: DailyEvents, timing: DailyTiming = dailyTiming) {
+    constructor(events: DailyEvents, secret: string, timing: DailyTiming = dailyTiming) {
         this.events = events;
+        this.secret = secret;
         this.timing = timing;
     }
 
@@ -124,7 +127,7 @@ export class DailyFloor {
         const day = dayOf(new Date());
         if (this.runs.has(playerId) || this.events.getDaily(day, playerId)) return this.sendView(playerId);
         this.runs.set(playerId, {
-            day: day, squares: floorOf(day), results: [], startsAtMs: performance.now() + this.timing.countdown,
+            day: day, squares: floorOf(day, this.secret), results: [], startsAtMs: performance.now() + this.timing.countdown,
             timer: setTimeout(() => this.begin(playerId), this.timing.countdown),
         });
         this.sendView(playerId);
@@ -223,7 +226,7 @@ export class DailyFloor {
         if (saved) {
             view.phase = "done";
             view.msLeft = this.timing.clock - saved.ms;
-            view.squares = viewSquares(floorOf(day), saved.squares.split("").map((square) => square === "1" ? "won" : "missed"));
+            view.squares = viewSquares(floorOf(day, this.secret), saved.squares.split("").map((square) => square === "1" ? "won" : "missed"));
             if (rank.players >= enoughPlayers) view.betterThan = Math.round(rank.worse / (rank.players - 1) * 100);
         }
         if (run) {

@@ -172,3 +172,10 @@ export function rankDaily(day: string, won: number, ms: number): { players: numb
     const row = compareDaily.get(won, ms, day)!;
     return { players: row.players as number, worse: row.worse as number };
 }
+
+// Decides which questions the Daily Floor gets. Anybody can read our code, so without this they could work out tomorrow's.
+// Made the first time the server starts, never send it to a browser
+export function getDailySecret(): string {
+    db.prepare("INSERT OR IGNORE INTO secrets (name, value) VALUES ('daily', ?)").run(randomBytes(32).toString("hex"));
+    return db.prepare("SELECT value FROM secrets WHERE name = 'daily'").get()!.value as string;
+}
