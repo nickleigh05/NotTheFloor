@@ -17,6 +17,7 @@ browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLo
 | `backend/lobby.ts` | Rooms, room codes, quick play, checking incoming messages |
 | `backend/room.ts` | One game: phases, timers, duels, the final |
 | `backend/quickDuel.ts` | 1 on 1: a room with two seats where one duel decides |
+| `backend/tv.ts` | Screens that show a room without being a player |
 | `backend/daily.ts` | The Daily Floor. Has nothing to do with rooms |
 | `backend/roomState.ts` | What a room remembers, and the part of it browsers may see |
 | `backend/bots.ts` | How fast bots are and how often they are wrong |
@@ -47,6 +48,8 @@ React and Vite, in `frontend/src`. The server sends the full state after every c
 | `floorLayout.ts` | Which squares light up and where the names go |
 | `FloorBoard.tsx` | The flat floor, for browsers without 3D |
 | `sound.ts`, `SoundButton.tsx` | Chime when it is your turn, beeps for right and wrong |
+| `ShowSounds.tsx` | Announcer, crowd and music. `showLines.ts` decides what you hear, `announcer.ts` speaks, `showAudio.ts` plays what `waves.ts` calculated |
+| `TvPage.tsx`, `TvScreen.tsx`, `LookAtTv.tsx`, `tv.ts` | The studio on a TV, and what the phones show meanwhile |
 | `style.css` | All styling, modeled on the show's set |
 
 The one color rule: the floor is blue, and **yellow means you are selected and have to act**. Your tile, the banner and the lights
@@ -61,6 +64,8 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **Public rooms wait for a second person.** Then a 45 second countdown starts, so an absent host can't keep strangers waiting. Quick play rooms count down right away.
 - **Empty squares become bots.** Duels between two bots are decided instantly.
 - **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50. The categories marked `easy` have faster bots that miss less, and their own level (`easy_bot_levels`).
+- **A TV is not a player.** It gets the same state as everybody, but has no square, can't answer and never becomes host. Two per room, and only in rooms with friends, because phones in a room with a TV turn into controllers.
+- **The studio is silent while your microphone is open.** Otherwise it would hear the announcer as your answer. All sounds are made by the browser, so they cost no traffic.
 - **The audience plays along in private.** Only you hear if your answer was right, so nobody at the podium gets help. It costs no message to the others.
 - **The Daily Floor is picked from the date and a secret.** Everybody gets the same nine questions. The secret is made once and only lives in the database, so nobody can work out tomorrow's questions from this code. A new one starts at midnight in New York. The clock keeps running when you lose your connection, and you have one try.
 - **1 on 1 doesn't count as a floor won** on the leaderboard, only as a duel won. Nobody there after 15 seconds? Then you play a bot. Leaving means losing.

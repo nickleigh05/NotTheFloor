@@ -38,6 +38,11 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 People who are not in the duel receive everything too, so they can watch. When they send `guess` or `speech` they play along: only they
 get `playedAlong` back, and a right answer is worth one of their `crowdPoints`.
 
+### On a TV
+
+`openTv` opens a room and shows it, `watchRoom` shows a room that is already open. You get every `state`, but you are not in `players`: look that up
+before you use `playerId`. In a room with `hasTv` the phones are controllers: no 3D, only what that player has to do.
+
 ### 1 on 1
 
 `quickDuel` puts you in a public room with `size` 2 (`duelSize`). It goes `lobby` (waiting, `phaseMsLeft` until a bot steps in) -> `intro` -> `duel`

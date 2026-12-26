@@ -11,14 +11,14 @@ const categories = [{ id: "dogs", name: "Dogs", kind: "picture" as const }];
 function playerCalled(name: string, isBot: boolean): PlayerView {
     return {
         id: name, name: name, color: 0, isBot: isBot, connected: true, categoryId: "dogs", eliminated: false, squares: 1, streak: 0, hasBoost: false,
-        duelsWon: 0, place: null, crowdPoints: 0,
+        duelsWon: 0, place: null, crowdPoints: 0, wantsRematch: false,
     };
 }
 
 // Ann plays against Bob, "Max" and "Mia" are bots
 function moment(phase: Phase, changes: Partial<RoomView> = {}, rest: Partial<Moment> = {}): Moment {
     const room: RoomView = {
-        code: "TEST", isPublic: false, size: 4, hostId: "Ann", phase: phase, phaseMsLeft: null, owners: [], challengerId: "Ann", options: [], final: null,
+        code: "TEST", isPublic: false, size: 4, hostId: "Ann", hasTv: false, phase: phase, phaseMsLeft: null, owners: [], challengerId: "Ann", options: [], swap: null, final: null,
         players: [playerCalled("Ann", false), playerCalled("Bob", false), playerCalled("Max", true), playerCalled("Mia", true)],
         duel: duelOf("Ann", "Bob"), winnerId: null,
     };
@@ -28,7 +28,7 @@ function moment(phase: Phase, changes: Partial<RoomView> = {}, rest: Partial<Mom
 function duelOf(challenger: string, defender: string): RoomView["duel"] {
     return {
         categoryId: "dogs", challenger: { playerId: challenger, remainingMs: 45000, boosted: false }, defender: { playerId: defender, remainingMs: 45000, boosted: false },
-        activePlayerId: challenger, question: null, lockedMs: 0, winnerId: challenger,
+        activePlayerId: challenger, question: null, lockedMs: 0, winnerId: challenger, isGolden: false,
     };
 }
 
@@ -43,8 +43,16 @@ test("a sentence for every big moment", () => {
     assert.equal(said(moment("duelOver"), moment("gameOver", { winnerId: "Bob" })), "Bob takes the whole floor!");
 });
 
+test("the twists and 1 on 1 have their own lines", () => {
+    const golden = Object.assign({}, duelOf("Ann", "Bob"), { isGolden: true });
+    assert.equal(said(moment("challenge"), moment("intro", { duel: golden })), "The Golden Square! Ann against Bob, in Dogs.");
+    assert.equal(said(moment("prize"), moment("swapped", { swap: { byId: "Ann", withId: "Max" } })), "Ann swaps with Max.");
+    assert.equal(said(moment("lobby", { size: 2 }), moment("intro", { size: 2 })), "Ann against Bob, in Dogs.");
+    assert.equal(said(moment("duel", { size: 2 }), moment("gameOver", { size: 2, winnerId: "Ann" })), "Ann beats Bob.");
+});
+
 test("silent when it is somebody's turn, and when nothing changed", () => {
-    for (const phase of ["challenge", "duel", "decision", "finalPick", "lobby"] as Phase[]) assert.equal(said(moment("randomizer"), moment(phase)), "");
+    for (const phase of ["challenge", "duel", "prize", "decision", "finalPick", "lobby"] as Phase[]) assert.equal(said(moment("randomizer"), moment(phase)), "");
     assert.equal(said(moment("duelOver"), moment("duelOver")), "");
 });
 

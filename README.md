@@ -7,6 +7,8 @@ A browser game based on the TV show The Floor. Pick your expert category, duel y
 - Play against bots, friends, or strangers in a public room, on a floor of 4, 9, 16 or 25 squares
 - 1 on 1: one quick duel against whoever is waiting, with a rematch
 - The Daily Floor: nine questions a day, the same for everybody, with a result to share
+- Party mode: the studio on your TV, and everybody plays on their phone
+- A hidden Golden Square, category swaps, an announcer and a crowd, like on the show
 - Out of the game? Answer along with the next duels for points
 - 200 categories: photos, close-ups, emojis, missing words, connections and more
 - Say your answers out loud, like on the show, or type them

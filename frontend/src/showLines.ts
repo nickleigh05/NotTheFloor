@@ -1,7 +1,7 @@
 // What you hear when the game moves on: a sentence of the announcer, the crowd, the hit when the light lands.
 // This file only decides, ShowSounds.tsx plays it. The announcer never says an answer.
 
-import type { CategoryInfo, DailyView, RoomView } from "../../shared/protocol.ts";
+import { duelSize, type CategoryInfo, type DailyView, type RoomView } from "../../shared/protocol.ts";
 
 export type Crowd = "cheer" | "party" | "ooh";      // party = the longest and loudest one, for the winner
 
@@ -52,7 +52,14 @@ export function cueFor(before: Moment, now: Moment, categories: CategoryInfo[]):
         cue.say = resultLine(room);
         if (hasHuman(room)) cue.crowd = "cheer";
     }
-    if (room.phase === "gameOver") {
+    if (room.phase === "swapped") {
+        cue.say = nameIn(room, room.swap!.byId) + " swaps with " + nameIn(room, room.swap!.withId) + ".";
+        cue.crowd = "ooh";
+    }
+    if (room.phase === "gameOver" && room.size === duelSize) {
+        cue.say = resultLine(room);
+        cue.crowd = "cheer";
+    } else if (room.phase === "gameOver") {
         cue.say = nameIn(room, room.winnerId) + " takes the whole floor!";
         cue.crowd = "party";
     }
@@ -74,6 +81,8 @@ function introLine(room: RoomView, categories: CategoryInfo[]): string {
     const challenger = nameIn(room, duel.challenger.playerId);
     const defender = nameIn(room, duel.defender.playerId);
     const category = categories.find((candidate) => candidate.id === duel.categoryId)?.name ?? "";
+    if (duel.isGolden) return "The Golden Square! " + challenger + " against " + defender + ", in " + category + ".";
+    if (room.size === duelSize) return challenger + " against " + defender + ", in " + category + ".";
     if (!room.final) return challenger + " challenges " + defender + ", in " + category + ".";
     if (room.final.round === 1) return "The final! " + challenger + " against " + defender + ", in " + category + ".";
     if (room.final.round === 2) return "Round two, in " + category + ".";

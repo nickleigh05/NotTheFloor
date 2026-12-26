@@ -60,7 +60,7 @@ export function App() {
         <>
             {!flat && <StudioView game={game} show={show} resting={controller} onFlat={() => setFlat(true)} />}
             {screen}
-            <ShowSounds game={game} show={show} />
+            {!controller && <ShowSounds game={game} show={show} />}
             <div className="toasts" role="status">
                 {game.error && <p className="toast">{game.error}</p>}
                 {(room || game.daily) && game.status === "connecting" && <p className="toast">Connection lost. Getting you back in.</p>}

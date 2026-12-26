@@ -10,6 +10,7 @@ import { floorText } from "./floorTexts.ts";
 import { categoryName, findPlayer, useElapsed } from "./helpers.ts";
 import { Question } from "./Question.tsx";
 import { playSound } from "./sound.ts";
+import { SoundButton } from "./SoundButton.tsx";
 import { StickFigure } from "./StickFigure.tsx";
 import { useFlash } from "./useFlash.ts";
 import { hasHumanDuel, type Show } from "./useShow.ts";
@@ -64,7 +65,10 @@ function TvLobby({ game, room }: { game: Game; room: RoomView }) {
                 </ol>
                 <p className="tv-code">{room.code}</p>
                 {onlyHere && <p className="problem">That address only works on this computer. Open this page with the address the server shows for your own network.</p>}
-                <CloseButton />
+                <div className="small-actions">
+                    <SoundButton />
+                    <CloseButton />
+                </div>
             </section>
             <div className="view" />
             <section className="tv-people" aria-label="Players" aria-live="polite">
