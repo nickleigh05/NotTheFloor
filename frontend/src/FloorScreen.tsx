@@ -98,7 +98,7 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
                     <div className="my-status">
                         <StickFigure color={me.color} />
                         {me.eliminated
-                            ? <p><strong>You're out</strong><small>{ordinal(me.place ?? 0)} of {room.size}. Watch the rest, or play again.</small></p>
+                            ? <p><strong>You're out</strong><small>{ordinal(me.place ?? 0)} of {room.size}. {me.crowdPoints === 0 ? "Answer along with the next duels for points." : me.crowdPoints + " audience " + (me.crowdPoints === 1 ? "point" : "points") + "."}</small></p>
                             : <p><strong>{categoryName(game, me.categoryId) || me.name}</strong><small>{me.squares} {me.squares === 1 ? "square" : "squares"}{me.hasBoost ? ", 5 second boost ready" : ""}</small></p>}
                         {me.eliminated && !justLost && room.phase !== "gameOver" && <button className="button yellow" onClick={() => send({ type: "quickPlay" })}>Play a new game</button>}
                     </div>

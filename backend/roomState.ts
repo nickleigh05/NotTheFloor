@@ -20,6 +20,8 @@ export type Player = {
     hasBoost: boolean;
     duelsWon: number;
     place: number | null;
+    crowdPoints: number;        // right answers while others were in a duel
+    crowdQuestionId: number;    // the last question that gave a point, 0 = none yet
 };
 
 export type Duel = {
@@ -99,6 +101,7 @@ function viewPlayer(player: Player, floor: Floor | null): PlayerView {
         hasBoost: player.hasBoost,
         duelsWon: player.duelsWon,
         place: player.place,
+        crowdPoints: player.crowdPoints,
     };
 }
 

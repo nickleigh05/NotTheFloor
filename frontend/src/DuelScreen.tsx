@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { answerPlaceholder, duelFeedback, duelTitle, isDuelist, type Flash } from "./duelTexts.ts";
+import { PlayAlong } from "./PlayAlong.tsx";
 import { Question } from "./Question.tsx";
 import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
@@ -141,12 +142,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                         <button className="button" type="button" disabled={!canAnswer}
                             onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
                     </form>
-                ) : (
-                    <div className="answer watching">
-                        <p>{guess && guess.playerId === duel.activePlayerId ? guess.text : me.eliminated ? "You're out, watching this duel" : "You're watching this duel"}</p>
-                        {me.eliminated && <button className="button" onClick={() => send({ type: "leaveRoom" })}>Leave game</button>}
-                    </div>
-                )}
+                ) : <PlayAlong game={game} room={room} question={running ? question : null} />}
             </div>
 
             <footer className="under">
@@ -155,10 +151,11 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                     {feedback === "" && reveal && <>Last answer: <strong>{reveal.answer}</strong>{reveal.credit && <small> Photo: {reveal.credit}</small>}</>}
                 </p>
                 <div className="small-actions">
-                    {inDuel && <VoiceButton className="link" />}
+                    {me.eliminated && <button className="link" onClick={() => send({ type: "leaveRoom" })}>Leave game</button>}
+                    <VoiceButton className="link" />
                     <SoundButton />
                 </div>
-                {inDuel && voice.problem !== "" && <p className="hint" role="status">{voice.problem}</p>}
+                {voice.problem !== "" && <p className="hint" role="status">{voice.problem}</p>}
             </footer>
         </main>
     );

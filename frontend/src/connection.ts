@@ -5,6 +5,7 @@ import { createStore } from "./store.ts";
 import type { CategoryInfo, ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
 type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null };
+type PlayedAlong = { questionId: number; text: string; result: "correct" | "close" | "wrong"; points: number };
 type LastGuess = { playerId: string; text: string; result: "correct" | "close" | "wrong"; count: number };
 
 export type Game = {
@@ -15,11 +16,12 @@ export type Game = {
     receivedAt: number;             // when `room` arrived, clocks count down from here
     reveal: Reveal | null;          // the answer to the previous question
     lastGuess: LastGuess | null;
+    along: PlayedAlong | null;      // your last answer from the audience
     error: string | null;
 };
 
 const store = createStore<Game>({
-    status: "idle", playerId: "", categories: [], room: null, receivedAt: 0, reveal: null, lastGuess: null, error: null,
+    status: "idle", playerId: "", categories: [], room: null, receivedAt: 0, reveal: null, lastGuess: null, along: null, error: null,
 });
 
 export const useGame = store.use;
@@ -136,6 +138,7 @@ function receive(message: ServerMessage): void {
                 receivedAt: performance.now(),
                 reveal: newDuel ? null : store.get().reveal,
                 lastGuess: newDuel ? null : store.get().lastGuess,
+                along: newDuel ? null : store.get().along,
             });
             break;
         }
@@ -144,6 +147,9 @@ function receive(message: ServerMessage): void {
             store.set({ lastGuess: { playerId: message.playerId, text: message.text, result: message.result, count: count } });
             break;
         }
+        case "playedAlong":
+            store.set({ along: { questionId: message.questionId, text: message.text, result: message.result, points: message.points } });
+            break;
         case "answer":
             store.set({
                 reveal: { answer: message.answer, reason: message.reason, credit: message.credit },

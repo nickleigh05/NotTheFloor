@@ -30,7 +30,7 @@ export type ClientMessage =
     | { type: "startGame" }                                     // lobby, host only. Empty squares become bots
     | { type: "challenge"; opponentId: string }                 // phase "challenge", challenger only
     | { type: "useBoost" }                                      // phase "intro", if you hold a time boost
-    | { type: "guess"; guesses: string[] }                      // phase "duel", typed
+    | { type: "guess"; guesses: string[] }                      // phase "duel", typed. Not in this duel? Then you play along for a point
     | { type: "speech"; questionId: number; heard: string[]; isFinal: boolean }
                                                                 // phase "duel", spoken. `heard` = what it may have been, best first.
                                                                 // Sent while the player is still talking, isFinal = they paused
@@ -46,6 +46,8 @@ export type ServerMessage =
     | { type: "welcome"; playerId: string; token: string; name: string; categories: CategoryInfo[] }
     | { type: "state"; room: RoomView }                         // the full picture, sent after every change
     | { type: "guessed"; playerId: string; text: string; result: "correct" | "close" | "wrong" }
+    | { type: "playedAlong"; questionId: number; text: string; result: "correct" | "close" | "wrong"; points: number }
+                                                                // your own answer from the audience. Nobody else gets to see it
     | { type: "answer"; answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null }
     | { type: "leftRoom" }
     | { type: "error"; message: string };
@@ -74,6 +76,7 @@ export type PlayerView = {
     hasBoost: boolean;
     duelsWon: number;
     place: number | null;       // 1 = winner, null while still on the floor
+    crowdPoints: number;        // right answers from the audience, during duels of others
 };
 
 export type QuestionView = {

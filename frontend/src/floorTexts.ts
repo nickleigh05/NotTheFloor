@@ -50,11 +50,14 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
             };
         case "gameOver": {
             const iWon = room.winnerId === game.playerId;
+            const best = room.players.slice().sort((a, b) => b.crowdPoints - a.crowdPoints)[0];
+            const audience = best.crowdPoints === 0 ? "" : "Best in the audience: " + nameOf(best.id) + " with "
+                + best.crowdPoints + (best.crowdPoints === 1 ? " point. " : " points. ");
             const result = me.place === null ? "" : "You finished " + ordinal(me.place) + " of " + room.size + " and won "
                 + me.duelsWon + (me.duelsWon === 1 ? " duel. " : " duels. ");
             return {
                 title: iWon ? "The whole floor is yours!" : nameOf(room.winnerId) + " takes the whole floor",
-                detail: result + (room.hostId === game.playerId
+                detail: result + audience + (room.hostId === game.playerId
                     ? "Play again to go back to the room and pick new categories." : findPlayer(room, room.hostId)?.name + " can start a new game."),
                 celebrate: iWon,
             };

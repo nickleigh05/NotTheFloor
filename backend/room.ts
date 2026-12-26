@@ -36,6 +36,7 @@ function newPlayer(id: string, name: string, isBot: boolean, color: number): Pla
     return {
         id: id, name: name, color: color, isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
         eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
+        crowdPoints: 0, crowdQuestionId: 0,
     };
 }
 
@@ -357,34 +358,57 @@ export class Room {
         return this.phase === "duel" && this.duel!.ids[this.duel!.state.activeSide] === playerId;
     }
 
-    guess(playerId: string, guesses: string[]): void {
-        // a guess that arrives just after the turn changed is normal, so ignore it quietly
-        if (!this.isActive(playerId) || this.advanceClock()) return;
-        const duel = this.duel!;
-        const question = duel.question;
-        const now = performance.now();
-        if (!question || isLocked(duel.state, now)) return;
+    isInAudience(playerId: string): boolean {
+        return this.phase === "duel" && this.duel!.ids.A !== playerId && this.duel!.ids.B !== playerId;
+    }
 
-        const result = checkGuesses(guesses, question.answers, otherAnswers(duel.categoryId, question));
+    // What this player may answer right now: on your turn at the podium, or along with the others from the audience.
+    // A guess that arrives just after the turn changed is normal, so then it is quietly null
+    questionFor(playerId: string): Question | null {
+        const inAudience = this.isInAudience(playerId);
+        if (!inAudience && !this.isActive(playerId)) return null;
+        if (this.advanceClock()) return null;
+        const duel = this.duel!;
+        if (!duel.question || isLocked(duel.state, performance.now())) return null;
+        const hadItRight = inAudience && this.getPlayer(playerId)!.crowdQuestionId === duel.question.id;
+        return hadItRight ? null : duel.question;
+    }
+
+    guess(playerId: string, guesses: string[]): void {
+        const question = this.questionFor(playerId);
+        if (!question) return;
+        const result = checkGuesses(guesses, question.answers, otherAnswers(this.duel!.categoryId, question));
         this.finishGuess(playerId, guesses[0], result);
     }
 
     // The browser sends what it hears while the player is still talking. A right answer counts at once,
     // a wrong one only when they pause, otherwise every half sentence would be a wrong guess.
     speak(playerId: string, questionId: number, heard: string[], isFinal: boolean): void {
-        if (!this.isActive(playerId) || this.advanceClock()) return;
-        const duel = this.duel!;
-        const question = duel.question;
-        if (!question || question.id !== questionId || isLocked(duel.state, performance.now())) return;
+        // half sentences only matter when a clock is running, for a whole audience they are too much work
+        if (!isFinal && this.isInAudience(playerId)) return;
+        const question = this.questionFor(playerId);
+        if (!question || question.id !== questionId) return;
 
-        const speech = checkSpeech(heard, question.answers, otherAnswers(duel.categoryId, question));
+        const speech = checkSpeech(heard, question.answers, otherAnswers(this.duel!.categoryId, question));
         if (speech.result === "correct") return this.finishGuess(playerId, speech.text, "correct");
         if (!isFinal) return;
         if (saidPass(heard)) return this.pass(playerId);
         this.finishGuess(playerId, speech.text, speech.result);
     }
 
+    // Only you hear if you were right, so nobody at the podium gets help
+    playAlong(playerId: string, text: string, result: GuessResult): void {
+        const player = this.getPlayer(playerId)!;
+        const questionId = this.duel!.question!.id;
+        if (result === "correct") {
+            player.crowdPoints++;
+            player.crowdQuestionId = questionId;
+        }
+        this.events.send(playerId, { type: "playedAlong", questionId: questionId, text: text, result: result, points: player.crowdPoints });
+    }
+
     finishGuess(playerId: string, text: string, result: GuessResult): void {
+        if (this.isInAudience(playerId)) return this.playAlong(playerId, text, result);
         this.broadcast({ type: "guessed", playerId: playerId, text: text, result: result });
         if (result !== "correct") return;
 

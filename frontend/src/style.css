@@ -239,8 +239,16 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .answer.open input { background: var(--chalk); color: var(--ink); }
 .answer.open input::placeholder { color: #55608a; }
 .answer:not(.open) .button { opacity: 0.35; }
-.answer.watching { display: flex; justify-content: center; gap: 20px; font-weight: 700; }
-.answer.watching .button { opacity: 1; }
+/* answering from the audience: white and blue, because yellow is only for whoever has to answer */
+.answer.along.ready { border-color: var(--chalk); }
+.answer.along.ready input { background: var(--chalk); color: var(--ink); }
+.answer.along.ready input::placeholder { color: #55608a; }
+.answer.along.ready .button { opacity: 1; }
+.answer.along.got-it { grid-template-columns: 1fr auto; border-color: var(--right); background: var(--right); font-weight: 700; }
+.answer.along.got-it > p:first-of-type { padding-left: 10px; overflow-wrap: anywhere; line-height: 1.2; }
+.crowd-points { color: var(--soft); padding: 0 12px 0 6px; white-space: nowrap; }
+.crowd-points b { color: var(--chalk); font-size: 1.375rem; font-weight: 900; }
+.got-it .crowd-points { color: var(--chalk); }
 .hurry :is(.turn, .side-name, .side-clock) { animation: hurry 0.5s infinite alternate; }
 @keyframes hurry { to { filter: brightness(1.6) saturate(0.3); } }
 
