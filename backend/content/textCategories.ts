@@ -16,6 +16,7 @@ export type TextCategory = {
     name: string;
     prompt: string;
     kind: "blank" | "clue" | "emoji" | "scramble" | "vowels" | "link" | "number";
+    easy?: boolean;             // everybody knows these, so bots answer faster and miss less
     items: string[];
 };
 
@@ -354,40 +355,110 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "disney", name: "Disney", prompt: "Name the Disney or Pixar character or movie", kind: "clue",
+        id: "disney-animated", name: "Disney Animated Movies", prompt: "Which Disney movie is this?", kind: "emoji",
         items: [
-            "She loses a glass slipper => Cinderella", "She bites a poisoned apple => Snow White", "Mermaid who wants legs => Ariel", "Elephant who can fly => Dumbo", "Fawn whose mother is shot => Bambi", "Puppet whose nose grows => Pinocchio", "Princess with very long, magical hair => Rapunzel", "Cub who becomes king => Simba",
-            "He killed Mufasa => Scar", "Blue genie's master => Aladdin", "Princess with a pet tiger => Jasmine", "Bookworm who loves a beast => Belle", "She disguises herself as a soldier => Mulan",
-            "Villain who wants a Dalmatian coat => Cruella de Vil | Cruella", "Sea witch with tentacles => Ursula", "Sleeping Beauty's evil fairy => Maleficent", "Tiny fairy in Peter Pan => Tinker Bell | Tink", "Boy who never grows up => Peter Pan", "Honey-loving bear => Winnie the Pooh | Pooh", "Pooh's gloomy donkey => Eeyore", "Pooh's bouncy friend => Tigger",
-            "Mickey's girlfriend => Minnie Mouse | Minnie", "Mickey's pet dog => Pluto", "Duck in a sailor suit => Donald Duck | Donald", "Snowman who likes warm hugs => Olaf", "Elsa's younger sister => Anna", "Toy cowboy with a snake in his boot => Woody", "Toy Story's nervous green dinosaur => Rex",
-            "Forgetful blue fish => Dory", "Red race car, number 95 => Lightning McQueen | McQueen", "Rusty tow truck => Mater | Tow Mater", "Trash-compacting robot => WALL-E", "Blue alien also called Experiment 626 => Stitch",
-            "She sails to restore the heart of Te Fiti => Moana", "Demigod with a magic fish hook => Maui", "Colombian family, magical house (movie) => Encanto", "House lifted by balloons (movie) => Up",
-            "She lets down her hair for Flynn Rider => Rapunzel",
-            "Ice queen who builds a castle => Elsa",
-            "Red crab who sings about life under the sea => Sebastian", "Ariel's yellow and blue fish friend => Flounder",
-            "Strong show-off who wants to marry Belle => Gaston", "Teapot who sings Tale as Old as Time => Mrs. Potts",
-            "Three wishes, blue, lives in a lamp => Genie | The Genie",
-            "Simba's father => Mufasa", "Meerkat who sings Hakuna Matata => Timon", "Warthog who sings Hakuna Matata => Pumbaa",
-            "Bell ringer of Notre Dame => Quasimodo", "Man raised by gorillas => Tarzan",
-            "She painted with all the colors of the wind => Pocahontas", "Stitch's best friend from Hawaii => Lilo",
-            "Fairy who gives Cinderella a carriage => Fairy Godmother | The Fairy Godmother",
-            "Dwarf who never talks => Dopey", "Dwarf who is always in a bad mood => Grumpy", "Dwarf who always needs a nap => Sleepy",
-            "Pirate who fears a ticking crocodile => Captain Hook | Hook",
-            "She falls down the rabbit hole => Alice", "Grinning cat in Wonderland => Cheshire Cat | The Cheshire Cat",
-            "He throws a crazy tea party => Mad Hatter | The Mad Hatter",
-            "He's late for a very important date => White Rabbit | The White Rabbit",
-            "Pooh's tiny, nervous friend => Piglet",
-            "Nanny with a flying umbrella => Mary Poppins", "Mickey's tall, clumsy friend => Goofy", "Donald's girlfriend => Daisy Duck | Daisy",
-            "Donald's rich uncle => Scrooge McDuck | Scrooge", "Two chipmunks who annoy Donald => Chip and Dale | Chip 'n' Dale",
-            "Space ranger toy => Buzz Lightyear | Buzz",
-            "Boy who owned Woody and Buzz => Andy",
-            "Clownfish with a small fin => Nemo", "Blue furry monster => Sulley | Sully | James P. Sullivan",
-            "Green one-eyed monster => Mike Wazowski | Mike",
-            "Emotion who is yellow and happy => Joy", "Emotion who is blue => Sadness",
-            "Emotion whose head catches fire => Anger",
-            "Sloth at the DMV => Flash",
-            "Soft white inflatable robot => Baymax",
-            "We don't talk about him => Bruno",
+            "🦁👑 => The Lion King | Lion King", "❄️👭⛄ => Frozen", "👸🍎💤 => Snow White | Snow White and the Seven Dwarfs", "🐘👂🎪 => Dumbo", "🌹👸👹 => Beauty and the Beast", "🌊🧜‍♀️🦀 => The Little Mermaid | Little Mermaid", "👠🕛🎃 => Cinderella", "🧞‍♂️🪔🐒 => Aladdin",
+            "👧🏽🌊⛵🐓 => Moana", "👸🐸 => The Princess and the Frog | Princess and the Frog", "🤥🪵👦 => Pinocchio", "🦌🌲🔥 => Bambi", "👧🐇🕳️🎩 => Alice in Wonderland", "🐶🐶💯1️⃣ => 101 Dalmatians | One Hundred and One Dalmatians", "🧚🏴‍☠️🐊 => Peter Pan", "👱‍♀️💇🏰🍳 => Tangled | Rapunzel",
+            "🐶🍝🐕 => Lady and the Tramp", "👩⚔️🐉🇨🇳 => Mulan", "🏠✨🦋👓 => Encanto", "🐰👮🦊 => Zootopia | Zootropolis", "🤖⚪🎈👦 => Big Hero 6", "👽💙🌺🏄 => Lilo & Stitch | Lilo and Stitch", "🏛️💪⚡ => Hercules", "🔔⛪🇫🇷 => The Hunchback of Notre Dame | Hunchback of Notre Dame",
+            "🦍🌿👨 => Tarzan", "🎮👊🍬 => Wreck-It Ralph | Ralph Breaks the Internet", "🐻🍯🎈 => Winnie the Pooh", "💤👸🐉🌹 => Sleeping Beauty", "👦🐻🐯🌴 => The Jungle Book | Jungle Book", "🦊🏹💰 => Robin Hood",
+        ],
+    },
+    {
+        id: "pixar", name: "Pixar Movies", prompt: "Which Pixar movie is this?", kind: "emoji",
+        items: [
+            "🐠🔍 => Finding Nemo", "🏠🎈👴 => Up", "🐀👨‍🍳🥖 => Ratatouille", "🤖🌱🚀 => WALL-E", "🧸🤠🚀 => Toy Story", "💀🎸👦 => Coco", "😀😢😡🧠 => Inside Out", "🔴🐼👧 => Turning Red",
+            "🦸‍♂️🦸‍♀️👧👦👶 => The Incredibles | Incredibles", "🏎️🏁⚡ => Cars", "👁️👹🚪 => Monsters, Inc. | Monsters Inc", "🏹👩‍🦰🐻 => Brave", "🐟💙❓🧠 => Finding Dory", "🐜🎪🦗 => A Bug's Life", "🇮🇹🌊👦🛵 => Luca", "🎹👻🎷 => Soul",
+            "🧝‍♂️🧝🚐🪄 => Onward", "🔥❤️💧 => Elemental", "🦕👦 => The Good Dinosaur | Good Dinosaur", "👹🎓🏫 => Monsters University", "👨‍🚀🚀🌌🐱 => Lightyear",
+        ],
+    },
+    {
+        id: "disney-live-action", name: "Disney Live Action", prompt: "Which Disney movie with real actors?", kind: "clue",
+        items: [
+            "Johnny Depp plays Captain Jack Sparrow => Pirates of the Caribbean", "A nanny flies in with her umbrella => Mary Poppins | Mary Poppins Returns", "A mother and daughter swap bodies => Freaky Friday | Freakier Friday", "Lindsay Lohan plays twins who meet at summer camp => The Parent Trap | Parent Trap", "Anne Hathaway finds out she's royalty => The Princess Diaries | Princess Diaries", "Nicolas Cage steals the Declaration of Independence => National Treasure", "Three witches come back to Salem on Halloween => Hocus Pocus", "A fairy-tale princess lands in real New York => Enchanted | Disenchanted",
+            "Tim Allen turns into Santa => The Santa Clause | Santa Clause", "Troy and Gabriella sing and play basketball => High School Musical", "A dad makes his children tiny by accident => Honey, I Shrunk the Kids", "Angelina Jolie has big black horns => Maleficent", "Emma Stone plays a black-and-white-haired fashion villain => Cruella", "Will Smith is big and blue => Aladdin", "Emma Watson dances in a yellow gown => Beauty and the Beast", "Halle Bailey sings under the sea => The Little Mermaid | Little Mermaid",
+            "The Rock is a riverboat captain => Jungle Cruise", "Jamaicans enter the Olympics in a bobsled => Cool Runnings", "A white Volkswagen Beetle with number 53 => Herbie | Herbie Fully Loaded | The Love Bug", "Boys dig in the desert all day at a camp => Holes", "Kids of Disney villains go to school => Descendants", "Kids learn hockey from a grumpy lawyer => The Mighty Ducks | Mighty Ducks", "A golden retriever plays basketball => Air Bud", "Robin Williams invents green bouncing goo => Flubber",
+            "A man gets trapped inside a glowing computer game => Tron | Tron Legacy", "Glenn Close wants to make a coat out of puppies => 101 Dalmatians | 102 Dalmatians", "Ghosts live in a big old house, from the Disneyland ride => The Haunted Mansion | Haunted Mansion", "Demi Lovato and the Jonas Brothers sing at summer camp => Camp Rock", "Denzel Washington coaches a high school football team => Remember the Titans", "A clumsy detective is full of gadgets => Inspector Gadget",
+        ],
+    },
+    {
+        id: "disney-villains", name: "Disney Villains", prompt: "Name the Disney villain", kind: "clue",
+        items: [
+            "He killed Mufasa => Scar", "Sea witch with tentacles => Ursula", "Sleeping Beauty's horned evil fairy => Maleficent", "She wants a coat made of Dalmatians => Cruella de Vil | Cruella", "Pirate with a hook for a hand => Captain Hook | Hook", "Strong show-off who wants to marry Belle => Gaston", "Aladdin's enemy with a snake staff => Jafar", "She asks a mirror who is the fairest => Evil Queen | The Evil Queen | Queen",
+            "\"Off with her head!\" => Queen of Hearts | The Queen of Hearts", "Blue-haired god of the underworld in Hercules => Hades", "She keeps Rapunzel locked in a tower => Mother Gothel | Gothel", "Cinderella's cruel stepmother => Lady Tremaine | Stepmother | Evil Stepmother | Wicked Stepmother", "Prince who tricks Anna in Frozen => Hans | Prince Hans", "Tiger who hunts Mowgli => Shere Khan", "Giant snake with hypnotic eyes => Kaa", "Voodoo man in The Princess and the Frog => Dr. Facilier | Facilier | Shadow Man",
+            "Giant shiny crab in Moana => Tamatoa", "Greedy governor in Pocahontas => Governor Ratcliffe | Ratcliffe", "Leader of the Huns in Mulan => Shan Yu", "Judge who hates Quasimodo => Frollo | Judge Frollo", "Purple bear who smells like strawberries in Toy Story 3 => Lotso", "Toy Story's mean kid next door => Sid", "The Incredibles' enemy with orange hair => Syndrome", "Evil emperor with a bubble shield in Toy Story => Zurg | Emperor Zurg",
+            "Purple lizard in Monsters, Inc. => Randall | Randall Boggs", "Cinderella's two mean sisters => Stepsisters | Ugly stepsisters | Evil stepsisters | Anastasia and Drizella", "Jafar's loud red parrot => Iago", "Scar's three laughing helpers => Hyenas | The Hyenas", "Captain Hook's round helper => Smee | Mr. Smee", "Pete is the big bully of this mouse => Mickey Mouse | Mickey",
+        ],
+    },
+    {
+        id: "disney-heroes", name: "Disney Heroes", prompt: "Name the Disney hero", kind: "clue",
+        items: [
+            "Lion cub who becomes king => Simba", "Boy who never grows up => Peter Pan", "Street thief with a magic lamp => Aladdin", "Greek hero with super strength => Hercules", "Man raised by gorillas => Tarzan", "Boy raised by wolves in the jungle => Mowgli", "Bell ringer of Notre Dame => Quasimodo", "She disguises herself as a soldier => Mulan",
+            "She sails to restore the heart of Te Fiti => Moana", "Demigod with a magic fish hook => Maui", "Ice queen who builds a castle => Elsa", "Elsa's brave younger sister => Anna", "Ice seller with a reindeer => Kristoff", "Thief who climbs Rapunzel's tower => Flynn Rider | Flynn | Eugene", "Bunny police officer => Judy Hopps | Judy", "Clever fox who helps the bunny cop => Nick Wilde | Nick",
+            "Encanto girl with glasses and no magic gift => Mirabel", "Soft white inflatable robot => Baymax", "Boy who built robots in Big Hero 6 => Hiro", "Big guy who wrecks buildings in a video game => Wreck-It Ralph | Ralph", "Fox who robs the rich => Robin Hood", "Elephant who can fly => Dumbo", "Fawn who becomes prince of the forest => Bambi", "Puppet who becomes a real boy => Pinocchio",
+            "Hawaiian girl who adopts an alien => Lilo", "He pulls the sword from the stone => King Arthur | Arthur | Wart", "Bookworm who saves the Beast => Belle", "Pirate captain with dreadlocks and a compass => Jack Sparrow | Captain Jack Sparrow", "Toy cowboy sheriff => Woody", "Space ranger toy => Buzz Lightyear | Buzz",
+        ],
+    },
+    {
+        id: "disney-princesses", name: "Disney Princesses", prompt: "Which Disney princess is this?", kind: "clue",
+        items: [
+            "She loses a glass slipper => Cinderella", "Her carriage is a pumpkin => Cinderella", "She has two mean stepsisters => Cinderella", "She lives with seven dwarfs => Snow White", "She bites a poisoned apple => Snow White", "She has black hair and a red bow => Snow White", "She sleeps until a kiss wakes her => Aurora | Sleeping Beauty", "She pricks her finger on a spinning wheel => Aurora | Sleeping Beauty",
+            "She has red hair and a fish tail => Ariel", "She collects forks and human things => Ariel", "She trades her voice for legs => Ariel", "She loves books and a beast => Belle", "She dances in a yellow ball gown => Belle", "She has a pet tiger => Jasmine", "She rides a magic carpet => Jasmine", "She sings with all the colors of the wind => Pocahontas",
+            "Her best friend is a raccoon named Meeko => Pocahontas", "She takes her father's place in the army => Mulan", "Her sidekick is a tiny red dragon => Mulan", "She kisses a frog => Tiana", "She opens a restaurant in New Orleans => Tiana", "She has 70 feet of golden hair => Rapunzel", "She hits people with a frying pan => Rapunzel", "She lives in a tower => Rapunzel",
+            "She has wild red curls and a bow => Merida", "Her mother turns into a bear => Merida", "She sails across the ocean => Moana", "She has a silly pet rooster => Moana", "She sings \"Let It Go\" => Elsa", "She has ice powers => Elsa", "She wants to build a snowman with her sister => Anna", "Her sister is Elsa => Anna",
+        ],
+    },
+    {
+        id: "disney-sidekicks", name: "Disney Sidekicks", prompt: "Name the Disney sidekick or friend", kind: "clue",
+        items: [
+            "Snowman who likes warm hugs => Olaf", "Kristoff's reindeer => Sven", "Red crab who sings Under the Sea => Sebastian", "Ariel's yellow and blue fish friend => Flounder", "Meerkat who sings Hakuna Matata => Timon", "Warthog who sings Hakuna Matata => Pumbaa", "Bird who works for Mufasa => Zazu", "Monkey who lifts up baby Simba => Rafiki",
+            "Blue, grants three wishes => Genie | The Genie", "Aladdin's monkey => Abu", "Mulan's tiny red dragon => Mushu", "Peter Pan's tiny fairy => Tinker Bell | Tink", "Cricket who is Pinocchio's conscience => Jiminy Cricket | Jiminy", "Bear who sings The Bare Necessities => Baloo", "Candlestick in Beauty and the Beast => Lumiere", "Clock in Beauty and the Beast => Cogsworth",
+            "Singing teapot => Mrs. Potts", "Little teacup with a chip => Chip", "Bambi's rabbit friend => Thumper", "Skunk in Bambi => Flower", "Moana's silly rooster => Heihei | Hei Hei", "Rapunzel's chameleon => Pascal", "Blue alien also called Experiment 626 => Stitch", "Pooh's gloomy donkey => Eeyore",
+            "Pooh's bouncy friend => Tigger", "Pooh's tiny, nervous friend => Piglet", "Dwarf who never talks => Dopey", "Dwarf who is always in a bad mood => Grumpy", "Cinderella's chubby mouse => Gus | Gus Gus", "Sloth at the DMV in Zootopia => Flash", "Dumbo's little friend is this animal => Mouse", "Grinning cat in Wonderland => Cheshire Cat | The Cheshire Cat",
+        ],
+    },
+    {
+        id: "mickey-and-friends", name: "Mickey & Friends", prompt: "Name the character or thing", kind: "clue",
+        items: [
+            "The most famous mouse in the world => Mickey Mouse | Mickey", "Mickey's girlfriend => Minnie Mouse | Minnie", "Mickey's pet dog => Pluto", "Mickey's tall, clumsy friend => Goofy", "Duck in a sailor suit => Donald Duck | Donald", "Donald's girlfriend => Daisy Duck | Daisy", "Donald's rich uncle => Scrooge McDuck | Scrooge", "Two chipmunks who annoy Donald => Chip and Dale | Chip 'n' Dale",
+            "Donald's three nephews => Huey, Dewey, and Louie | Huey Dewey Louie", "Big bully cat who is Mickey's enemy => Pete", "Goofy's son => Max", "The man who created Mickey => Walt Disney | Disney", "Color of Mickey's shorts => Red", "Color of Mickey's shoes => Yellow", "Color of Mickey's gloves => White", "Pattern on Minnie's dress => Polka dots | Dots",
+            "Minnie wears one on her head => Bow", "Mickey's hat in Fantasia has moons and these => Stars", "In Fantasia, Mickey brings this cleaning tool to life => Broom | Brooms", "Mickey's first famous cartoon: Steamboat ____ => Willie", "Kids' show: Mickey Mouse ____ => Clubhouse | Club", "Mickey's flying helper in the Clubhouse => Toodles", "Sound Donald makes => Quack", "Scrooge swims in this => Money | Coins | Gold",
+            "How many fingers on each of Mickey's hands => 4", "Shape of Mickey's ears => Circle | Round", "The animal Goofy is => Dog", "Theme park where you can meet Mickey => Disneyland | Disney World", "What Donald never wears => Pants | Trousers", "Fans buy hats with these on them => Ears | Mouse ears | Mickey ears",
+        ],
+    },
+    {
+        id: "disney-rides", name: "Disneyland & Rides", prompt: "Name the ride or place at a Disney park", kind: "clue",
+        items: [
+            "Roller coaster in the dark, through the stars => Space Mountain", "Dolls from every country sing the same song => It's a Small World | Small World", "A creepy house with 999 happy ghosts => Haunted Mansion | The Haunted Mansion", "Boats sail past drunk pirates => Pirates of the Caribbean | Pirates", "Spinning giant teacups => Mad Tea Party | Teacups | Tea Cups", "Fly around in a baby elephant => Dumbo | Dumbo the Flying Elephant", "Boat trip past fake hippos, with a joking captain => Jungle Cruise", "Runaway mine train => Big Thunder Mountain Railroad | Big Thunder Mountain | Thunder Mountain",
+            "Log ride with a big drop and Br'er Rabbit => Splash Mountain", "Haunted hotel with a falling elevator => Tower of Terror | Twilight Zone Tower of Terror", "Yeti roller coaster in Animal Kingdom => Expedition Everest | Everest", "Giant white golf ball at Epcot => Spaceship Earth", "Fly over the world and smell the oranges => Soarin' | Soaring", "Snowy mountain with bobsleds in Disneyland => Matterhorn Bobsleds | Matterhorn", "Fly in a pirate ship over London => Peter Pan's Flight | Peter Pan", "Family coaster with seven little miners => Seven Dwarfs Mine Train | Seven Dwarfs",
+            "Fly on a banshee in the world of Pandora => Flight of Passage | Avatar Flight of Passage | Avatar", "You ride in Han Solo's ship => Millennium Falcon | Smugglers Run", "Shoot lasers with a space ranger => Buzz Lightyear | Astro Blasters | Space Ranger Spin", "Horses that go round and round => Carousel | Carrousel | Merry-go-round", "The castle in the middle of Disney World => Cinderella Castle | Cinderella | Cinderella's Castle", "The street you walk down first => Main Street | Main Street USA", "Train that rides on one rail => Monorail", "Night show in the sky above the castle => Fireworks",
+            "State where Disney World is => Florida", "State where Disneyland is => California", "French city with a Disneyland => Paris", "Asian city with a Disneyland and a DisneySea => Tokyo", "Disney World park with real lions and elephants => Animal Kingdom", "Snack on a stick, shaped like Mickey => Ice cream | Ice cream bar | Mickey bar", "Huge bird leg people eat in the park => Turkey leg | Turkey", "Characters and floats go down the street => Parade",
+        ],
+    },
+    {
+        id: "disney-songs", name: "Disney Songs", prompt: "Fill in the missing word of the Disney song", kind: "blank",
+        items: [
+            "Let It ____ => Go", "A Whole New ____ => World", "Hakuna ____ => Matata", "Circle of ____ => Life", "Can You Feel the ____ Tonight => Love", "I Just Can't Wait to Be ____ => King", "Under the ____ => Sea", "Part of Your ____ => World",
+            "Kiss the ____ => Girl", "Be Our ____ => Guest", "Tale as Old as ____ => Time", "Friend Like ____ => Me", "You've Got a ____ in Me => Friend", "I'll Make a ____ Out of You => Man", "Do You Want to Build a ____? => Snowman", "For the First Time in ____ => Forever",
+            "Into the ____ => Unknown", "How Far I'll ____ => Go", "You're ____ (Maui) => Welcome", "We Don't Talk About ____ => Bruno", "Remember ____ (Coco) => Me", "When You Wish Upon a ____ => Star", "Whistle While You ____ => Work", "Heigh-____ => Ho",
+            "Bibbidi-Bobbidi-____ => Boo", "A Dream Is a Wish Your ____ Makes => Heart", "The Bare ____ => Necessities", "I Wan'na Be Like ____ => You", "A Spoonful of ____ => Sugar", "Zip-a-Dee-Doo-____ => Dah", "It's a Small ____ => World", "I See the ____ (Tangled) => Light",
+        ],
+    },
+    {
+        id: "disney-channel", name: "Disney Channel", prompt: "Name the Disney Channel show, movie or star", kind: "clue",
+        items: [
+            "Miley Cyrus is secretly a pop star => Hannah Montana", "Raven sees the future => That's So Raven", "Zack and Cody live in a hotel => The Suite Life of Zack & Cody | Suite Life | The Suite Life", "Selena Gomez is a wizard => Wizards of Waverly Place", "Two brothers build something every day of summer => Phineas and Ferb", "Teenage girl spy with red hair => Kim Possible", "Hilary Duff has a cartoon version of herself => Lizzie McGuire", "Shia LaBeouf plays the annoying little brother => Even Stevens",
+            "A nanny takes care of rich kids in New York => Jessie", "Bridgit Mendler makes videos for her baby sister Charlie => Good Luck Charlie", "Dove Cameron plays twins => Liv and Maddie", "Zendaya and Bella Thorne are dancers => Shake It Up", "A singer and a songwriter are best friends => Austin & Ally | Austin and Ally", "Troy, Gabriella and the Wildcats => High School Musical", "Demi Lovato and the Jonas Brothers at summer camp => Camp Rock", "Children of the villains go to school => Descendants",
+            "Cheerleaders and green-haired zombies => Zombies", "Four girls sing in a group => The Cheetah Girls | Cheetah Girls", "Scrooge McDuck and his nephews go on adventures => DuckTales", "Twins spend summer in a strange town with their Grunkle => Gravity Falls", "Mickey asks \"Meeska, Mooska...\" => Mickey Mouse Clubhouse", "Little girl who fixes toys => Doc McStuffins", "Ordinary girl becomes a little princess => Sofia the First", "Little pirate boy who fights Captain Hook => Jake and the Never Land Pirates | Jake and the Neverland Pirates",
+            "Handyman with talking tools => Handy Manny", "Kids fly in a red rocket with classical music => Little Einsteins", "Agent P is this kind of animal => Platypus", "Hannah Montana's best friend => Lilly | Lily", "Stars draw mouse ears with a glowing ____ => Wand",
+        ],
+    },
+    {
+        id: "disney-no-vowels", name: "Disney Without Vowels", prompt: "Which Disney character or movie, without vowels?", kind: "vowels",
+        items: [
+            "Mickey Mouse", "Donald Duck", "Snow White", "Cinderella", "Pinocchio", "Peter Pan", "Tinker Bell", "Captain Hook",
+            "Winnie the Pooh", "Robin Hood", "Sleeping Beauty", "The Jungle Book", "The Little Mermaid", "Beauty and the Beast", "The Lion King", "Toy Story",
+            "Buzz Lightyear", "Finding Nemo", "Monsters, Inc.", "Lightning McQueen", "Tangled", "Frozen", "Zootopia", "Encanto",
+            "Lilo & Stitch | Lilo and Stitch", "Hercules", "Pocahontas", "Maleficent", "Cruella de Vil", "Mary Poppins", "Ratatouille",
         ],
     },
     {
@@ -1302,7 +1373,7 @@ export const textCategories: TextCategory[] = [
     },
     // ======================================= super easy, for a breather =======================================
     {
-        id: "opposites", name: "Opposites", prompt: "What is the opposite?", kind: "clue",
+        id: "opposites", name: "Opposites", prompt: "What is the opposite?", kind: "clue", easy: true,
         items: [
             "Hot => Cold", "Big => Small | Little | Tiny", "Up => Down", "Day => Night", "Happy => Sad | Unhappy", "Fast => Slow", "Yes => No", "On => Off",
             "Open => Closed | Close | Shut", "Wet => Dry", "Left => Right", "Black => White", "Tall => Short", "Old => Young | New", "Hard => Soft | Easy", "Loud => Quiet | Silent",
@@ -1315,7 +1386,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "emoji-animals", name: "Emoji Animals", prompt: "Which animal is this?", kind: "emoji",
+        id: "emoji-animals", name: "Emoji Animals", prompt: "Which animal is this?", kind: "emoji", easy: true,
         items: [
             "🐶 => Dog | Puppy", "🐱 => Cat | Kitten", "🐷 => Pig", "🐮 => Cow", "🐵 => Monkey", "🦁 => Lion", "🐯 => Tiger", "🐘 => Elephant",
             "🦒 => Giraffe", "🐸 => Frog", "🐟 => Fish", "🦈 => Shark", "🐙 => Octopus", "🐍 => Snake", "🐢 => Turtle | Tortoise", "🐰 => Rabbit | Bunny",
@@ -1326,7 +1397,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "emoji-food", name: "Emoji Food", prompt: "Which food is this?", kind: "emoji",
+        id: "emoji-food", name: "Emoji Food", prompt: "Which food is this?", kind: "emoji", easy: true,
         items: [
             "🍎 => Apple", "🍌 => Banana", "🍕 => Pizza", "🍔 => Hamburger | Burger | Cheeseburger", "🌭 => Hot dog", "🍟 => Fries | French fries | Chips", "🍓 => Strawberry", "🍇 => Grapes | Grape",
             "🍉 => Watermelon", "🍊 => Orange | Tangerine", "🍋 => Lemon", "🍍 => Pineapple", "🍒 => Cherries | Cherry", "🥕 => Carrot", "🌽 => Corn", "🍞 => Bread",
@@ -1337,7 +1408,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "emoji-things", name: "Emoji Things", prompt: "What is this?", kind: "emoji",
+        id: "emoji-things", name: "Emoji Things", prompt: "What is this?", kind: "emoji", easy: true,
         items: [
             "📱 => Phone | Cell phone | Smartphone", "⏰ => Alarm clock | Clock", "🔑 => Key", "💡 => Light bulb | Light | Lightbulb", "☂️ => Umbrella", "📚 => Books | Book", "✂️ => Scissors", "🔨 => Hammer",
             "🛏️ => Bed", "🚪 => Door", "🪑 => Chair", "🎁 => Present | Gift", "🎈 => Balloon", "🧸 => Teddy bear | Teddy", "📺 => TV | Television", "📷 => Camera",
@@ -1348,7 +1419,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "emoji-rides", name: "Emoji Rides", prompt: "What would you ride in or on?", kind: "emoji",
+        id: "emoji-rides", name: "Emoji Rides", prompt: "What would you ride in or on?", kind: "emoji", easy: true,
         items: [
             "🚗 => Car", "🚌 => Bus", "🚲 => Bike | Bicycle", "✈️ => Airplane | Plane", "🚁 => Helicopter", "🚀 => Rocket | Spaceship", "⛵ => Sailboat | Boat", "🚢 => Ship | Cruise ship | Boat",
             "🚕 => Taxi | Cab", "🚓 => Police car | Cop car", "🚑 => Ambulance", "🚒 => Fire truck | Fire engine", "🚜 => Tractor", "🏍️ => Motorcycle | Motorbike", "🛵 => Moped | Scooter | Vespa", "🛴 => Scooter | Kick scooter",
@@ -1357,7 +1428,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "emoji-fun", name: "Emoji Fun & Games", prompt: "Which sport, game or instrument is this?", kind: "emoji",
+        id: "emoji-fun", name: "Emoji Fun & Games", prompt: "Which sport, game or instrument is this?", kind: "emoji", easy: true,
         items: [
             "⚽ => Soccer | Football", "🏀 => Basketball", "🏈 => Football | American football", "⚾ => Baseball", "🎾 => Tennis", "🏐 => Volleyball", "🎳 => Bowling", "⛳ => Golf",
             "🥊 => Boxing", "🏓 => Ping pong | Table tennis", "🏸 => Badminton", "🎣 => Fishing", "🏊 => Swimming", "🏄 => Surfing", "⛷️ => Skiing", "⛸️ => Ice skating | Skating | Figure skating",
@@ -1367,7 +1438,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "count-them", name: "Count Them", prompt: "How many do you see?", kind: "emoji",
+        id: "count-them", name: "Count Them", prompt: "How many do you see?", kind: "emoji", easy: true,
         items: [
             "🍎 => 1", "🐶🐶 => 2", "🍌🍌🍌 => 3", "🐸🐸🐸🐸 => 4", "⭐⭐⭐⭐⭐ => 5", "🚗🚗🚗🚗🚗🚗 => 6", "🐱🐱 => 2", "🍕🍕🍕 => 3",
             "🎈🎈🎈🎈 => 4", "🐟🐟🐟🐟🐟 => 5", "🍪🍪🍪🍪🍪🍪 => 6", "🐝🐝🐝🐝🐝🐝🐝 => 7", "🌙 => 1", "🍩🍩 => 2", "👻👻👻 => 3", "🎁🎁🎁🎁 => 4",
@@ -1376,7 +1447,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "what-comes-next", name: "What Comes Next?", prompt: "What comes next?", kind: "clue",
+        id: "what-comes-next", name: "What Comes Next?", prompt: "What comes next?", kind: "clue", easy: true,
         items: [
             "1, 2, 3, ____ => 4", "2, 4, 6, ____ => 8", "5, 10, 15, ____ => 20", "10, 20, 30, ____ => 40", "10, 9, 8, ____ => 7", "1, 3, 5, 7, ____ => 9", "100, 200, 300, ____ => 400", "97, 98, 99, ____ => 100",
             "11, 12, 13, ____ => 14", "9, 10, 11, ____ => 12", "20, 40, 60, ____ => 80", "Monday, Tuesday, ____ => Wednesday", "Friday, Saturday, ____ => Sunday", "January, February, ____ => March", "June, July, ____ => August", "Spring, summer, ____ => Fall | Autumn",
@@ -1385,7 +1456,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "a-to-z", name: "A to Z", prompt: "Which word starts with this letter?", kind: "clue",
+        id: "a-to-z", name: "A to Z", prompt: "Which word starts with this letter?", kind: "clue", easy: true,
         items: [
             "A: red fruit, keeps the doctor away => Apple", "B: yellow fruit monkeys love => Banana", "C: pet that says meow => Cat", "D: pet that says woof => Dog", "E: huge animal with a trunk => Elephant", "F: green animal that hops => Frog", "G: animal with a very long neck => Giraffe", "H: you wear it on your head => Hat | Helmet",
             "I: frozen water => Ice", "J: you spread it on toast => Jam | Jelly", "K: it opens a lock => Key", "L: the king of the jungle => Lion", "M: it shines at night => Moon", "N: a bird's home => Nest", "O: a color and a fruit => Orange", "P: round food with cheese and toppings => Pizza",
@@ -1394,7 +1465,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "baby-math", name: "Baby Math", prompt: "Work it out", kind: "number",
+        id: "baby-math", name: "Baby Math", prompt: "Work it out", kind: "number", easy: true,
         items: [
             "1 + 1 => 2", "2 + 2 => 4", "1 + 2 => 3", "3 + 3 => 6", "5 + 5 => 10", "4 + 1 => 5", "2 − 1 => 1", "5 − 5 => 0",
             "10 − 1 => 9", "4 + 4 => 8", "5 + 2 => 7", "10 + 1 => 11", "6 + 6 => 12", "10 + 3 => 13", "7 + 7 => 14", "10 + 5 => 15",
@@ -1404,7 +1475,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "what-do-you-use", name: "What Do You Use?", prompt: "What do you use for this?", kind: "clue",
+        id: "what-do-you-use", name: "What Do You Use?", prompt: "What do you use for this?", kind: "clue", easy: true,
         items: [
             "Cutting paper => Scissors", "Brushing your teeth => Toothbrush | Toothpaste", "Staying dry in the rain => Umbrella | Raincoat", "Hitting a nail => Hammer", "Eating soup => Spoon", "Unlocking a door => Key", "Sweeping the floor => Broom", "Drying off after a shower => Towel",
             "Washing your hands => Soap | Water", "Telling time on your wrist => Watch", "Calling a friend => Phone | Telephone", "Carrying books to school => Backpack | School bag", "Fixing a mistake in pencil => Eraser | Rubber", "Climbing onto the roof => Ladder", "Seeing in the dark => Flashlight | Torch | Light", "Making toast => Toaster",
@@ -1413,7 +1484,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "easy-places", name: "Where Are You?", prompt: "Where would you find all of this?", kind: "clue",
+        id: "easy-places", name: "Where Are You?", prompt: "Where would you find all of this?", kind: "clue", easy: true,
         items: [
             "Sand, waves, towels => Beach | Seaside", "Books, shelves, \"Shhh!\" => Library", "Doctors, nurses, beds => Hospital", "Lions, monkeys, cages => Zoo", "Popcorn, big screen, trailers => Movie theater | Cinema | Movies | Theater", "Teachers, desks, homework => School | Classroom", "Planes, suitcases, gates => Airport", "Cows, tractor, barn => Farm",
             "Clowns, big tent, acrobats => Circus", "Treadmills, weights, sweat => Gym", "Swings, slide, sandbox => Playground | Park", "Cash, vault, tellers => Bank", "Shopping carts, milk, checkout => Supermarket | Grocery store", "Waiter, menu, tables => Restaurant", "Stamps, letters, packages => Post office", "Bars, cells, guards => Prison | Jail",
@@ -1422,7 +1493,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "guess-the-animal", name: "Easy Animals", prompt: "Which animal is this?", kind: "clue",
+        id: "guess-the-animal", name: "Easy Animals", prompt: "Which animal is this?", kind: "clue", easy: true,
         items: [
             "Long trunk, big ears => Elephant", "Very long neck => Giraffe", "Black and white stripes => Zebra", "Says moo, gives milk => Cow", "Hops, with a baby in its pouch => Kangaroo", "Man's best friend => Dog", "Loves bananas and swings in trees => Monkey", "Carries its shell and walks slowly => Turtle | Tortoise | Snail",
             "Bird in a tuxedo that can't fly => Penguin", "Makes honey => Bee", "Eight legs and a web => Spider", "Eight arms in the ocean => Octopus", "Big ears, fluffy tail, eats carrots => Rabbit | Bunny", "Black and white bear that eats bamboo => Panda", "Pink and rolls in mud => Pig", "Gives us wool => Sheep",
@@ -1432,7 +1503,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "easy-shapes", name: "Shapes", prompt: "Which shape is this?", kind: "clue",
+        id: "easy-shapes", name: "Shapes", prompt: "Which shape is this?", kind: "clue", easy: true,
         items: [
             "A whole pizza => Circle | Round", "A slice of pizza => Triangle", "A stop sign => Octagon", "A door => Rectangle", "A chessboard => Square", "An ice cube => Cube | Square", "A basketball => Sphere | Ball | Circle", "An ice cream cone => Cone",
             "An egg => Oval | Egg", "Valentine's Day candy box => Heart", "It twinkles in the sky => Star", "An Egyptian tomb => Pyramid | Triangle", "A soup can => Cylinder", "It has three sides => Triangle", "It has four equal sides => Square", "It has five sides => Pentagon",
@@ -1441,7 +1512,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "missing-letter", name: "Missing Letter", prompt: "One letter is missing. What is the word?", kind: "clue",
+        id: "missing-letter", name: "Missing Letter", prompt: "One letter is missing. What is the word?", kind: "clue", easy: true,
         items: [
             "B_NANA => Banana", "ELE_HANT => Elephant", "PIZ_A => Pizza", "CHOC_LATE => Chocolate", "MO_KEY => Monkey", "FLOW_R => Flower", "SCHO_L => School", "WINDO_ => Window",
             "COMP_TER => Computer", "BIRTH_AY => Birthday", "RAINB_W => Rainbow", "DOCT_R => Doctor", "ORAN_E => Orange", "TIG_R => Tiger", "PENC_L => Pencil", "AIRPL_NE => Airplane",
@@ -1451,7 +1522,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "easy-rhymes", name: "Easy Rhymes", prompt: "Which word rhymes and fits?", kind: "clue",
+        id: "easy-rhymes", name: "Easy Rhymes", prompt: "Which word rhymes and fits?", kind: "clue", easy: true,
         items: [
             "Rhymes with cat, you wear it on your head => Hat", "Rhymes with dog, it says ribbit => Frog", "Rhymes with house, it eats cheese => Mouse", "Rhymes with tea, it makes honey => Bee", "Rhymes with fox, you put things in it => Box", "Rhymes with car, it shines at night => Star", "Rhymes with moon, you eat soup with it => Spoon", "Rhymes with cake, you swim in it => Lake",
             "Rhymes with boat, a farm animal with horns => Goat", "Rhymes with red, you sleep in it => Bed", "Rhymes with run, it shines in the day => Sun", "Rhymes with king, you wear it on a finger => Ring", "Rhymes with bear, you sit on it => Chair", "Rhymes with wig, it says oink => Pig", "Rhymes with sock, it tells the time => Clock", "Rhymes with now, it says moo => Cow",
@@ -1460,7 +1531,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "body-basics", name: "Body Basics", prompt: "Which part of the body?", kind: "clue",
+        id: "body-basics", name: "Body Basics", prompt: "Which part of the body?", kind: "clue", easy: true,
         items: [
             "You see with them => Eyes | Eye", "You hear with them => Ears | Ear", "You smell with it => Nose", "You taste with it => Tongue | Mouth", "You chew with them => Teeth | Tooth", "You wear a hat on it => Head", "You wear gloves on them => Hands | Hand", "You wear shoes on them => Feet | Foot",
             "You wear a ring on it => Finger | Ring finger", "You wear a watch on it => Wrist | Arm", "You wear a scarf around it => Neck", "You think with it => Brain | Head", "It pumps blood => Heart", "You kiss with them => Lips | Mouth", "There are ten of them on your feet => Toes | Toe", "It bends in the middle of your arm => Elbow",
@@ -1470,7 +1541,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "finish-the-word", name: "Finish the Word", prompt: "Say the missing part of the word", kind: "blank",
+        id: "finish-the-word", name: "Finish the Word", prompt: "Say the missing part of the word", kind: "blank", easy: true,
         items: [
             "Straw____ (red fruit) => Berry", "Butter____ (pretty insect) => Fly", "Pop____ (movie snack) => Corn", "Tooth____ (clean your teeth) => Brush | Paste", "Basket____ (sport with hoops) => Ball", "Snow____ (carrot nose) => Man", "Cup____ (tiny dessert) => Cake", "Rain____ (colors in the sky) => Bow",
             "Sun____ (dark eyewear) => Glasses", "Bath____ (it has a toilet) => Room", "Birth____ (cake and presents) => Day", "Hot ____ (sausage in a bun) => Dog", "Ice ____ (cold dessert) => Cream", "Water____ (big green fruit) => Melon", "Lip____ (red makeup) => Stick", "Skate____ (four small wheels) => Board",
@@ -1479,7 +1550,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "in-the-kitchen", name: "In the Kitchen", prompt: "Name this kitchen thing", kind: "clue",
+        id: "in-the-kitchen", name: "In the Kitchen", prompt: "Name this kitchen thing", kind: "clue", easy: true,
         items: [
             "It keeps food cold => Fridge | Refrigerator", "It toasts bread => Toaster", "You bake a cake in it => Oven", "It heats food and goes beep => Microwave", "You eat soup with it => Spoon", "You stab food with it => Fork", "It cuts food => Knife", "You drink water from it => Glass | Cup",
             "You drink coffee from it => Mug | Cup", "You eat dinner off it => Plate | Dish", "You eat cereal from it => Bowl", "It washes the plates for you => Dishwasher", "You wash your hands here => Sink", "It boils water for tea => Kettle", "You fry eggs in it => Frying pan | Pan | Skillet", "It keeps ice frozen => Freezer",
@@ -1492,7 +1563,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "this-or-that", name: "This or That", prompt: "Pick the right one", kind: "clue",
+        id: "this-or-that", name: "This or That", prompt: "Pick the right one", kind: "clue", easy: true,
         items: [
             "Which is bigger: an ant or an elephant? => Elephant", "Which is colder: ice or fire? => Ice", "Which can fly: a bird or a cow? => Bird", "Which is faster: a snail or a cheetah? => Cheetah", "Which is a fruit: an apple or a shoe? => Apple", "Which do you drink: juice or bricks? => Juice", "Which barks: a dog or a fish? => Dog", "Which is hotter: the sun or snow? => Sun",
             "Which do you sleep in: a bed or an oven? => Bed", "Which is heavier: a truck or a feather? => Truck", "Which is wet: rain or toast? => Rain", "Which has wheels: a car or a tree? => Car", "Which is sweet: candy or salt? => Candy", "Which lives in water: a shark or a horse? => Shark", "Which is taller: a giraffe or a hamster? => Giraffe", "Which do you read: a book or a sandwich? => Book",
@@ -1501,7 +1572,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "days-and-months", name: "Days & Months", prompt: "Which day, month or season?", kind: "clue",
+        id: "days-and-months", name: "Days & Months", prompt: "Which day, month or season?", kind: "clue", easy: true,
         items: [
             "The day after Monday => Tuesday", "The day before Friday => Thursday", "The day after Friday => Saturday", "The first day of the school week => Monday", "The middle of the week, hump day => Wednesday", "Many people go to church on this day => Sunday", "TGIF: thank God it's ____ => Friday", "Christmas is in this month => December",
             "Halloween is in this month => October", "Valentine's Day is in this month => February", "The first month of the year => January", "The last month of the year => December", "The Fourth of ____ => July", "St. Patrick's Day is in this month => March", "Thanksgiving in the U.S. is in this month => November", "The shortest month => February",
@@ -1510,7 +1581,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "who-does-it", name: "Who Does That?", prompt: "Whose job is it?", kind: "clue",
+        id: "who-does-it", name: "Who Does That?", prompt: "Whose job is it?", kind: "clue", easy: true,
         items: [
             "Puts out fires => Firefighter | Fireman", "Teaches kids at school => Teacher", "Catches bad guys => Police officer | Policeman | Police | Cop", "Flies a plane => Pilot", "Fixes your teeth => Dentist", "Helps you when you're sick => Doctor | Nurse", "Brings your letters => Mailman | Mail carrier | Postman", "Cuts your hair => Barber | Hairdresser | Hairstylist",
             "Cooks in a restaurant => Chef | Cook", "Bakes bread => Baker", "Goes to space => Astronaut", "Grows crops and milks cows => Farmer", "Makes people laugh at the circus => Clown", "Pulls a rabbit out of a hat => Magician", "Drives you around in a yellow car => Taxi driver | Cab driver", "Fixes the toilet => Plumber",
@@ -1520,7 +1591,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "dumb-questions", name: "Dumb Questions", prompt: "The answer really is that easy", kind: "clue",
+        id: "dumb-questions", name: "Dumb Questions", prompt: "The answer really is that easy", kind: "clue", easy: true,
         items: [
             "What color is an orange? => Orange", "What do you brush with a toothbrush? => Teeth | Tooth", "What do you wash in a dishwasher? => Dishes | Plates", "What do firefighters fight? => Fire", "What falls when there is a snowstorm? => Snow", "What swims in a fish bowl? => Fish", "How many wheels are on a three-wheeler? => 3", "What does a coffee machine make? => Coffee",
             "How many minutes does a 60-minute show last? => 60", "What do you ride on horseback? => Horse", "What is apple juice made of? => Apples | Apple", "What do you serve with an ice cream scoop? => Ice cream", "What animal is in chicken soup? => Chicken", "What color is a blueberry? => Blue", "What do you put in a mailbox? => Mail | Letters | Letter", "What bounces on a basketball court? => Basketball | Ball",
@@ -1529,7 +1600,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "more-than-one", name: "More Than One", prompt: "One of these, two of...", kind: "blank",
+        id: "more-than-one", name: "More Than One", prompt: "One of these, two of...", kind: "blank", easy: true,
         items: [
             "One mouse, two ____ => Mice", "One foot, two ____ => Feet", "One tooth, two ____ => Teeth", "One child, two ____ => Children | Kids", "One man, two ____ => Men", "One woman, two ____ => Women", "One goose, two ____ => Geese", "One cat, two ____ => Cats",
             "One dog, two ____ => Dogs", "One baby, two ____ => Babies", "One person, two ____ => People | Persons", "One wolf, two ____ => Wolves", "One knife, two ____ => Knives", "One leaf, two ____ => Leaves", "One box, two ____ => Boxes", "One fox, two ____ => Foxes",
@@ -1538,7 +1609,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "yesterday", name: "Yesterday", prompt: "Say it for yesterday", kind: "blank",
+        id: "yesterday", name: "Yesterday", prompt: "Say it for yesterday", kind: "blank", easy: true,
         items: [
             "Today I eat, yesterday I ____ => Ate", "Today I go, yesterday I ____ => Went", "Today I run, yesterday I ____ => Ran", "Today I see, yesterday I ____ => Saw", "Today I drink, yesterday I ____ => Drank", "Today I sleep, yesterday I ____ => Slept", "Today I swim, yesterday I ____ => Swam", "Today I sing, yesterday I ____ => Sang",
             "Today I write, yesterday I ____ => Wrote", "Today I drive, yesterday I ____ => Drove", "Today I fly, yesterday I ____ => Flew | Flu", "Today I buy, yesterday I ____ => Bought", "Today I think, yesterday I ____ => Thought", "Today I break it, yesterday I ____ it => Broke", "Today I sit, yesterday I ____ => Sat", "Today I win, yesterday I ____ => Won | One",
@@ -1547,7 +1618,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "in-the-bathroom", name: "In the Bathroom", prompt: "Name this bathroom thing", kind: "clue",
+        id: "in-the-bathroom", name: "In the Bathroom", prompt: "Name this bathroom thing", kind: "clue", easy: true,
         items: [
             "You flush it => Toilet", "You lie in it with bubbles => Bathtub | Bath | Tub", "You stand under it to wash => Shower", "You brush your teeth with it => Toothbrush", "You squeeze it from a tube onto your brush => Toothpaste", "You see yourself in it => Mirror", "It dries you off => Towel", "Slippery bar for washing => Soap",
             "It makes your hair clean => Shampoo", "It makes your hair soft, after shampoo => Conditioner", "It comes on a roll => Toilet paper", "Yellow toy that floats => Rubber duck | Rubber ducky | Duck", "It blows hot air on wet hair => Hair dryer | Blow dryer", "It untangles your hair => Hairbrush | Comb | Brush", "It shaves your beard => Razor | Shaver", "You put it under your arms => Deodorant",
@@ -1556,7 +1627,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "family-tree", name: "Family", prompt: "Who is this in your family?", kind: "clue",
+        id: "family-tree", name: "Family", prompt: "Who is this in your family?", kind: "clue", easy: true,
         items: [
             "Your mother's mother => Grandmother | Grandma | Granny | Nana", "Your father's father => Grandfather | Grandpa | Granddad", "Your mom's sister => Aunt | Auntie", "Your dad's brother => Uncle", "Your aunt's child => Cousin", "A boy with the same parents as you => Brother", "A girl with the same parents as you => Sister", "The man you call Dad => Father | Dad | Daddy",
             "The woman you call Mom => Mother | Mom | Mommy | Mum", "The man in a married couple => Husband", "The woman in a married couple => Wife", "Your male child => Son", "Your female child => Daughter", "Your brother's son => Nephew", "Your brother's daughter => Niece", "Two babies born together => Twins | Twin",
@@ -1565,7 +1636,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "get-dressed", name: "Get Dressed", prompt: "What do you wear?", kind: "clue",
+        id: "get-dressed", name: "Get Dressed", prompt: "What do you wear?", kind: "clue", easy: true,
         items: [
             "On your feet, inside your shoes => Socks | Sock", "On your hands when it's cold => Gloves | Mittens", "Around your neck when it's cold => Scarf", "On your head against the sun => Hat | Cap", "On your eyes against the sun => Sunglasses", "In bed at night => Pajamas | Pyjamas | PJs", "In the swimming pool => Swimsuit | Bathing suit | Bikini | Swim trunks | Swimming trunks", "On your feet at the beach => Flip-flops | Sandals",
             "On your feet in the rain => Rain boots | Boots | Wellies", "Around your waist to hold up your pants => Belt", "Around your neck with a suit => Tie | Necktie | Bow tie", "On your finger when you're married => Ring | Wedding ring", "Under your pants => Underwear | Boxers | Briefs | Panties", "Blue pants made of denim => Jeans", "Short pants for summer => Shorts", "White and long, for a bride => Wedding dress | Dress",
@@ -1574,7 +1645,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "tiny-scramble", name: "Tiny Scramble", prompt: "Unscramble this short word", kind: "scramble",
+        id: "tiny-scramble", name: "Tiny Scramble", prompt: "Unscramble this short word", kind: "scramble", easy: true,
         items: [
             "Dog | God", "Cat | Act", "Pig", "Cow", "Sun", "Hat", "Bus | Sub", "Egg",
             "Car | Arc", "Bed", "Fish", "Milk", "Bird", "Frog", "Duck", "Ball",
@@ -1584,7 +1655,7 @@ export const textCategories: TextCategory[] = [
         ],
     },
     {
-        id: "everyday-phrases", name: "Everyday Phrases", prompt: "Fill in the missing word", kind: "blank",
+        id: "everyday-phrases", name: "Everyday Phrases", prompt: "Fill in the missing word", kind: "blank", easy: true,
         items: [
             "Good ____ (when you wake up) => Morning", "Good ____ (when you go to bed) => Night", "Happy ____ to you! (with cake) => Birthday", "Merry ____ => Christmas", "Happy New ____ => Year", "You're ____ (after thank you) => Welcome", "Excuse ____ => Me", "How are you? I'm ____ => Fine | Good",
             "Nice to ____ you => Meet | See", "See you ____ => Later | Soon | Tomorrow", "Have a nice ____ => Day | Trip | Time", "Bless ____ (after a sneeze) => You", "I'm ____ (I made a mistake) => Sorry", "What time is ____? => It", "Are we there ____? => Yet", "Sweet ____ (sleep well) => Dreams",

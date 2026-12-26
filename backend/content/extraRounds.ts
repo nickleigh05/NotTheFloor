@@ -1,5 +1,5 @@
 // Extra rounds: a different kind of question for a category that already exists.
-// This is why Disney can show a photo, then emojis, then a song title.
+// This is why Video Games can show a photo, then emojis, then a clue.
 //
 // category = the id from pictureCategories.ts or textCategories.ts
 // items    = the same one-line format as in those two files. Photo rounds need `npm run images` afterwards.
@@ -63,17 +63,40 @@ export const extraRounds: ExtraRound[] = [
 
     // ======================================= Disney =======================================
     {
-        category: "disney", prompt: "Who is this?", kind: "picture",
+        category: "disney-animated", prompt: "Which Disney movie is this about?", kind: "clue",
         items: [
-            "Mickey Mouse | Mickey @ Mickey Mouse", "Minnie Mouse | Minnie @ Minnie Mouse", "Buzz Lightyear | Buzz @ Buzz Lightyear", "Woody | Sheriff Woody @ Woody (Toy Story)", "Lightning McQueen | McQueen @ Lightning McQueen", "Captain Hook | Hook @ Captain Hook",
-            "Tinker Bell | Tink @ Tinker Bell", "Jack Sparrow | Captain Jack Sparrow @ Jack Sparrow", "Winnie the Pooh | Pooh @ Winnie-the-Pooh", "Mad Hatter | The Mad Hatter @ Mad Hatter", "Oswald the Lucky Rabbit | Oswald @ Oswald the Lucky Rabbit", "Walt Disney @ Walt Disney", "Pluto @ Pluto (Disney)",
+            "A girl loses her glass slipper at midnight => Cinderella", "A baby elephant learns to fly => Dumbo", "A wooden puppet wants to be a real boy => Pinocchio", "A young deer loses his mother => Bambi", "A mermaid trades her voice for legs => The Little Mermaid | Little Mermaid", "A girl falls in love with a cursed prince in a castle => Beauty and the Beast", "A lion cub grows up to be king => The Lion King | Lion King", "A street thief finds a genie in a lamp => Aladdin",
+            "A sister with ice powers freezes the kingdom => Frozen", "A girl with very long hair lives in a tower => Tangled | Rapunzel", "A bunny becomes a police officer => Zootopia | Zootropolis", "A Colombian family lives in a magical house => Encanto", "A girl sails the ocean with a demigod => Moana", "A girl pretends to be a man and joins the army => Mulan", "A boy is raised in the jungle by a bear and a panther => The Jungle Book | Jungle Book", "A man is raised by gorillas => Tarzan",
+            "Two dogs share a plate of spaghetti => Lady and the Tramp", "A rich woman steals puppies for a fur coat => 101 Dalmatians | One Hundred and One Dalmatians", "A girl falls down a rabbit hole => Alice in Wonderland", "A boy who never grows up lives in Neverland => Peter Pan", "A princess eats a poisoned apple => Snow White | Snow White and the Seven Dwarfs", "A princess pricks her finger on a spinning wheel => Sleeping Beauty", "A Hawaiian girl adopts a blue alien => Lilo & Stitch | Lilo and Stitch", "A video game bad guy wants to be good => Wreck-It Ralph",
+            "A boy and his soft white robot fight crime => Big Hero 6", "A Greek hero has to prove he's a god => Hercules", "A bell ringer lives in a cathedral in Paris => The Hunchback of Notre Dame | Hunchback of Notre Dame", "A waitress kisses a prince and becomes a frog => The Princess and the Frog | Princess and the Frog", "A fox steals from the rich to give to the poor => Robin Hood",
         ],
     },
     {
-        category: "disney", prompt: "Which Disney movie is this poster from?", kind: "closeup",
+        category: "pixar", prompt: "Name the Pixar character", kind: "clue",
         items: [
-            "Snow White and the Seven Dwarfs | Snow White @ Snow White and the Seven Dwarfs (1937 film)", "Peter Pan @ Peter Pan (1953 film)", "Sleeping Beauty @ Sleeping Beauty (1959 film)", "Alice in Wonderland @ Alice in Wonderland (1951 film)", "Cinderella @ Cinderella (1950 film)",
-            "Steamboat Willie @ Steamboat Willie", "Three Little Pigs | The Three Little Pigs @ Three Little Pigs (film)",
+            "Toy cowboy with a snake in his boot => Woody", "Space ranger who says \"To infinity and beyond\" => Buzz Lightyear | Buzz", "Nervous green toy dinosaur => Rex", "Red-haired toy cowgirl => Jessie", "Toy with a face you can take apart => Mr. Potato Head | Potato Head", "Boy who owned Woody and Buzz => Andy", "Toy made from a plastic fork => Forky", "Toy dog with a spring for a belly => Slinky Dog | Slinky",
+            "Clownfish with a small fin => Nemo", "Forgetful blue fish => Dory", "Nemo's worried father => Marlin", "Red race car, number 95 => Lightning McQueen | McQueen", "Rusty tow truck => Mater | Tow Mater", "Trash-compacting robot => WALL-E", "White robot WALL-E falls in love with => EVE | Eva", "Blue furry monster => Sulley | Sully | James P. Sullivan",
+            "Green one-eyed monster => Mike Wazowski | Mike", "Little girl who calls Sulley \"Kitty\" => Boo", "Emotion who is yellow and happy => Joy", "Emotion who is blue => Sadness", "Emotion whose head catches fire => Anger", "Emotion who is green => Disgust", "Emotion who is purple and scared => Fear", "Pink elephant, Riley's imaginary friend => Bing Bong",
+            "Rat who cooks in Paris => Remy", "Scottish princess with a bow and red curls => Merida", "Super strong dad in a red suit => Mr. Incredible | Bob Parr", "Mom who can stretch => Elastigirl | Mrs. Incredible | Helen Parr", "Super fast boy in The Incredibles => Dash", "Tiny lady who makes superhero suits: \"No capes!\" => Edna Mode | Edna", "Boy with a guitar in the Land of the Dead => Miguel", "Old man who ties balloons to his house => Carl | Carl Fredricksen",
+            "Boy scout who joins the old man in Up => Russell",
+        ],
+    },
+    {
+        category: "disney-rides", prompt: "Which ride or place at a Disney park is this?", kind: "picture",
+        items: [
+            "Cinderella Castle | Cinderella | Cinderella's Castle | Castle @ Cinderella Castle", "Sleeping Beauty Castle | Sleeping Beauty | Castle @ Sleeping Beauty Castle", "Space Mountain @ Space Mountain (Disneyland)", "Big Thunder Mountain | Thunder Mountain | Big Thunder Mountain Railroad @ Big Thunder Mountain Railroad",
+            "Splash Mountain @ Splash Mountain", "Haunted Mansion | The Haunted Mansion @ File:Haunted Mansion Exterior.JPG", "Teacups | Mad Tea Party | Tea Cups | Spinning teacups @ Mad Tea Party", "Monorail | Disney monorail | Train @ Walt Disney World Monorail System", "Matterhorn | Matterhorn Bobsleds @ Matterhorn Bobsleds",
+            "Jungle Cruise @ Jungle Cruise", "Expedition Everest | Everest | Mount Everest @ Expedition Everest", "Spaceship Earth | Epcot | Epcot ball @ Spaceship Earth (Epcot)", "Tree of Life | The Tree of Life | Animal Kingdom @ The Tree of Life (Disney)", "Millennium Falcon | Smugglers Run | Star Wars | Galaxy's Edge @ Millennium Falcon: Smugglers Run",
+            "Autopia | Race cars | Cars | Go-karts @ Autopia", "Radiator Springs | Cars Land | Radiator Springs Racers | Cars @ Radiator Springs Racers", "Seven Dwarfs Mine Train | Seven Dwarfs | Mine train | Roller coaster @ Seven Dwarfs Mine Train", "Riverboat | Steamboat | Mark Twain Riverboat | Mark Twain | Boat @ Mark Twain Riverboat",
+            "Astro Orbiter | Astro Orbitor | Rockets | Rocket ride | Spaceships @ Astro Orbiter", "Ferris wheel | Pixar Pal-A-Round | Mickey's Fun Wheel @ Pixar Pal-A-Round",
+        ],
+    },
+    {
+        category: "disney-songs", prompt: "Which Disney movie is this song from?", kind: "clue",
+        items: [
+            "Let It Go => Frozen", "Hakuna Matata => The Lion King | Lion King", "Under the Sea => The Little Mermaid | Little Mermaid", "A Whole New World => Aladdin", "Be Our Guest => Beauty and the Beast", "We Don't Talk About Bruno => Encanto", "How Far I'll Go => Moana", "You've Got a Friend in Me => Toy Story",
+            "Remember Me => Coco", "I'll Make a Man Out of You => Mulan", "The Bare Necessities => The Jungle Book | Jungle Book", "Bibbidi-Bobbidi-Boo => Cinderella", "When You Wish Upon a Star => Pinocchio", "Heigh-Ho => Snow White | Snow White and the Seven Dwarfs", "Colors of the Wind => Pocahontas", "Supercalifragilisticexpialidocious => Mary Poppins",
+            "I See the Light => Tangled | Rapunzel", "Go the Distance => Hercules", "You'll Be in My Heart => Tarzan", "We're All in This Together => High School Musical", "You Can Fly! You Can Fly! => Peter Pan", "Almost There => The Princess and the Frog | Princess and the Frog", "Try Everything => Zootopia | Zootropolis", "Once Upon a Dream => Sleeping Beauty",
         ],
     },
 
@@ -117,31 +140,6 @@ export const extraRounds: ExtraRound[] = [
         category: "science-class", prompt: "What is this?", kind: "picture",
         items: [
             "Microscope @ Optical microscope", "Telescope @ Telescope", "Test tube | Test tubes @ Test tube", "Bunsen burner @ Bunsen burner", "Petri dish @ Petri dish", "Magnet | Bar magnet | Horseshoe magnet @ Magnet", "Compass @ Compass", "Thermometer @ Thermometer", "DNA | Double helix @ DNA", "Atom @ Atom", "Fossil | Ammonite @ Fossil", "Volcano @ Volcano", "Prism @ Prism (optics)", "Lightning @ Lightning", "Periodic table @ Periodic table", "Scale | Balance | Weighing scale @ Balance scale", "Hourglass @ Hourglass", "Skeleton @ Skeleton", "Tadpole | Tadpoles @ Tadpole", "Cocoon | Chrysalis | Pupa @ Pupa", "Crystal | Quartz | Crystals @ Quartz", "Solar system @ Solar System", "Safety goggles | Goggles @ Goggles", "Bacteria @ Bacteria",
-        ],
-    },
-
-    // ======================================= more Disney =======================================
-    {
-        category: "disney", prompt: "Which Disney or Pixar movie is this?", kind: "emoji",
-        items: [
-            "🦁👑 => The Lion King | Lion King", "❄️👭⛄ => Frozen", "🐠🔍 => Finding Nemo", "🏠🎈👴 => Up", "🐀👨‍🍳🥖 => Ratatouille", "🤖🌱🚀 => WALL-E", "🧸🤠🚀 => Toy Story", "👸🍎💤 => Snow White | Snow White and the Seven Dwarfs", "🐘👂🎪 => Dumbo", "🌹👸👹 => Beauty and the Beast",
-            "🌊🧜‍♀️🦀 => The Little Mermaid | Little Mermaid", "👠🕛🎃 => Cinderella", "🧞‍♂️🪔🐒 => Aladdin", "👧🏽🌊⛵🐓 => Moana", "💀🎸👦 => Coco", "😀😢😡🧠 => Inside Out", "🔴🐼👧 => Turning Red", "🦸‍♂️🦸‍♀️👧👦👶 => The Incredibles | Incredibles", "🏎️🏁⚡ => Cars", "👁️👹🚪 => Monsters, Inc. | Monsters Inc", "👸🐸 => The Princess and the Frog | Princess and the Frog",
-            "🤥🪵👦 => Pinocchio", "🦌🌲🔥 => Bambi", "🏹👩‍🦰🐻 => Brave", "👧🐇🕳️🎩 => Alice in Wonderland", "🐶🐶💯1️⃣ => 101 Dalmatians | One Hundred and One Dalmatians", "🧚🏴‍☠️🐊 => Peter Pan", "👱‍♀️💇🏰🍳 => Tangled | Rapunzel", "🐶🍝🐕 => Lady and the Tramp", "👩⚔️🐉🇨🇳 => Mulan", "🏠✨🦋👓 => Encanto", "🐰👮🦊 => Zootopia", "🤖⚪🎈👦 => Big Hero 6", "👽💙🌺🏄 => Lilo & Stitch | Lilo and Stitch",
-            "☂️👩🎶 => Mary Poppins", "🏛️💪⚡ => Hercules", "🔔⛪🇫🇷 => The Hunchback of Notre Dame | Hunchback of Notre Dame", "🦍🌿👨 => Tarzan", "🎮👊🍬 => Wreck-It Ralph | Ralph Breaks the Internet", "🐻🍯🎈 => Winnie the Pooh", "💤👸🐉🌹 => Sleeping Beauty", "🎃💀🎄 => The Nightmare Before Christmas | Nightmare Before Christmas",
-        ],
-    },
-    {
-        category: "disney", prompt: "Fill in the missing word of the Disney song", kind: "blank",
-        items: [
-            "Let It ____ => Go", "A Whole New ____ => World", "Hakuna ____ => Matata", "Circle of ____ => Life", "Can You Feel the ____ Tonight => Love", "I Just Can't Wait to Be ____ => King", "Under the ____ => Sea", "Part of Your ____ => World", "Kiss the ____ => Girl", "Be Our ____ => Guest", "Tale as Old as ____ => Time", "Friend Like ____ => Me", "You've Got a ____ in Me => Friend",
-            "I'll Make a ____ Out of You => Man", "Do You Want to Build a ____? => Snowman", "For the First Time in ____ => Forever", "Into the ____ => Unknown", "How Far I'll ____ => Go", "You're ____ (Maui) => Welcome", "We Don't Talk About ____ => Bruno", "Remember ____ (Coco) => Me", "When You Wish Upon a ____ => Star", "Whistle While You ____ => Work", "Heigh-____ => Ho", "Bibbidi-Bobbidi-____ => Boo",
-            "A Dream Is a Wish Your ____ Makes => Heart", "The Bare ____ => Necessities", "I Wan'na Be Like ____ => You", "A Spoonful of ____ => Sugar", "Zip-a-Dee-Doo-____ => Dah", "It's a Small ____ => World", "I See the ____ (Tangled) => Light",
-        ],
-    },
-    {
-        category: "disney", prompt: "Which Disney character or movie, without vowels?", kind: "vowels",
-        items: [
-            "Mickey Mouse", "Donald Duck", "Snow White", "Cinderella", "Pinocchio", "Peter Pan", "Tinker Bell", "Captain Hook", "Winnie the Pooh", "Robin Hood", "Sleeping Beauty", "The Jungle Book", "The Little Mermaid", "Beauty and the Beast", "The Lion King", "Toy Story", "Buzz Lightyear", "Finding Nemo", "Monsters, Inc.", "Lightning McQueen", "Tangled", "Frozen", "Zootopia", "Encanto", "Lilo & Stitch | Lilo and Stitch", "Hercules", "Pocahontas", "Maleficent", "Cruella de Vil", "Mary Poppins", "Ratatouille",
         ],
     },
 

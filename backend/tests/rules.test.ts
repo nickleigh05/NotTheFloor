@@ -141,9 +141,9 @@ test("a duel is one type of question, and never repeats an answer", () => {
     }
 });
 
-test("Disney is not the same type of question every time", () => {
+test("Video Games is not the same type of question every time", () => {
     const kinds = new Set<string>();
-    for (let i = 0; i < 300; i++) kinds.add(new QuestionDeck("disney", new Map()).next().kind);
+    for (let i = 0; i < 300; i++) kinds.add(new QuestionDeck("video-games", new Map()).next().kind);
     assert.ok(kinds.size > 2, Array.from(kinds).join(", "));
 });
 
