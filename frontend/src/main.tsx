@@ -1,9 +1,10 @@
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/archivo/wdth.css";
 import "./style.css";
+import { unlockAnnouncer } from "./announcer.ts";
 import { App } from "./App.tsx";
 import { resumeSession } from "./connection.ts";
-import { unlockSound } from "./sound.ts";
+import { isMuted, unlockSound } from "./sound.ts";
 
 // The part of the page you can really see. When the keyboard opens an iPhone does not make the page smaller:
 // it covers the bottom and slides the page up. So we follow both the height and how far it slid.
@@ -24,7 +25,10 @@ window.addEventListener("scroll", measureScreen);
 window.addEventListener("orientationchange", measureScreen);
 
 // Phones only allow sound that was started by a tap
-window.addEventListener("pointerup", () => { unlockSound(); });
+window.addEventListener("pointerup", () => {
+    unlockSound();
+    if (!isMuted()) unlockAnnouncer();
+});
 
 resumeSession();
 createRoot(document.getElementById("root")!).render(<App />);

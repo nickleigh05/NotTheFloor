@@ -10,7 +10,7 @@ export type Show = {
     late: boolean;              // the first part of a phase is over
 };
 
-const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function useShow(room: RoomView | null): Show {
     const [spot, setSpot] = useState<string | null>(null);

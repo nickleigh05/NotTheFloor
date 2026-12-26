@@ -1,13 +1,20 @@
-// Small beeps made in the browser, no sound files needed.
+// Small beeps made in the browser, no sound files needed. The crowd, the music and the announcer are in ShowSounds.tsx.
+
+import { createStore } from "./store.ts";
+
+const store = createStore({ muted: localStorage.getItem("muted") === "yes" });
+
+export const useMuted = () => store.use().muted;
 
 let audio: AudioContext | null = null;
 
 export function isMuted(): boolean {
-    return localStorage.getItem("muted") === "yes";
+    return store.get().muted;
 }
 
 export function setMuted(muted: boolean): void {
     localStorage.setItem("muted", muted ? "yes" : "no");
+    store.set({ muted: muted });
 }
 
 function beep(speaker: AudioContext, pitch: number, startsIn: number, length: number): void {
@@ -25,7 +32,7 @@ function beep(speaker: AudioContext, pitch: number, startsIn: number, length: nu
 
 // Browsers stay silent until the first tap or click, so this runs on every one of them
 export function unlockSound(): AudioContext | null {
-    if (isMuted()) return null;
+    if (isMuted() || !("AudioContext" in window)) return null;
     audio = audio ?? new AudioContext();
     if (audio.state !== "running") audio.resume().catch(() => {});
     return audio;

@@ -5,6 +5,7 @@ import { DuelScreen } from "./DuelScreen.tsx";
 import { FloorScreen } from "./FloorScreen.tsx";
 import { HomeScreen } from "./HomeScreen.tsx";
 import { LobbyScreen } from "./LobbyScreen.tsx";
+import { ShowSounds } from "./ShowSounds.tsx";
 import { StudioView } from "./StudioView.tsx";
 import { usePart } from "./tv.ts";
 import { TvScreen } from "./TvScreen.tsx";
@@ -59,6 +60,7 @@ export function App() {
         <>
             {!flat && <StudioView game={game} show={show} resting={controller} onFlat={() => setFlat(true)} />}
             {screen}
+            <ShowSounds game={game} show={show} />
             <div className="toasts" role="status">
                 {game.error && <p className="toast">{game.error}</p>}
                 {(room || game.daily) && game.status === "connecting" && <p className="toast">Connection lost. Getting you back in.</p>}

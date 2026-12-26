@@ -1,16 +1,9 @@
-import { useState } from "react";
-import { isMuted, setMuted } from "./sound.ts";
+import { setMuted, useMuted } from "./sound.ts";
 
 export function SoundButton() {
-    const [muted, setMutedState] = useState(isMuted());
-
-    function toggle(): void {
-        setMuted(!muted);
-        setMutedState(!muted);
-    }
-
+    const muted = useMuted();
     return (
-        <button type="button" className="link" onMouseDown={(event) => event.preventDefault()} onClick={toggle}>
+        <button type="button" className="link" onMouseDown={(event) => event.preventDefault()} onClick={() => setMuted(!muted)}>
             {muted ? "Turn sound on" : "Turn sound off"}
         </button>
     );

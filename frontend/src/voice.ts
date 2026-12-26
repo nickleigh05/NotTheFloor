@@ -170,6 +170,11 @@ export function turnVoiceOff(): void {
     if (recognizer) recognizer.abort();
 }
 
+// True as soon as a duel wants to listen, also while the microphone is still starting
+export function microphoneIsOpen(): boolean {
+    return onHeard !== null;
+}
+
 export function startListening(callback: OnHeard): void {
     onHeard = callback;
     if (recognizer) store.set({ listening: true });
