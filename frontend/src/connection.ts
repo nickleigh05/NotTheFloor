@@ -130,13 +130,16 @@ function showError(message: string): void {
 
 function receive(message: ServerMessage): void {
     switch (message.type) {
-        case "welcome":
+        case "welcome": {
             failedTries = 0;
             localStorage.setItem("token", message.token);
-            // if we are still in a game, its state follows right after this
-            store.set({ status: "online", playerId: message.playerId, categories: message.categories, room: null });
+            // if we are still in a game or on the Daily Floor, that follows right after this
+            const daily = store.get().daily;
+            const wasPlaying = daily !== null && (daily.phase === "countdown" || daily.phase === "running");
+            store.set({ status: "online", playerId: message.playerId, categories: message.categories, room: null, daily: wasPlaying ? null : daily });
             sendWaiting();
             break;
+        }
         case "state": {
             const newDuel = message.room.phase === "intro";
             store.set({
