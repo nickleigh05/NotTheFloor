@@ -3,13 +3,17 @@
 import test, { afterEach, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { Lobby } from "../lobby.ts";
+import type { ServerMessage } from "../../shared/protocol.ts";
 
 let lobby: Lobby;
+let sent: { to: string; message: ServerMessage }[];
 
 beforeEach(() => {
     mock.timers.enable({ apis: ["setTimeout"] });
+    sent = [];
     lobby = new Lobby({
-        send: () => {}, duelFinished: () => {}, gameFinished: () => {}, questionShown: () => {},
+        send: (to, message) => { sent.push({ to: to, message: message }); },
+        duelFinished: () => {}, gameFinished: () => {}, questionShown: () => {},
         getSeen: () => new Map(), getBotLevel: () => 0, changeBotLevel: () => {},
     });
 });
@@ -72,4 +76,11 @@ test("a room is also closed when the last one presses leave while somebody else 
     mock.timers.tick(60000);
     assert.ok(!lobby.rooms.has(code));
     assert.equal(lobby.roomOfPlayer.size, 0);
+});
+
+test("joining the room you are already in shows it again, only to you", () => {
+    const code = openRoom("Ann", "Bob");
+    sent = [];
+    lobby.handle("Bob", "Bob", { type: "joinRoom", code: code });
+    assert.deepEqual(sent.map((one) => [one.to, one.message.type]), [["Bob", "state"]]);
 });

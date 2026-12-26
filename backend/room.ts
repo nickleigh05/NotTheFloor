@@ -101,7 +101,7 @@ export class Room {
 
     // For somebody who asks again. Nothing changed, so the others don't need it
     sendStateTo(playerId: string): void {
-        this.events.send(playerId, { type: "state", room: this.view() });
+        this.events.send(playerId, { type: "state", room: viewRoom(this, performance.now()) });
     }
 
     fail(playerId: string, message: string): void {
