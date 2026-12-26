@@ -25,6 +25,12 @@ CREATE TABLE IF NOT EXISTS bot_levels (
     level         INTEGER NOT NULL                  -- -5 = slow bots, 0 = where everybody starts, 5 = fast bots
 );
 
+-- The same, only for the super easy categories
+CREATE TABLE IF NOT EXISTS easy_bot_levels (
+    player_id     TEXT PRIMARY KEY REFERENCES players(id),
+    level         INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS games (
     id            INTEGER PRIMARY KEY,
     size          INTEGER NOT NULL,

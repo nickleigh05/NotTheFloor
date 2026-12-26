@@ -25,6 +25,7 @@ export type Category = {
     id: string;
     name: string;
     kind: QuestionKind | "mixed";
+    easy: boolean;              // bots are better at these, see room.ts
     questions: Question[];
 };
 
@@ -97,13 +98,13 @@ function loadCategories(): Map<string, Category> {
         const kind = source.kind ?? "picture";
         const questions = pictureQuestions(source.id, kind, source.prompt, source.items, source.lastNameCounts);
         if (questions.length > 0) {
-            categories.set(source.id, { id: source.id, name: source.name, kind: kind, questions: questions });
+            categories.set(source.id, { id: source.id, name: source.name, kind: kind, easy: false, questions: questions });
         }
     }
 
     for (const source of textCategories) {
         const questions = textQuestions(source.id, source.kind, source.prompt, source.items);
-        categories.set(source.id, { id: source.id, name: source.name, kind: source.kind, questions: questions });
+        categories.set(source.id, { id: source.id, name: source.name, kind: source.kind, easy: source.easy ?? false, questions: questions });
     }
 
     for (const round of extraRounds) {

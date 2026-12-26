@@ -48,7 +48,7 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **Nothing can freeze.** Every phase has a time limit. If a player is gone, the server moves on for them.
 - **Public rooms wait for a second person.** Then a 45 second countdown starts, so an absent host can't keep strangers waiting. Quick play rooms count down right away.
 - **Empty squares become bots.** Duels between two bots are decided instantly.
-- **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50.
+- **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50. The categories marked `easy` have faster bots that miss less, and their own level (`easy_bot_levels`).
 - **Photos have random file names**, so the address does not give the answer away.
 
 ## Rules, from the US show
@@ -74,7 +74,7 @@ Different from the show: boards have 4 to 25 squares instead of 100, and categor
 ## Adding questions
 
 Edit `backend/content/pictureCategories.ts` or `textCategories.ts`, the format is explained at the top of each.
-To give a category a second type of question (photos in Disney, emojis in Video Games), add a round to `extraRounds.ts`.
+To give a category a second type of question (photos in Disneyland & Rides, emojis in Video Games), add a round to `extraRounds.ts`.
 After adding picture questions run `npm run images`, then look at the new photos: Wikipedia sometimes gives a map or a logo with the answer on it. A board needs more categories than it has squares.
 For a logo or a sign you need one exact picture: write `"Apple @ File:Apple logo black.svg"`, the name of a file on Wikimedia Commons.
 Keep it surface level: only add a question if almost everybody knows the answer within a few seconds. No experts needed, also not in Anime or Mythology.

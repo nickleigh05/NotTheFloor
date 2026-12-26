@@ -73,17 +73,22 @@ export function getSeen(playerIds: string[]): Map<string, number> {
     return seen;
 }
 
-// 0 for somebody who never played a bot
-export function getBotLevel(playerId: string): number {
+// The super easy categories have their own level, so they don't change the bots in the other ones
+function levelTable(easy: boolean): string {
+    return easy ? "easy_bot_levels" : "bot_levels";
+}
 
-    const row = db.prepare("SELECT level FROM bot_levels WHERE player_id = ?").get(playerId);
+// 0 for somebody who never played a bot
+export function getBotLevel(playerId: string, easy: boolean): number {
+
+    const row = db.prepare("SELECT level FROM " + levelTable(easy) + " WHERE player_id = ?").get(playerId);
     return row ? row.level as number : 0;
 }
 
-export function changeBotLevel(playerId: string, change: number): void {
+export function changeBotLevel(playerId: string, easy: boolean, change: number): void {
 
-    const level = Math.max(-5, Math.min(5, getBotLevel(playerId) + change));
-    db.prepare("INSERT OR REPLACE INTO bot_levels (player_id, level) VALUES (?, ?)").run(playerId, level);
+    const level = Math.max(-5, Math.min(5, getBotLevel(playerId, easy) + change));
+    db.prepare("INSERT OR REPLACE INTO " + levelTable(easy) + " (player_id, level) VALUES (?, ?)").run(playerId, level);
 }
 
 export function getLeaderboard(): object[] {
