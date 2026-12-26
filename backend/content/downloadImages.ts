@@ -41,14 +41,31 @@ async function politeFetch(url: string): Promise<Response> {
     throw new Error("gave up after 6 tries");
 }
 
-async function askWikipedia(params: Record<string, string>): Promise<any> {
+// The parts of Wikipedia's reply that we use
+type Rename = { from: string; to: string };
+type ImageInfo = {
+    thumburl: string;
+    descriptionurl: string;
+    extmetadata: { Artist?: { value: string }; LicenseShortName?: { value: string } };
+};
+type WikiPage = {
+    title: string;
+    pageimage: string;
+    thumbnail?: { source: string };
+    imagerepository?: string;
+    imageinfo?: ImageInfo[];
+};
+type WikiQuery = { normalized?: Rename[]; redirects?: Rename[]; pages: WikiPage[] };
+
+async function askWikipedia(params: Record<string, string>): Promise<WikiQuery> {
     const query = new URLSearchParams(params);
     query.set("action", "query");
     query.set("format", "json");
     query.set("formatversion", "2");
     query.set("redirects", "1");
     const response = await politeFetch(apiUrl + "?" + query.toString());
-    return response.json();
+    const reply = await response.json() as { query: WikiQuery };
+    return reply.query;
 }
 
 function stripHtml(text: string): string {
@@ -58,11 +75,11 @@ function stripHtml(text: string): string {
 type Found = { page: string; imageName: string; thumbnail: string };
 
 // Wikipedia may rename what we asked for ("Hippo" -> "Hippopotamus"). Follow the renames it reports.
-function followRenames(title: string, query: any): string {
+function followRenames(title: string, query: WikiQuery): string {
     let current = title;
     for (const list of [query.normalized ?? [], query.redirects ?? []]) {
         for (let step = 0; step < 3; step++) {
-            const rename = list.find((entry: any) => entry.from === current);
+            const rename = list.find((entry) => entry.from === current);
             if (!rename) break;
             current = rename.to;
         }
@@ -72,11 +89,11 @@ function followRenames(title: string, query: any): string {
 
 // "File:Apple logo black.svg" asks for exactly that file. Only from Wikimedia Commons, where everything is free to use.
 async function findFiles(files: string[]): Promise<Found[]> {
-    const reply = await askWikipedia({ titles: files.join("|"), prop: "imageinfo", iiprop: "url", iiurlwidth: "500" });
+    const query = await askWikipedia({ titles: files.join("|"), prop: "imageinfo", iiprop: "url", iiurlwidth: "500" });
     const found: Found[] = [];
     for (const file of files) {
-        const info = reply.query.pages.find((entry: any) => entry.title === followRenames(file, reply.query));
-        if (info && info.imagerepository === "shared") {
+        const info = query.pages.find((entry) => entry.title === followRenames(file, query));
+        if (info?.imageinfo && info.imagerepository === "shared") {
             found.push({ page: file, imageName: file.slice("File:".length), thumbnail: info.imageinfo[0].thumburl });
         }
     }
@@ -85,14 +102,14 @@ async function findFiles(files: string[]): Promise<Found[]> {
 
 // Looks up to 50 pages at once
 async function findPhotos(pages: string[]): Promise<Found[]> {
-    const reply = await askWikipedia({
+    const query = await askWikipedia({
         titles: pages.join("|"), prop: "pageimages", piprop: "thumbnail|name",
         pithumbsize: "500", pilicense: "free", pilimit: "50",
     });
     const found: Found[] = [];
     for (const page of pages) {
-        const title = followRenames(page, reply.query);
-        const info = reply.query.pages.find((entry: any) => entry.title === title);
+        const title = followRenames(page, query);
+        const info = query.pages.find((entry) => entry.title === title);
         if (info && info.thumbnail) {
             found.push({ page: page, imageName: info.pageimage, thumbnail: info.thumbnail.source });
         }
@@ -102,14 +119,14 @@ async function findPhotos(pages: string[]): Promise<Found[]> {
 
 // Who took each photo and under which license. Also 50 at once.
 async function findCredits(found: Found[]): Promise<Map<string, { credit: string; source: string }>> {
-    const reply = await askWikipedia({
+    const query = await askWikipedia({
         titles: found.map((entry) => "File:" + entry.imageName).join("|"),
         prop: "imageinfo", iiprop: "url|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName",
     });
     const credits = new Map<string, { credit: string; source: string }>();
     for (const entry of found) {
-        const title = followRenames("File:" + entry.imageName, reply.query);
-        const file = reply.query.pages.find((candidate: any) => candidate.title === title);
+        const title = followRenames("File:" + entry.imageName, query);
+        const file = query.pages.find((candidate) => candidate.title === title);
         const info = file?.imageinfo?.[0];
         if (!info) continue;
         const artist = stripHtml(info.extmetadata.Artist?.value ?? "Unknown").slice(0, 120);

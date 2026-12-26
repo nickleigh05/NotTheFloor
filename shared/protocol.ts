@@ -1,5 +1,5 @@
 // Every message between browser and server, as JSON over the WebSocket at /ws.
-// The frontend should import its types from this file.
+// The backend and the frontend both import their types from this file.
 
 export type QuestionKind = "picture" | "closeup" | "blank" | "clue" | "emoji" | "scramble" | "vowels" | "link" | "number";
 
@@ -103,6 +103,15 @@ export type DuelView = {
 export type FinalView = {
     round: number;              // 1, 2 or 3
     wins: Record<string, number>;       // player id -> rounds won. First to 2 wins
+};
+
+// One line of the top 20, from GET /api/leaderboard
+export type LeaderboardRow = {
+    name: string;
+    gamesWon: number;
+    gamesPlayed: number;
+    duelsWon: number;
+    duelsLost: number;
 };
 
 // One line in the list of rooms anybody can join, from GET /api/rooms

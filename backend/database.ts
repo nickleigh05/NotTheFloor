@@ -4,13 +4,56 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { LeaderboardRow } from "../shared/protocol.ts";
+
+const highestBotLevel = 5;      // and -5 is the lowest
 
 const folder = join(import.meta.dirname, "..", "database");
 const db = new DatabaseSync(process.env.DATABASE_FILE ?? join(folder, "game.db"));
 db.exec("PRAGMA journal_mode = WAL");
 db.exec(readFileSync(join(folder, "schema.sql"), "utf8"));
 
-export type SavedPlayer = { id: string; token: string; name: string };
+// Prepared once, used for as long as the server runs
+const findPlayer = db.prepare("SELECT id FROM players WHERE token_hash = ?");
+const renamePlayer = db.prepare("UPDATE players SET name = ? WHERE id = ?");
+const addPlayer = db.prepare("INSERT INTO players (id, token_hash, name) VALUES (?, ?, ?)");
+const addDuelWon = db.prepare("UPDATE players SET duels_won = duels_won + 1 WHERE id = ?");
+const addDuelLost = db.prepare("UPDATE players SET duels_lost = duels_lost + 1 WHERE id = ?");
+const addGame = db.prepare("INSERT INTO games (size, winner_name, winner_id) VALUES (?, ?, ?)");
+const addGamePlayed = db.prepare("UPDATE players SET games_played = games_played + 1 WHERE id = ?");
+const addGameWon = db.prepare("UPDATE players SET games_won = games_won + 1 WHERE id = ?");
+const markSeen = db.prepare("INSERT OR REPLACE INTO seen_questions (player_id, question_key, seen_at) VALUES (?, ?, ?)");
+const listSeen = db.prepare("SELECT question_key, seen_at FROM seen_questions WHERE player_id = ?");
+const bestPlayers = db.prepare(`
+    SELECT name, games_won AS gamesWon, games_played AS gamesPlayed, duels_won AS duelsWon, duels_lost AS duelsLost
+    FROM players WHERE games_played > 0
+    ORDER BY games_won DESC, duels_won DESC LIMIT 20
+`);
+
+// The super easy categories have their own level, so they don't change the bots in the other ones
+const normalLevel = prepareLevel("bot_levels");
+const easyLevel = prepareLevel("easy_bot_levels");
+
+function prepareLevel(table: "bot_levels" | "easy_bot_levels") {
+    return {
+        read: db.prepare("SELECT level FROM " + table + " WHERE player_id = ?"),
+        write: db.prepare("INSERT OR REPLACE INTO " + table + " (player_id, level) VALUES (?, ?)"),
+    };
+}
+
+// Either everything in `work` is saved, or nothing
+function inTransaction(work: () => void): void {
+    db.exec("BEGIN");
+    try {
+        work();
+        db.exec("COMMIT");
+    } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+    }
+}
+
+type SavedPlayer = { id: string; token: string; name: string };
 
 function hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
@@ -18,54 +61,48 @@ function hashToken(token: string): string {
 
 // A known token gives the same player back. Anything else makes a new player.
 export function findOrCreatePlayer(token: string | undefined, name: string): SavedPlayer {
-
     if (token) {
-        const row = db.prepare("SELECT id FROM players WHERE token_hash = ?").get(hashToken(token));
+        const row = findPlayer.get(hashToken(token));
         if (row) {
             const id = row.id as string;
-            db.prepare("UPDATE players SET name = ? WHERE id = ?").run(name, id);
+            renamePlayer.run(name, id);
             return { id: id, token: token, name: name };
         }
     }
 
     const id = randomUUID();
     const newToken = randomBytes(24).toString("hex");
-    db.prepare("INSERT INTO players (id, token_hash, name) VALUES (?, ?, ?)").run(id, hashToken(newToken), name);
+    addPlayer.run(id, hashToken(newToken), name);
     return { id: id, token: newToken, name: name };
 }
 
 // Bots are not in the players table, so for them these updates simply match nothing
 export function saveDuel(winnerId: string, loserId: string): void {
-
-    db.prepare("UPDATE players SET duels_won = duels_won + 1 WHERE id = ?").run(winnerId);
-    db.prepare("UPDATE players SET duels_lost = duels_lost + 1 WHERE id = ?").run(loserId);
+    inTransaction(() => {
+        addDuelWon.run(winnerId);
+        addDuelLost.run(loserId);
+    });
 }
 
 export function saveGame(size: number, playerIds: string[], winnerId: string, winnerName: string, winnerIsBot: boolean): void {
-
-    db.prepare("INSERT INTO games (size, winner_name, winner_id) VALUES (?, ?, ?)")
-        .run(size, winnerName, winnerIsBot ? null : winnerId);
-    for (const id of playerIds) {
-        db.prepare("UPDATE players SET games_played = games_played + 1 WHERE id = ?").run(id);
-    }
-    db.prepare("UPDATE players SET games_won = games_won + 1 WHERE id = ?").run(winnerId);
+    inTransaction(() => {
+        addGame.run(size, winnerName, winnerIsBot ? null : winnerId);
+        for (const id of playerIds) addGamePlayed.run(id);
+        addGameWon.run(winnerId);
+    });
 }
 
 export function saveSeen(playerIds: string[], questionKey: string): void {
-
-    for (const id of playerIds) {
-        db.prepare("INSERT OR REPLACE INTO seen_questions (player_id, question_key, seen_at) VALUES (?, ?, ?)")
-            .run(id, questionKey, Date.now());
-    }
+    inTransaction(() => {
+        for (const id of playerIds) markSeen.run(id, questionKey, Date.now());
+    });
 }
 
 // Question key -> when one of these players last saw it. Questions nobody saw are not in here.
 export function getSeen(playerIds: string[]): Map<string, number> {
-
     const seen = new Map<string, number>();
     for (const id of playerIds) {
-        const rows = db.prepare("SELECT question_key, seen_at FROM seen_questions WHERE player_id = ?").all(id);
-        for (const row of rows) {
+        for (const row of listSeen.all(id)) {
             const key = row.question_key as string;
             seen.set(key, Math.max(seen.get(key) ?? 0, row.seen_at as number));
         }
@@ -73,29 +110,17 @@ export function getSeen(playerIds: string[]): Map<string, number> {
     return seen;
 }
 
-// The super easy categories have their own level, so they don't change the bots in the other ones
-function levelTable(easy: boolean): string {
-    return easy ? "easy_bot_levels" : "bot_levels";
-}
-
 // 0 for somebody who never played a bot
 export function getBotLevel(playerId: string, easy: boolean): number {
-
-    const row = db.prepare("SELECT level FROM " + levelTable(easy) + " WHERE player_id = ?").get(playerId);
+    const row = (easy ? easyLevel : normalLevel).read.get(playerId);
     return row ? row.level as number : 0;
 }
 
 export function changeBotLevel(playerId: string, easy: boolean, change: number): void {
-
-    const level = Math.max(-5, Math.min(5, getBotLevel(playerId, easy) + change));
-    db.prepare("INSERT OR REPLACE INTO " + levelTable(easy) + " (player_id, level) VALUES (?, ?)").run(playerId, level);
+    const level = Math.max(-highestBotLevel, Math.min(highestBotLevel, getBotLevel(playerId, easy) + change));
+    (easy ? easyLevel : normalLevel).write.run(playerId, level);
 }
 
-export function getLeaderboard(): object[] {
-
-    return db.prepare(`
-        SELECT name, games_won AS gamesWon, games_played AS gamesPlayed, duels_won AS duelsWon, duels_lost AS duelsLost
-        FROM players WHERE games_played > 0
-        ORDER BY games_won DESC, duels_won DESC LIMIT 20
-    `).all();
+export function getLeaderboard(): LeaderboardRow[] {
+    return bestPlayers.all() as LeaderboardRow[];
 }
