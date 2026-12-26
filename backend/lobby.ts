@@ -1,7 +1,9 @@
 // Keeps track of all rooms and of which player is in which room. Every browser message ends up here.
 
-import { Room, normalTiming, type RoomEvents, type Timing } from "./room.ts";
+import { Room, type RoomEvents } from "./room.ts";
 import { categories } from "./questions.ts";
+import { pickRandom } from "./shuffle.ts";
+import { normalTiming, type Timing } from "./timing.ts";
 import { boardSizes, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
 
 const maxRooms = 500;
@@ -13,6 +15,8 @@ export class Lobby {
 
     rooms = new Map<string, Room>();
     roomOfPlayer = new Map<string, Room>();
+    graceTimers = new Map<string, NodeJS.Timeout>();        // running for everybody who just lost their connection
+    emptyTimers = new Map<string, NodeJS.Timeout>();        // room code -> when to check if anybody is still there
     colorOfPlayer = new Map<string, number>();      // what they asked for, used when they join a room
     events: RoomEvents;
     timing: Timing;
@@ -27,11 +31,11 @@ export class Lobby {
     }
 
     makeCode(): string {
-        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";       // no I and O, they look like 1 and 0
+        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ".split("");       // no I and O, they look like 1 and 0
         while (true) {
             let code = "";
             for (let i = 0; i < 4; i++) {
-                code += letters[Math.floor(Math.random() * letters.length)];
+                code += pickRandom(letters);
             }
             if (!this.rooms.has(code)) return code;
         }
@@ -73,12 +77,23 @@ export class Lobby {
     closeIfEmpty(room: Room): void {
         // someone may still be on their way back, as long as they did not press leave
         const someoneMayReturn = room.players.some((player) => this.roomOfPlayer.get(player.id) === room);
-        if (someoneMayReturn) return;
+        if (someoneMayReturn) return this.closeLaterIfEmpty(room);
         this.close(room);
+    }
+
+    // Counts from the last time somebody went away
+    closeLaterIfEmpty(room: Room): void {
+        clearTimeout(this.emptyTimers.get(room.code));
+        this.emptyTimers.set(room.code, setTimeout(() => {
+            this.emptyTimers.delete(room.code);
+            if (!room.hasConnectedHumans()) this.close(room);
+        }, emptyRoomMs).unref());
     }
 
     close(room: Room): void {
         room.clearTimers();
+        clearTimeout(this.emptyTimers.get(room.code));
+        this.emptyTimers.delete(room.code);
         this.rooms.delete(room.code);
         for (const player of room.players) {
             if (this.roomOfPlayer.get(player.id) === room) {
@@ -88,6 +103,8 @@ export class Lobby {
     }
 
     connected(playerId: string): void {
+        clearTimeout(this.graceTimers.get(playerId));
+        this.graceTimers.delete(playerId);
         const room = this.roomOfPlayer.get(playerId);
         if (room) room.setConnected(playerId, true);
     }
@@ -98,15 +115,12 @@ export class Lobby {
         if (!room) return;
         room.setConnected(playerId, false);
 
-        setTimeout(() => {
-            const player = room.getPlayer(playerId);
-            const stillGone = this.roomOfPlayer.get(playerId) === room && player && !player.connected;
-            if (stillGone && room.phase === "lobby") this.leave(playerId);
-        }, lobbyGraceMs).unref();
+        this.graceTimers.set(playerId, setTimeout(() => {
+            this.graceTimers.delete(playerId);
+            if (this.roomOfPlayer.get(playerId) === room && room.phase === "lobby") this.leave(playerId);
+        }, lobbyGraceMs).unref());
 
-        setTimeout(() => {
-            if (this.rooms.get(room.code) === room && !room.hasConnectedHumans()) this.close(room);
-        }, emptyRoomMs).unref();
+        this.closeLaterIfEmpty(room);
     }
 
     handle(playerId: string, name: string, message: ClientMessage): void {

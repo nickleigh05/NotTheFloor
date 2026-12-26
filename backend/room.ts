@@ -6,79 +6,21 @@
 //                                                                             -> randomizer ...  (return)
 //   when two players are left:  finalPick -> intro -> duel -> duelOver -> intro ... -> gameOver
 
-import {
-    clock, createDuel, getWinner, isLocked, pass, submitAnswer, tickDown,
-    type DuelState, type whichPlayer,
-} from "./gameLogic.ts";
+import { createDuel, getWinner, isLocked, otherSide, pass, switchTurn, tickDown, unlock, type Side } from "./gameLogic.ts";
 import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
-import { categories, otherAnswers, QuestionDeck, shuffle, type Question } from "./questions.ts";
-import { countSquares, createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
-import { figureColors, type DuelView, type Phase, type RoomView, type ServerMessage } from "../shared/protocol.ts";
+import { botAnswer, nextBot, slowestAnswerMs, thinkingMs } from "./bots.ts";
+import { categories, otherAnswers, type Question } from "./questions.ts";
+import { QuestionDeck } from "./questionDeck.ts";
+import { createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
+import { phaseMsLeft, viewRoom, type Duel, type Final, type Player } from "./roomState.ts";
+import { pickRandom, shuffle } from "./shuffle.ts";
+import { normalTiming, type Timing } from "./timing.ts";
+import { figureColors, type Phase, type ServerMessage } from "../shared/protocol.ts";
 
-const botMissChance = 0.4;      // how often a bot doesn't know the answer. Then it passes or says something wrong
-const easyBotMissChance = 0.1;  // the same for the super easy categories, where everybody knows nearly everything
-const easyBotSpeed = 0.65;      // bots need less time there too. Together this is about 50/50 against an average player
-const botLevelStep = 1.25;      // one level up = bots think 1.25 times faster
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForBoost = 3;         // three duels in a row without returning to the floor
-
-export type Timing = {
-    duelClock: number;
-    publicLobby: number;
-    randomizer: number;
-    challenge: number;
-    intro: number;
-    duelOver: number;
-    decision: number;
-    absent: number;             // how long to wait for bots and disconnected players
-    botThink: number;           // slowest bot answer at level 0, see bot_levels in schema.sql
-};
-
-export const normalTiming: Timing = {
-    duelClock: clock,
-    publicLobby: 45000,
-    randomizer: 4000,
-    challenge: 25000,
-    intro: 6500,                // time to walk up to the podium
-    duelOver: 6500,
-    decision: 15000,
-    absent: 1200,
-    botThink: 12000,            // easy at first, the bots get faster when you win
-};
-
-type Player = {
-    id: string;
-    name: string;
-    color: number;
-    isBot: boolean;
-    botSkill: number;           // 0 = slow, 1 = fast
-    connected: boolean;
-    categoryId: string | null;
-    eliminated: boolean;
-    hasDueled: boolean;
-    streak: number;
-    hasBoost: boolean;
-    duelsWon: number;
-    place: number | null;
-};
-
-type Duel = {
-    state: DuelState;           // side A is the challenger, side B the defender
-    ids: Record<whichPlayer, string>;
-    boosted: Record<whichPlayer, boolean>;
-    categoryId: string;
-    deck: QuestionDeck;
-    question: Question | null;
-    botThink: number;           // slowest answer of a bot in this duel
-    lastTickMs: number;
-    winnerId: string | null;
-};
-
-type Final = {
-    round: number;
-    wins: Record<string, number>;
-    unplayed: string[];         // the finalists' two categories, removed once played
-};
+const winsForFinal = 2;         // the final is best of three
+const fullLobbyMs = 10000;      // a public room with no free squares doesn't have to wait any longer
 
 export type RoomEvents = {
     send: (playerId: string, message: ServerMessage) => void;
@@ -90,16 +32,11 @@ export type RoomEvents = {
     changeBotLevel: (playerId: string, easy: boolean, change: number) => void;
 };
 
-const botNames = shuffle([
-    "Robo Lowe", "Trivia Tina", "Buzzer Bob", "Quick Quinn", "Fact Fiona", "Clock Carl", "Know-It-Noel", "Guess Gus",
-    "Brainy Bea", "Tile Tyler", "Passing Pat", "Speedy Sam", "Last Second Lou", "Clever Cleo", "Doubtful Dan", "Hint Hannah",
-    "Wild Guess Wes", "Smart Marge", "Floor Flo", "Puzzle Pete", "Category Cat", "Random Randy", "Encyclo Pia", "Countdown Cora",
-]);
-
-let nextBotNumber = 1;
-
-function other(side: whichPlayer): whichPlayer {
-    return side === "A" ? "B" : "A";
+function newPlayer(id: string, name: string, isBot: boolean, color: number): Player {
+    return {
+        id: id, name: name, color: color, isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
+        eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
+    };
 }
 
 export class Room {
@@ -158,7 +95,7 @@ export class Room {
     }
 
     sendState(): void {
-        this.broadcast({ type: "state", room: this.view() });
+        this.broadcast({ type: "state", room: viewRoom(this, performance.now()) });
     }
 
     fail(playerId: string, message: string): void {
@@ -202,14 +139,11 @@ export class Room {
         if (free.includes(wanted)) return wanted;
         const easyToTellApart = free.filter((color) => color < 10);
         const choices = easyToTellApart.length > 0 ? easyToTellApart : free;
-        return choices[Math.floor(Math.random() * choices.length)];
+        return pickRandom(choices);
     }
 
     addPlayer(id: string, name: string, isBot: boolean, wantedColor: number = -1): void {
-        this.players.push({
-            id: id, name: name, color: this.pickColor(wantedColor), isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
-            eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
-        });
+        this.players.push(newPlayer(id, name, isBot, this.pickColor(wantedColor)));
         if (this.hostId === "") {
             this.hostId = id;
         }
@@ -217,7 +151,7 @@ export class Room {
             return;
         }
         if (this.isPublic && this.players.length === this.size) {
-            this.setPhase("lobby", Math.min(10000, this.timing.publicLobby), () => this.startGame());
+            this.setPhase("lobby", Math.min(fullLobbyMs, this.timing.publicLobby), () => this.startGame());
         } else if (this.isPublic && this.phaseEndsMs === null) {
             this.openLobby();
         } else {
@@ -250,9 +184,8 @@ export class Room {
 
     startGame(): void {
         while (this.players.length < this.size) {
-            const name = botNames[nextBotNumber % botNames.length];
-            this.addPlayer("bot-" + nextBotNumber, name, true);
-            nextBotNumber++;
+            const bot = nextBot();
+            this.addPlayer(bot.id, bot.name, true);
         }
 
         const taken = this.players.map((player) => player.categoryId);
@@ -268,16 +201,8 @@ export class Room {
     }
 
     playAgain(): void {
-        this.players = this.players.filter((player) => !player.isBot && player.connected);
-        for (const player of this.players) {
-            player.categoryId = null;
-            player.eliminated = false;
-            player.hasDueled = false;
-            player.streak = 0;
-            player.hasBoost = false;
-            player.duelsWon = 0;
-            player.place = null;
-        }
+        this.players = this.players.filter((player) => !player.isBot && player.connected)
+            .map((player) => newPlayer(player.id, player.name, false, player.color));
         this.floor = null;
         this.challengerId = null;
         this.duel = null;
@@ -293,9 +218,9 @@ export class Room {
     runRandomizer(): void {
         const fresh = this.alive().filter((player) => !player.hasDueled);
         const pool = fresh.length > 0 ? fresh : this.alive();
-        this.challengerId = pool[Math.floor(Math.random() * pool.length)].id;
+        const picked = pickRandom(pool);
+        this.challengerId = picked.id;
         this.duel = null;
-        const picked = this.getPlayer(this.challengerId)!;
         this.setPhase("randomizer", picked.isBot ? this.timing.randomizer / 2 : this.timing.randomizer, () => this.askForChallenge());
     }
 
@@ -303,8 +228,7 @@ export class Room {
         const challenger = this.getPlayer(this.challengerId)!;
         this.duel = null;
         this.setPhase("challenge", this.waitFor(challenger, this.timing.challenge), () => {
-            const options = getNeighbors(this.floor!, challenger.id);
-            this.startIntro(challenger.id, options[Math.floor(Math.random() * options.length)]);
+            this.startIntro(challenger.id, pickRandom(getNeighbors(this.floor!, challenger.id)));
         });
     }
 
@@ -320,16 +244,15 @@ export class Room {
         const defender = this.getPlayer(defenderId)!;
         const easy = categories.get(categoryId)!.easy;
         const botLevel = this.events.getBotLevel(challenger.isBot ? defenderId : challengerId, easy);
-        const slowestBot = easy ? this.timing.botThink * easyBotSpeed : this.timing.botThink;
         this.challengerId = challengerId;
         this.duel = {
-            state: createDuel(challenger.name, defender.name, this.timing.duelClock, this.timing.duelClock),
+            state: createDuel(this.timing.duelClock, this.timing.duelClock),
             ids: { A: challengerId, B: defenderId },
             boosted: { A: false, B: false },
             categoryId: categoryId,
             deck: new QuestionDeck(categoryId, this.events.getSeen([challengerId, defenderId])),
             question: null,
-            botThink: slowestBot / Math.pow(botLevelStep, botLevel),
+            slowestBotMs: slowestAnswerMs(this.timing.botThink, botLevel, easy),
             lastTickMs: 0,
             winnerId: null,
         };
@@ -354,10 +277,7 @@ export class Room {
         player.hasBoost = false;
         duel.boosted[duel.ids.A === playerId ? "A" : "B"] = true;
         const time = this.timing.duelClock;
-        duel.state = createDuel(
-            duel.state.players.A.name, duel.state.players.B.name,
-            duel.boosted.A ? time + boostMs : time, duel.boosted.B ? time + boostMs : time,
-        );
+        duel.state = createDuel(duel.boosted.A ? time + boostMs : time, duel.boosted.B ? time + boostMs : time);
         this.sendState();
     }
 
@@ -402,33 +322,25 @@ export class Room {
         const duel = this.duel!;
         clearTimeout(this.duelTimer);
         clearTimeout(this.botTimer);
-        const msLeft = duel.state.players[duel.state.activePlayer].remainingMs;
+        const msLeft = duel.state.remainingMs[duel.state.activeSide];
         this.duelTimer = setTimeout(() => {
             if (!this.advanceClock()) this.scheduleDuelTimers();    // the timer fired a hair early
         }, Math.ceil(msLeft));
 
-        const active = this.getPlayer(duel.ids[duel.state.activePlayer])!;
+        const active = this.getPlayer(duel.ids[duel.state.activeSide])!;
         if (active.isBot && duel.question) {
-            const fastest = duel.botThink / 4;
-            const slowest = duel.botThink * (1 - active.botSkill / 2);
-            this.botTimer = setTimeout(() => this.botMove(active), fastest + Math.random() * (slowest - fastest));
+            this.botTimer = setTimeout(() => this.botMove(active), thinkingMs(duel.slowestBotMs, active.botSkill));
         }
     }
 
     botMove(bot: Player): void {
         const duel = this.duel!;
         const question = duel.question!;
-        const missChance = categories.get(duel.categoryId)!.easy ? easyBotMissChance : botMissChance;
-        if (Math.random() >= missChance) {
-            this.guess(bot.id, [question.answers[0]]);
-        } else if (Math.random() < 0.5) {
-            this.pass(bot.id);
-        } else {
-            const wrong = shuffle(duel.deck.questions).find((other) => other.answers[0] !== question.answers[0])!;
-            this.guess(bot.id, [wrong.answers[0]]);
-            // still the same question, so the bot has to think again
-            if (this.isActive(bot.id) && duel.question === question) this.scheduleDuelTimers();
-        }
+        const answer = botAnswer(question, duel.deck.questions, categories.get(duel.categoryId)!.easy);
+        if (answer === null) return this.pass(bot.id);
+        this.guess(bot.id, [answer]);
+        // wrong, so it is still the same question and the bot has to think again
+        if (this.isActive(bot.id) && duel.question === question) this.scheduleDuelTimers();
     }
 
     reveal(question: Question, reason: "correct" | "pass" | "timeout"): void {
@@ -436,7 +348,7 @@ export class Room {
     }
 
     isActive(playerId: string): boolean {
-        return this.phase === "duel" && this.duel!.ids[this.duel!.state.activePlayer] === playerId;
+        return this.phase === "duel" && this.duel!.ids[this.duel!.state.activeSide] === playerId;
     }
 
     guess(playerId: string, guesses: string[]): void {
@@ -472,7 +384,7 @@ export class Room {
 
         const duel = this.duel!;
         this.reveal(duel.question!, "correct");
-        duel.state = submitAnswer(duel.state, true, performance.now());
+        duel.state = switchTurn(duel.state);
         duel.question = this.nextQuestion();
         this.scheduleDuelTimers();
         this.sendState();
@@ -489,7 +401,7 @@ export class Room {
         this.scheduleDuelTimers();
         this.unlockTimer = setTimeout(() => {
             if (this.advanceClock()) return;
-            duel.state.lockedUntilMs = 0;
+            duel.state = unlock(duel.state);
             duel.question = this.nextQuestion();
             this.scheduleDuelTimers();
             this.sendState();
@@ -500,10 +412,10 @@ export class Room {
 
     // ======================================= after the duel =======================================
 
-    finishDuel(side: whichPlayer): void {
+    finishDuel(side: Side): void {
         const duel = this.duel!;
         const winner = this.getPlayer(duel.ids[side])!;
-        const loser = this.getPlayer(duel.ids[other(side)])!;
+        const loser = this.getPlayer(duel.ids[otherSide(side)])!;
         duel.winnerId = winner.id;
         duel.question = null;
         winner.duelsWon++;
@@ -598,7 +510,7 @@ export class Room {
         final.wins[winner.id]++;
         this.challengerId = winner.id;      // the round winner goes first in the next round
 
-        if (final.wins[winner.id] === 2) {
+        if (final.wins[winner.id] === winsForFinal) {
             winner.place = 1;
             loser.place = 2;
             loser.eliminated = true;
@@ -606,7 +518,7 @@ export class Room {
         }
 
         this.setPhase("duelOver", this.timing.duelOver, () => {
-            if (final.wins[winner.id] === 2) {
+            if (final.wins[winner.id] === winsForFinal) {
                 this.finishGame(winner);
                 return;
             }
@@ -618,8 +530,7 @@ export class Room {
             // round 3: mystery category that nobody owns, random player goes first
             this.challengerId = Math.random() < 0.5 ? winner.id : loser.id;
             const owned = this.players.map((player) => player.categoryId);
-            const mystery = shuffle(Array.from(categories.keys()).filter((id) => !owned.includes(id)));
-            this.startFinalRound(mystery[0]);
+            this.startFinalRound(pickRandom(Array.from(categories.keys()).filter((id) => !owned.includes(id))));
         });
     }
 
@@ -664,65 +575,8 @@ export class Room {
         }
     }
 
-
-    // ======================================= what the browser sees =======================================
-
     // Time until the phase ends by itself, null = no limit
     msLeft(): number | null {
-        return this.phaseEndsMs === null ? null : Math.max(0, Math.round(this.phaseEndsMs - performance.now()));
-    }
-
-    // Never put an answer in here
-    view(): RoomView {
-        const now = performance.now();
-        let options: string[] = [];
-        if (this.phase === "challenge") options = getNeighbors(this.floor!, this.challengerId!);
-        if (this.phase === "finalPick") options = this.final!.unplayed;
-
-        return {
-            code: this.code,
-            isPublic: this.isPublic,
-            size: this.size,
-            hostId: this.hostId,
-            phase: this.phase,
-            phaseMsLeft: this.msLeft(),
-            players: this.players.map((player) => ({
-                id: player.id,
-                name: player.name,
-                color: player.color,
-                isBot: player.isBot,
-                connected: player.connected,
-                categoryId: player.categoryId,
-                eliminated: player.eliminated,
-                squares: this.floor ? countSquares(this.floor, player.id) : 0,
-                streak: player.streak,
-                hasBoost: player.hasBoost,
-                duelsWon: player.duelsWon,
-                place: player.place,
-            })),
-            owners: this.floor ? this.floor.owners : [],
-            challengerId: this.challengerId,
-            options: options,
-            duel: this.duel ? this.duelView(this.duel, now) : null,
-            final: this.final ? { round: this.final.round, wins: this.final.wins } : null,
-            winnerId: this.winnerId,
-        };
-    }
-
-    duelView(duel: Duel, now: number): DuelView {
-        // the active clock is only updated on events, so subtract what passed since then
-        const live = this.phase === "duel" ? tickDown(duel.state, now - duel.lastTickMs) : duel.state;
-        const question = duel.question;
-        return {
-            categoryId: duel.categoryId,
-            challenger: { playerId: duel.ids.A, remainingMs: Math.round(live.players.A.remainingMs), boosted: duel.boosted.A },
-            defender: { playerId: duel.ids.B, remainingMs: Math.round(live.players.B.remainingMs), boosted: duel.boosted.B },
-            activePlayerId: duel.ids[duel.state.activePlayer],
-            question: question
-                ? { id: question.id, kind: question.kind, prompt: question.prompt, clue: question.clue, imageUrl: question.imageUrl }
-                : null,
-            lockedMs: Math.max(0, Math.round(duel.state.lockedUntilMs - now)),
-            winnerId: duel.winnerId,
-        };
+        return phaseMsLeft(this, performance.now());
     }
 }

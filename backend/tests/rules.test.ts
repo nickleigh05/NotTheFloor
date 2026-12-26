@@ -1,11 +1,12 @@
-// The rules that are easy to break by accident.
+// The rules that are easy to break by accident. Only uses text categories by name, so it also works without the photos.
 
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkGuess, checkSpeech, saidPass } from "../answers.ts";
 import { createDuel, getWinner, tickDown } from "../gameLogic.ts";
 import { createFloor, getNeighbors, takeTerritory } from "../floor.ts";
-import { categories, otherAnswers, QuestionDeck } from "../questions.ts";
+import { categories, otherAnswers } from "../questions.ts";
+import { QuestionDeck } from "../questionDeck.ts";
 import { cleanCredit, removeVowels, scramble } from "../content/parse.ts";
 
 test("guesses are forgiving but not careless", () => {
@@ -48,8 +49,8 @@ test("part of a long answer is enough", () => {
 
     // one word is enough when it is rare and fits nothing else
     const answersOf = (categoryId: string, shown: string) => categories.get(categoryId)!.questions.find((question) => question.answers[0] === shown)!.answers;
-    assert.ok(answersOf("wild-animals", "Komodo dragon").includes("komodo"));
-    assert.ok(!answersOf("flags", "South Africa").includes("south"));
+    assert.ok(answersOf("mythology", "Paul Bunyan").includes("bunyan"));
+    assert.ok(!answersOf("whats-the-link", "South Park").includes("south"));
     assert.ok(!answersOf("emoji-words", "White House").includes("white"));
 });
 
@@ -100,7 +101,7 @@ test("photo credits are short and readable", () => {
 });
 
 test("the player who runs out of time loses", () => {
-    assert.equal(getWinner(tickDown(createDuel("Ann", "Bob"), 45000)), "B");
+    assert.equal(getWinner(tickDown(createDuel(45000, 45000), 45000)), "B");
 });
 
 test("territory and neighbors", () => {
@@ -148,13 +149,13 @@ test("Video Games is not the same type of question every time", () => {
 });
 
 test("questions a player has already seen come last", () => {
-    const dogs = categories.get("dogs")!.questions;
+    const quotes = categories.get("movie-quotes")!.questions;
     const seen = new Map<string, number>();
-    for (const question of dogs.slice(0, 13)) {
+    for (const question of quotes.slice(0, 13)) {
         seen.set(question.key, 1);
     }
 
-    const deck = new QuestionDeck("dogs", seen);
+    const deck = new QuestionDeck("movie-quotes", seen);
     for (let i = 0; i < 25; i++) {
         const question = deck.next();
         assert.ok(!seen.has(question.key), question.answers[0] + " was already seen");

@@ -1,5 +1,7 @@
 // Turns the one-line question format into pieces.
 
+import { shuffle } from "../shuffle.ts";
+
 export function splitAnswers(text: string): string[] {
     return text.split("|").map((answer) => answer.trim()).filter((answer) => answer !== "");
 }
@@ -20,17 +22,9 @@ export function parseTextLine(line: string): { clue: string; answers: string[] }
 
 // "Castle" -> "TLSCEA", never the word itself
 export function scramble(word: string): string {
-    const letters = word.toUpperCase().split("");
-    let mixed = letters.join("");
-    while (mixed === word.toUpperCase()) {
-        for (let i = letters.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            const temp = letters[i];
-            letters[i] = letters[j];
-            letters[j] = temp;
-        }
-        mixed = letters.join("");
-    }
+    const original = word.toUpperCase();
+    let mixed = original;
+    while (mixed === original) mixed = shuffle(original.split("")).join("");
     return mixed;
 }
 

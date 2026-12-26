@@ -10,7 +10,7 @@ import WebSocket from "ws";
 import { categories } from "../questions.ts";
 import type { ClientMessage, PublicRoom, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
-const port = 3987;
+const port = 20000 + process.pid % 10000;       // a different one every time, so two runs don't get in each other's way
 const folder = mkdtempSync(join(tmpdir(), "notthefloor-"));
 let server: ChildProcess;
 
@@ -130,9 +130,9 @@ test("whole games", { concurrency: true }, async (t) => {
             bob.send({ type: "joinRoom", code: ann.room!.code.toLowerCase() });
             await until(() => ann.room!.players.length === 2, "Bob to join");
 
-            ann.send({ type: "chooseCategory", categoryId: "dogs" });
-            await until(() => ann.room!.players[0].categoryId === "dogs", "category");
-            bob.send({ type: "chooseCategory", categoryId: "dogs" });
+            ann.send({ type: "chooseCategory", categoryId: "movie-quotes" });
+            await until(() => ann.room!.players[0].categoryId === "movie-quotes", "category");
+            bob.send({ type: "chooseCategory", categoryId: "movie-quotes" });
             await until(() => bob.errors.length === 1, "taken category to be refused");
             bob.send({ type: "chooseColor", color: ann.room!.players[0].color });
             await until(() => bob.errors.length === 2, "taken color to be refused");

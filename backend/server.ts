@@ -7,7 +7,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
 import { changeBotLevel, findOrCreatePlayer, getBotLevel, getLeaderboard, getSeen, saveDuel, saveGame, saveSeen } from "./database.ts";
 import { Lobby } from "./lobby.ts";
-import { normalTiming, type Timing } from "./room.ts";
+import { timingAtSpeed } from "./timing.ts";
 import { listCategories } from "./questions.ts";
 import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
 
@@ -85,18 +85,7 @@ function send(playerId: string, message: ServerMessage): void {
 }
 
 // GAME_SPEED=10 makes everything ten times faster, for tests
-const speed = Number(process.env.GAME_SPEED ?? 1);
-const timing: Timing = {
-    duelClock: normalTiming.duelClock / speed,
-    publicLobby: normalTiming.publicLobby / speed,
-    randomizer: normalTiming.randomizer / speed,
-    challenge: normalTiming.challenge / speed,
-    intro: normalTiming.intro / speed,
-    duelOver: normalTiming.duelOver / speed,
-    decision: normalTiming.decision / speed,
-    absent: normalTiming.absent / speed,
-    botThink: normalTiming.botThink / speed,
-};
+const timing = timingAtSpeed(Number(process.env.GAME_SPEED ?? 1));
 
 const lobby = new Lobby({
     send: send, duelFinished: saveDuel, gameFinished: saveGame, questionShown: saveSeen, getSeen: getSeen,
