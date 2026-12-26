@@ -263,6 +263,33 @@ test("a public room is in the list, waits for people and can be joined", async (
     for (const player of [gus, hal, ida]) player.socket.close();
 });
 
+test("strangers can't break the server or bother other players", async () => {
+    const tooLong = await fetch("http://localhost:" + port + "/" + "a".repeat(300));
+    assert.equal(tooLong.status, 404);
+
+    const otherWebsite = new WebSocket("ws://localhost:" + port + "/ws", { origin: "https://example.com" });
+    let refused = false;
+    otherWebsite.on("error", () => { refused = true; });
+    await until(() => refused, "another website to be refused");
+
+    const jo = await connect("\u202E  Jo\u200B ");
+    const kim = await connect("Kim");
+    jo.send({ type: "createRoom", size: 4, isPublic: false });
+    await until(() => jo.room, "room");
+    assert.equal(jo.room!.players[0].name, "Jo", "invisible characters are gone");
+    kim.send({ type: "joinRoom", code: jo.room!.code });
+    await until(() => kim.room && jo.room!.players.length === 2, "Kim to join");
+
+    // asking for the room you are in is answered, but not sent to everybody else
+    const roomBefore = jo.room;
+    kim.room = null;
+    kim.send({ type: "joinRoom", code: roomBefore!.code });
+    await until(() => kim.room, "the room again");
+    assert.equal(jo.room, roomBefore);
+    jo.socket.close();
+    kim.socket.close();
+});
+
 test("results are saved", async () => {
     const board = await (await fetch("http://localhost:" + port + "/api/leaderboard")).json() as { gamesPlayed: number }[];
     assert.ok(board.length >= 9);

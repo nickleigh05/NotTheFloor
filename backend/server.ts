@@ -1,19 +1,21 @@
 // Starts everything: web server (images, categories, leaderboard, the frontend) and the WebSocket at /ws.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { createReadStream, statSync, type Stats } from "node:fs";
+import { createReadStream, readFileSync, statSync, type Stats } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { pipeline } from "node:stream";
+import { gzipSync } from "node:zlib";
 import { WebSocketServer, type WebSocket } from "ws";
 import {
     changeBotLevel, findOrCreatePlayer, getBotLevel, getLeaderboard, getSeen, loadTraffic, saveDuel, saveGame, saveSeen, saveTraffic,
 } from "./database.ts";
 import { isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
 import { Lobby } from "./lobby.ts";
-import { timingAtSpeed } from "./timing.ts";
-import { listCategories } from "./questions.ts";
+import { cleanName } from "./names.ts";
 import { logProblem, orElse } from "./problems.ts";
+import { listCategories } from "./questions.ts";
+import { timingAtSpeed } from "./timing.ts";
 import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -37,9 +39,31 @@ const fileTypes: Record<string, string> = {
 
 // ======================================= web server =======================================
 
+// What browsers may do with our page. It only uses its own files, and no other website can show it or use our photos
+const safetyHeaders: Record<string, string> = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; "
+        + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+    "Referrer-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+};
+
 function sendJson(response: ServerResponse, status: number, body: unknown): void {
-    response.writeHead(status, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+    response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     response.end(JSON.stringify(body));
+}
+
+const compressible = [".html", ".js", ".css", ".svg", ".json"];
+const compressed = new Map<string, { changedMs: number; body: Buffer }>();      // path -> the file, made smaller once
+
+function compress(path: string, changedMs: number): Buffer {
+    const known = compressed.get(path);
+    if (known && known.changedMs === changedMs) return known.body;
+    const body = gzipSync(readFileSync(path));
+    compressed.set(path, { changedMs: changedMs, body: body });
+    return body;
 }
 
 // Returns false if the file does not exist
@@ -53,13 +77,24 @@ function sendFile(request: IncomingMessage, response: ServerResponse, folder: st
         return false;       // not a possible file name, for example far too long
     }
     if (!stats || !stats.isFile()) return false;
+
+    // photos and /assets/ get a new name when they change, so browsers and Cloudflare can keep them
+    const neverChanges = folder === imageFolder || name.startsWith("/assets/");
+    response.setHeader("Content-Type", fileTypes[extname(path)] ?? "application/octet-stream");
+    response.setHeader("Cache-Control", neverChanges ? "public, max-age=31536000, immutable" : "no-cache");
+
+    if (compressible.includes(extname(path))) {
+        response.setHeader("Vary", "Accept-Encoding");
+        if (String(request.headers["accept-encoding"]).includes("gzip")) {
+            const body = compress(path, stats.mtimeMs);
+            limits.traffic.add(visitorOf(request), body.length);
+            response.writeHead(200, { "Content-Encoding": "gzip", "Content-Length": body.length });
+            response.end(body);
+            return true;
+        }
+    }
     limits.traffic.add(visitorOf(request), stats.size);
-    response.writeHead(200, {
-        "Content-Type": fileTypes[extname(path)] ?? "application/octet-stream",
-        "Content-Length": stats.size,
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": folder === imageFolder ? "public, max-age=86400" : "no-cache",
-    });
+    response.writeHead(200, { "Content-Length": stats.size });
     pipeline(createReadStream(path), response, () => {});       // also closes the file when the visitor stops halfway
     return true;
 }
@@ -89,9 +124,10 @@ function handleRequest(request: IncomingMessage, response: ServerResponse): void
     if (path === "/api/rooms") return sendJson(response, 200, lobby.publicRooms());
     if (path === "/api/leaderboard") return sendJson(response, 200, orElse([], () => getLeaderboard()));
 
-    // photo.jpg?1 and photo.jpg?2 are different files to Cloudflare, so its copy would never be used
+    // Only the exact address. To Cloudflare photo.jpg?1 and photo.jpg?2 are different files, so its copy would never be used
     const isImage = path.startsWith("/images/");
-    if ((isImage || path.startsWith("/assets/")) && request.url!.includes("?")) return sendJson(response, 400, { error: "Bad address" });
+    const isExact = request.url === path && normalize(path) === path;
+    if ((isImage || path.startsWith("/assets/")) && !isExact) return sendJson(response, 404, { error: "Not found" });
 
     if (isImage) {
         if (!sendFile(request, response, imageFolder, path.slice("/images/".length))) sendJson(response, 404, { error: "Not found" });
@@ -102,6 +138,7 @@ function handleRequest(request: IncomingMessage, response: ServerResponse): void
 }
 
 const server = createServer((request, response) => {
+    for (const [name, value] of Object.entries(safetyHeaders)) response.setHeader(name, value);
     try {
         handleRequest(request, response);
     } catch (error) {
@@ -167,8 +204,15 @@ function send(playerId: string, message: ServerMessage): void {
     connection.socket.send(text);
 }
 
+// Browsers say which website opened the connection. Other programs say nothing
+function isOurPage(request: IncomingMessage): boolean {
+    const origin = request.headers.origin;
+    return origin === undefined || (URL.canParse(origin) && new URL(origin).host === request.headers.host);
+}
+
 // Asked before every new connection
 function mayConnect(request: IncomingMessage): boolean {
+    if (!isOurPage(request)) return false;
     const visitor = visitorOf(request);
     if (meter.isUsedUp() || limits.traffic.isOver(visitor) || !limits.newConnections.add(visitor)) return false;
     return webSockets.clients.size < maxConnections && !limits.openGames.isFull(visitor);
@@ -193,12 +237,12 @@ const webSockets = new WebSocketServer({
 });
 
 function sayHello(socket: WebSocket, visitor: string, message: ClientMessage): Session | null {
-    if (message.type !== "hello" || typeof message.name !== "string" || message.name.trim() === "") {
+    const name = message.type === "hello" && typeof message.name === "string" ? cleanName(message.name) : "";
+    if (message.type !== "hello" || name === "") {
         socket.send(JSON.stringify({ type: "error", message: "Say hello with a name first" }));
         return null;
     }
     const token = typeof message.token === "string" ? message.token : undefined;
-    const name = message.name.trim().slice(0, 20);
     const player = orElse(null, () => findOrCreatePlayer(token, name, !limits.newPlayers.isOver(visitor)));
     if (!player) {
         socket.send(JSON.stringify({ type: "error", message: "The server can't add new players right now, try again later" }));

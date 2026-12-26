@@ -5,6 +5,10 @@ export type GuessResult = "correct" | "close" | "wrong";
 // Real words that are one or two letters away from an answer but mean something else.
 const notTypos = ["austria", "mouse", "cow", "viola"];
 
+// Comparing long texts takes long, and somebody could freeze the server with them
+const longestGuess = 80;        // letters. The longest answer has about 40
+const mostSpokenWords = 20;     // the last ones count
+
 // "It's a Golden-Retriever!" -> "golden retriever"
 export function normalize(text: string): string {
 
@@ -41,14 +45,14 @@ function isNumber(answer: string): boolean {
 // "maybe twenty four" -> "maybe 24". Expects normalized text.
 function numbersToDigits(text: string): string {
 
-    if (soundsLikeNumber[text]) return soundsLikeNumber[text];
+    if (Object.hasOwn(soundsLikeNumber, text)) return soundsLikeNumber[text];
 
     const result: string[] = [];
     let total = -1;         // the number being read, -1 = none
     let room = 0;           // what can still be added: after "twenty" less than 10, after "hundred" less than 100
 
     for (const word of text.split(" ")) {
-        const value = numberWords[word];
+        const value = Object.hasOwn(numberWords, word) ? numberWords[word] : undefined;     // not "constructor", which every object has
         if (value !== undefined) {
             if (total !== -1 && value > 0 && value < room) {
                 total += value;
@@ -151,7 +155,7 @@ function isPartOf(guess: string[], answer: string): boolean {
 export function checkGuess(guess: string, accepted: string[], otherAnswers: string[]): GuessResult {
 
     const guessKey = toKey(guess);
-    if (guessKey === "") {
+    if (guessKey === "" || guessKey.length > longestGuess) {
         return "wrong";
     }
 
@@ -192,7 +196,10 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
     }
 
     for (const other of otherAnswers) {
-        if (countTypos(guessKey, toKey(other)) < bestTypos) {
+        const otherKey = toKey(other);
+        // every letter too many is a typo already, so this one can't be better
+        if (Math.abs(guessKey.length - otherKey.length) >= bestTypos) continue;
+        if (countTypos(guessKey, otherKey) < bestTypos) {
             return "wrong";
         }
     }
@@ -219,17 +226,18 @@ export type SpeechResult = { result: GuessResult; text: string };
 // group of words in it. Those must match exactly, or "I've got it" would count as a typo of "goat".
 export function checkSpeech(heard: string[], accepted: string[], otherAnswers: string[]): SpeechResult {
 
+    const acceptedKeys = accepted.map(toKey);
     for (const sentence of heard) {
         if (checkGuess(sentence, accepted, otherAnswers) === "correct") {
             return { result: "correct", text: sentence };
         }
         // for a number, "twenty four" has to become 24 first, or it would also count as 4
         const text = isNumber(accepted[0]) ? numbersToDigits(normalize(sentence)) : normalize(sentence);
-        const words = text.split(" ");
+        const words = text.split(" ").slice(-mostSpokenWords);
         for (let start = 0; start < words.length; start++) {
             for (let end = start + 1; end <= words.length; end++) {
                 const part = words.slice(start, end).join(" ");
-                if (accepted.some((answer) => toKey(answer) === toKey(part))) {
+                if (acceptedKeys.includes(toKey(part))) {
                     return { result: "correct", text: part };
                 }
             }
