@@ -16,6 +16,8 @@ browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLo
 | `backend/server.ts` | HTTP, WebSocket connections, who is connected |
 | `backend/lobby.ts` | Rooms, room codes, quick play, checking incoming messages |
 | `backend/room.ts` | One game: phases, timers, duels, the final |
+| `backend/quickDuel.ts` | 1 on 1: a room with two seats where one duel decides |
+| `backend/daily.ts` | The Daily Floor. Has nothing to do with rooms |
 | `backend/roomState.ts` | What a room remembers, and the part of it browsers may see |
 | `backend/bots.ts` | How fast bots are and how often they are wrong |
 | `backend/timing.ts` | How long every phase takes |
@@ -37,7 +39,8 @@ React and Vite, in `frontend/src`. The server sends the full state after every c
 | `connection.ts` | The WebSocket, reconnecting, the latest state (`useGame`) |
 | `store.ts` | A value outside of React that components can listen to. The connection, the microphone and your name use it |
 | `App.tsx` | Picks the screen that fits the phase |
-| `HomeScreen.tsx`, `LobbyScreen.tsx`, `FloorScreen.tsx`, `DuelScreen.tsx` | One screen each |
+| `HomeScreen.tsx`, `LobbyScreen.tsx`, `FloorScreen.tsx`, `DuelScreen.tsx`, `WaitingScreen.tsx` (1 on 1), `DailyScreen.tsx` | One screen each |
+| `AnswerForm.tsx`, `PlayAlong.tsx` | The box to answer in, for players and for the audience |
 | `JoinPages.tsx`, `RulesPage.tsx`, `CategoryPicker.tsx` | Parts of the home screen and the lobby |
 | `floorTexts.ts`, `duelTexts.ts` | What the floor and duel screens say in every situation |
 | `useSpokenAnswers.ts` | Connects the microphone to a duel |
@@ -58,6 +61,11 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **Public rooms wait for a second person.** Then a 45 second countdown starts, so an absent host can't keep strangers waiting. Quick play rooms count down right away.
 - **Empty squares become bots.** Duels between two bots are decided instantly.
 - **Bots adjust to you.** Beat one and bots get faster for you, lose and they get slower (`bot_levels`). So every duel against a bot ends up at 50/50. The categories marked `easy` have faster bots that miss less, and their own level (`easy_bot_levels`).
+- **The audience plays along in private.** Only you hear if your answer was right, so nobody at the podium gets help. It costs no message to the others.
+- **The Daily Floor is picked from the date.** Everybody gets the same nine questions without anything being stored. A new one starts at midnight in New York. The clock keeps running when you lose your connection, and you have one try.
+- **1 on 1 doesn't count as a floor won** on the leaderboard, only as a duel won. Nobody there after 15 seconds? Then you play a bot. Leaving means losing.
+- **A rude wrong guess is shown to the others as `****`.** Right and close answers are never hidden.
+- **Results don't wait for the disk** (`synchronous = NORMAL`). A power cut can lose the last few results, but a full server never freezes.
 - **Photos have random file names**, so the address does not give the answer away.
 
 ## Rules, from the US show

@@ -33,7 +33,18 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 | `finalPick` | `options` (category ids) | challenger: `chooseFinalCategory` |
 | `gameOver` | `winnerId` | host: `playAgain`; anyone: `leaveRoom` |
 
-People who are not in the duel receive everything too, so they can watch.
+People who are not in the duel receive everything too, so they can watch. When they send `guess` or `speech` they play along: only they
+get `playedAlong` back, and a right answer is worth one of their `crowdPoints`.
+
+### 1 on 1
+
+`quickDuel` puts you in a public room with `size` 2 (`duelSize`). It goes `lobby` (waiting, `phaseMsLeft` until a bot steps in) -> `intro` -> `duel`
+-> `gameOver`. `playAgain` asks for a rematch, which starts once both players have `wantsRematch`. Friends make the same kind of room with `createRoom`.
+
+### The Daily Floor
+
+Without a room: send `openDaily`, then `startDaily`. The server answers with `daily` after every change (`DailyView`): draw it like a `state`.
+Answer with `guess`, `speech` and `pass`. The categories are only in there once you start, and an answer once its square is over.
 
 ## Clocks
 

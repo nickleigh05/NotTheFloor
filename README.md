@@ -5,6 +5,9 @@ A browser game based on the TV show The Floor. Pick your expert category, duel y
 ![Two players at the podium in a duel, with the question on the giant screen](docs/screenshots/duel.png)
 
 - Play against bots, friends, or strangers in a public room, on a floor of 4, 9, 16 or 25 squares
+- 1 on 1: one quick duel against whoever is waiting, with a rematch
+- The Daily Floor: nine questions a day, the same for everybody, with a result to share
+- Out of the game? Answer along with the next duels for points
 - 200 categories: photos, close-ups, emojis, missing words, connections and more
 - Say your answers out loud, like on the show, or type them
 - One 3D TV studio, from the lobby to the final
@@ -29,10 +32,13 @@ Needs Node 24 or newer.
 
 ```
 npm install
-npm run images    # downloads the photos (about 340 MB), only needed once
+npm run images    # downloads the photos and makes them small, only needed once
 npm run build     # builds the page
 npm start         # play at http://localhost:3000
 ```
+
+`npm run images` uses [ImageMagick](https://imagemagick.org) to make the photos small, so they load fast and cost little traffic.
+It works without, but then some photos are 4 MB. Installed it later? Run `npm run images` again and restart the server.
 
 Answering out loud works in Chrome, Edge and Safari. In Firefox you can type.
 
