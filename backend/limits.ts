@@ -79,7 +79,7 @@ export const limits = {
     openSockets: new OpenCount(200),                // everything, a browser opens about 7
 };
 
-export const maxConnections = 1000;                 // everybody together
+export const maxConnections = 2000;                 // everybody together, enough for 1000 players of whom some are reconnecting
 export const maxRoomsPerVisitor = 20;
 
 

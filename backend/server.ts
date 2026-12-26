@@ -13,6 +13,7 @@ import {
 import { isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
 import { Lobby } from "./lobby.ts";
 import { normalTiming, type Timing } from "./room.ts";
+import { cleanName } from "./names.ts";
 import { listCategories } from "./questions.ts";
 import { logProblem, orElse } from "./problems.ts";
 import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
@@ -37,6 +38,17 @@ const fileTypes: Record<string, string> = {
 
 
 // ======================================= web server =======================================
+
+// What browsers may do with our page. It only uses its own files, and no other website can show it or use our photos
+const safetyHeaders: Record<string, string> = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; "
+        + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+    "Referrer-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+};
 
 function sendJson(response: ServerResponse, status: number, body: unknown): void {
     response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -126,6 +138,7 @@ function handleRequest(request: IncomingMessage, response: ServerResponse): void
 }
 
 const server = createServer((request, response) => {
+    for (const [name, value] of Object.entries(safetyHeaders)) response.setHeader(name, value);
     try {
         handleRequest(request, response);
     } catch (error) {
@@ -191,8 +204,15 @@ function send(playerId: string, message: ServerMessage): void {
     connection.socket.send(text);
 }
 
+// Browsers say which website opened the connection. Other programs say nothing
+function isOurPage(request: IncomingMessage): boolean {
+    const origin = request.headers.origin;
+    return origin === undefined || (URL.canParse(origin) && new URL(origin).host === request.headers.host);
+}
+
 // Asked before every new connection
 function mayConnect(request: IncomingMessage): boolean {
+    if (!isOurPage(request)) return false;
     const visitor = visitorOf(request);
     if (meter.isUsedUp() || limits.traffic.isOver(visitor) || !limits.newConnections.add(visitor)) return false;
     return webSockets.clients.size < maxConnections && !limits.openGames.isFull(visitor);
@@ -228,12 +248,12 @@ const webSockets = new WebSocketServer({
 });
 
 function sayHello(socket: WebSocket, visitor: string, message: ClientMessage): Session | null {
-    if (message.type !== "hello" || typeof message.name !== "string" || message.name.trim() === "") {
+    const name = message.type === "hello" && typeof message.name === "string" ? cleanName(message.name) : "";
+    if (message.type !== "hello" || name === "") {
         socket.send(JSON.stringify({ type: "error", message: "Say hello with a name first" }));
         return null;
     }
     const token = typeof message.token === "string" ? message.token : undefined;
-    const name = message.name.trim().slice(0, 20);
     const player = orElse(null, () => findOrCreatePlayer(token, name, !limits.newPlayers.isOver(visitor)));
     if (!player) {
         socket.send(JSON.stringify({ type: "error", message: "The server can't add new players right now, try again later" }));
