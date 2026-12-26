@@ -11,6 +11,7 @@ export type Timing = {
     intro: number;
     duelOver: number;
     decision: number;
+    twist: number;              // to see what happened: a golden square, or two swapped categories
     absent: number;             // how long to wait for bots and disconnected players
     botThink: number;           // slowest bot answer at level 0, see bot_levels in schema.sql
 };
@@ -24,6 +25,7 @@ export const normalTiming: Timing = {
     intro: 6500,                // time to walk up to the podium
     duelOver: 6500,
     decision: 15000,
+    twist: 4500,
     absent: 1200,
     botThink: 12000,            // easy at first, the bots get faster when you win
 };
@@ -39,6 +41,7 @@ export function timingAtSpeed(speed: number): Timing {
         intro: normalTiming.intro / speed,
         duelOver: normalTiming.duelOver / speed,
         decision: normalTiming.decision / speed,
+        twist: normalTiming.twist / speed,
         absent: normalTiming.absent / speed,
         botThink: normalTiming.botThink / speed,
     };

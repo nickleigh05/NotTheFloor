@@ -13,12 +13,15 @@ const emojiFont = '"Apple Color Emoji", "Segoe UI Emoji", "Game Emoji", sans-ser
 
 type Pen = CanvasRenderingContext2D;
 
+const blueWall = ["#1a6dff", "#0a4fc4", "#04205c"];
+const goldWall = ["#d9a441", "#8f5d10", "#2e1b02"];      // darker than the yellow that means "your turn"
+
 // The blue tile wall of the show, brighter in the middle
-function paintWall(pen: Pen, strength: number): void {
+function paintWall(pen: Pen, strength: number, colors: string[] = blueWall): void {
     const glow = pen.createRadialGradient(width / 2, height * 0.45, 60, width / 2, height / 2, width * 0.62);
-    glow.addColorStop(0, "#1a6dff");
-    glow.addColorStop(0.55, "#0a4fc4");
-    glow.addColorStop(1, "#04205c");
+    glow.addColorStop(0, colors[0]);
+    glow.addColorStop(0.55, colors[1]);
+    glow.addColorStop(1, colors[2]);
     pen.fillStyle = glow;
     pen.fillRect(0, 0, width, height);
     const size = 200;
@@ -198,13 +201,14 @@ export function createGiantScreen(anisotropy: number, calm: boolean): GiantScree
         if (content.type === "logo") {
             paintLogo(pen);
         } else if (content.type === "title") {
-            paintWall(pen, 0.6);
+            paintWall(pen, 0.6, content.golden ? goldWall : blueWall);
+            const soft = content.golden ? "#fff0c9" : "#cfe0ff";
             const top = content.emoji ? 300 : 210;
             if (content.emoji) paintEmoji(pen, "🤔", 215, 170);
             pen.fillStyle = "#ffffff";
-            paintText(pen, content.small, 120, content.emoji ? 40 : 60, width - 240, 90, { most: 66, weight: 650, color: "#cfe0ff", align: "center", spacing: 0 });
+            paintText(pen, content.small, 120, content.emoji ? 40 : 60, width - 240, 90, { most: 66, weight: 650, color: soft, align: "center", spacing: 0 });
             paintText(pen, content.big, 90, top, width - 180, 640 - top, { most: 210, weight: 900, color: "#ffffff", align: "center", spacing: 0 });
-            if (content.note !== "") paintText(pen, content.note, 120, 650, width - 240, 90, { most: 70, weight: 750, color: "#cfe0ff", align: "center", spacing: 0 });
+            if (content.note !== "") paintText(pen, content.note, 120, 650, width - 240, 90, { most: 70, weight: 750, color: soft, align: "center", spacing: 0 });
         } else if (content.type === "wait") {
             paintWall(pen, 0.4);
             if (content.answer !== "") {

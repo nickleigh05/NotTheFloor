@@ -1,8 +1,8 @@
 // Turns the state of the game into a picture for the 3D studio: who stands where, which shot, what is on the giant screen.
 
 import type { Game } from "./connection.ts";
-import { biggestBlock, litPlayer, lookOf } from "./floorLayout.ts";
-import { categoryName, findPlayer, isMyMove } from "./helpers.ts";
+import { biggestBlock, brightPlayers, goldenPlayer, litPlayer, lookOf } from "./floorLayout.ts";
+import { categoryName, findPlayer, isMyMove, isPicking } from "./helpers.ts";
 import { hasHumanDuel, type Show } from "./useShow.ts";
 import { duelSize, figureColors, type DailyView, type PlayerView, type RoomView } from "../../shared/protocol.ts";
 import type { Label, Mood, Person, ScreenContent, ShotName, StudioPicture } from "./studio/types.ts";
@@ -116,7 +116,11 @@ function chooseShot(game: Game, room: RoomView, show: Show, onStage: boolean): {
         }
         case "challenge":
             return isMyMove(room, game.playerId) ? { shot: "pick", focus: room.options.concat(game.playerId) } : { shot: "floor", focus: [] };
+        case "swapped":
+            return { shot: "pick", focus: brightPlayers(room) };
         case "intro":
+            // first a look at the golden square
+            if (room.duel!.isGolden && !show.late) return { shot: "pick", focus: [room.duel!.defender.playerId] };
             return { shot: !onStage ? "floor" : show.late ? "duel" : "walk", focus: [] };
         case "duel":
             return { shot: "duel", focus: [] };
@@ -136,9 +140,9 @@ export function gamePicture(game: Game, room: RoomView, show: Show): StudioPictu
     const choosing = inLobby && !(room.isPublic && room.size === duelSize);     // against a stranger the floor picks the category
     const size = Math.sqrt(owners.length);
     const myMove = isMyMove(room, game.playerId);
-    const picking = room.phase === "challenge" && myMove;
+    const picking = isPicking(room, game.playerId);
     const lit = inLobby ? game.playerId : litPlayer(room, show);
-    const lighting = { myId: game.playerId, lit: lit, options: room.phase === "challenge" ? room.options : [], iChoose: picking };
+    const lighting = { myId: game.playerId, lit: lit, options: brightPlayers(room), iChoose: picking, golden: goldenPlayer(room) };
     const look = (owner: string) => owner === "" ? "faded" as const : lookOf(owner, lighting);
 
     const labels: Label[] = Array.from(new Set(owners)).filter((owner) => owner !== "").map((owner) => {
@@ -163,7 +167,9 @@ export function gamePicture(game: Game, room: RoomView, show: Show): StudioPictu
     if (duel && activeId) active = activeId === duel.challenger.playerId ? "left" : "right";
 
     return {
-        roomCode: room.code, owners: owners, looks: owners.map(look), labels: labels, flipDelay: bigDuel && room.phase === "duelOver" ? 4200 : 400,
+        roomCode: room.code, owners: owners, looks: owners.map(look), labels: labels,
+        flipDelay: room.phase === "swapped" ? 600 : bigDuel && room.phase === "duelOver" ? 4200 : 400,
+        swapped: room.phase === "swapped" ? brightPlayers(room) : [],
         people: people, shot: shot, focus: focus, active: active, activeIsMe: isMe(activeId),
         myMove: myMove || (isMe(lit) && !inLobby && (room.phase === "duelOver" || room.phase === "gameOver" || (room.phase === "randomizer" && !show.spot))),
         screen: screenContent(game, room, bigDuel),
@@ -181,7 +187,8 @@ function screenContent(game: Game, room: RoomView, bigDuel: boolean): ScreenCont
         const first = nameOf(duel.challenger.playerId);
         const kind = game.categories.find((category) => category.id === duel.categoryId)?.kind;
         return {
-            type: "title", small: room.final ? "The final, round " + room.final.round : nameOf(duel.challenger.playerId) + " vs " + nameOf(duel.defender.playerId),
+            type: "title", golden: duel.isGolden,
+            small: duel.isGolden ? "★ The Golden Square ★" : room.final ? "The final, round " + room.final.round : nameOf(duel.challenger.playerId) + " vs " + nameOf(duel.defender.playerId),
             big: categoryName(game, duel.categoryId), note: first === "You" ? "You go first" : first + " goes first", emoji: kind === "emoji",
         };
     }

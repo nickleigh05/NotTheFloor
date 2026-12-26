@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { FloorBoard } from "./FloorBoard.tsx";
-import { litPlayer } from "./floorLayout.ts";
+import { brightPlayers, litPlayer } from "./floorLayout.ts";
 import { floorText } from "./floorTexts.ts";
 import { SoundButton } from "./SoundButton.tsx";
 import { StickFigure } from "./StickFigure.tsx";
-import { categoryName, findPlayer, isMyMove, ordinal, useElapsed } from "./helpers.ts";
+import { categoryName, findPlayer, isMyMove, isPicking, ordinal, pickMessage, useElapsed } from "./helpers.ts";
 import type { Show } from "./useShow.ts";
 import { duelSize, type RoomView } from "../../shared/protocol.ts";
 
@@ -19,6 +19,15 @@ function Actions({ game, room }: { game: Game; room: RoomView }) {
             <div className="actions">
                 <button className="button dark" onClick={() => send({ type: "decide", choice: "continue" })}>Duel another neighbor</button>
                 <button className="button quiet" onClick={() => send({ type: "decide", choice: "return" })}>Stop and wait</button>
+            </div>
+        );
+    }
+    if (room.phase === "prize" && myMove) {
+        return (
+            <div className="actions">
+                <button className="button dark" onClick={() => send({ type: "choosePrize", swapWith: null })}>
+                    {findPlayer(room, game.playerId)!.hasBoost ? "Keep my category" : "Take 5 extra seconds"}
+                </button>
             </div>
         );
     }
@@ -69,10 +78,10 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
     const secondsLeft = Math.ceil(Math.max(0, (room.phaseMsLeft ?? 0) - elapsed) / 1000);
     const { title, detail, celebrate } = floorText(game, room, show);
 
-    const picking = room.phase === "challenge" && myMove;
+    const picking = isPicking(room, game.playerId);
     // this screen can appear while you are still tapping Pass, so a button that ends your game has to wait
     const justLost = room.phase === "duelOver" && (room.duel?.challenger.playerId === game.playerId || room.duel?.defender.playerId === game.playerId);
-    const pick = (playerId: string) => send({ type: "challenge", opponentId: playerId });
+    const pick = (playerId: string) => send(pickMessage(room, playerId));
     const standing = room.players.filter((player) => !player.eliminated).sort((a, b) => b.squares - a.squares);
 
     return (
@@ -87,11 +96,11 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
             </header>
 
             <div className="view">
-                {flat && <FloorBoard game={game} room={room} lit={litPlayer(room, show)} options={room.phase === "challenge" ? room.options : []} onPick={picking ? pick : null} />}
+                {flat && <FloorBoard game={game} room={room} lit={litPlayer(room, show)} options={brightPlayers(room)} onPick={picking ? pick : null} />}
             </div>
 
             {picking ? (
-                <ul className="choices" aria-label="Who do you challenge?">
+                <ul className="choices" aria-label={room.phase === "prize" ? "Who do you swap categories with?" : "Who do you challenge?"}>
                     {room.options.map((id) => {
                         const rival = findPlayer(room, id)!;
                         return (

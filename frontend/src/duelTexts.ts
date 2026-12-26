@@ -17,10 +17,13 @@ export function duelTitle({ game, room, duel, flash, elapsed }: Situation, hurry
     const challenger = findPlayer(room, duel.challenger.playerId)!.name;
     if (room.phase !== "duel") {
         const iGoFirst = duel.challenger.playerId === game.playerId;
-        const seconds = room.phaseMsLeft === null ? "" : " starts in " + Math.max(1, Math.ceil((room.phaseMsLeft - elapsed) / 1000));
+        const seconds = Math.max(1, Math.ceil(((room.phaseMsLeft ?? 0) - elapsed) / 1000));
+        if (duel.isGolden) {
+            return { title: "★ The Golden Square!", detail: "The winner picks a prize. " + (iGoFirst ? "You go" : challenger + " goes") + " first in " + seconds + "." };
+        }
         return {
             title: iGoFirst ? "You go first" : challenger + " goes first" + (isDuelist(duel, game.playerId) ? ", then you" : ""),
-            detail: categoryName(game, duel.categoryId) + seconds,
+            detail: categoryName(game, duel.categoryId) + " starts in " + seconds,
         };
     }
 

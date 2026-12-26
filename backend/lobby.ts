@@ -217,6 +217,8 @@ export class Lobby {
                 return room.pass(playerId);
             case "decide":
                 return room.decide(playerId, message.choice);
+            case "choosePrize":
+                return room.choosePrize(playerId, message.swapWith);
             case "chooseFinalCategory":
                 return room.chooseFinalCategory(playerId, message.categoryId);
             case "playAgain":

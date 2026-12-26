@@ -38,6 +38,8 @@ export type ClientMessage =
                                                                 // Sent while the player is still talking, isFinal = they paused
     | { type: "pass" }                                          // phase "duel"
     | { type: "decide"; choice: "continue" | "return" }         // phase "decision", last winner only
+    | { type: "choosePrize"; swapWith: string | null }          // phase "prize", last winner only. Swap categories with this player,
+                                                                // null = keep yours and take the time boost
     | { type: "chooseFinalCategory"; categoryId: string }       // phase "finalPick"
     | { type: "playAgain" }                                     // phase "gameOver", host only. In a duel room both have to ask
     | { type: "openDaily" }                                     // not in a room. Shows the Daily Floor: ready, still running, or your result
@@ -64,6 +66,8 @@ export type Phase =
     | "intro"           // short countdown before the duel, boosts can be used
     | "duel"
     | "duelOver"        // shows who won the duel
+    | "prize"           // three wins in a row or the Golden Square: the winner swaps categories with one of `options`, or takes a time boost
+    | "swapped"         // shows whose categories were swapped
     | "decision"        // winner chooses: keep challenging, or return to the floor
     | "finalPick"       // two players left: one chooses which category is played first
     | "gameOver";
@@ -101,6 +105,7 @@ export type DuelistView = {
 
 export type DuelView = {
     categoryId: string;
+    isGolden: boolean;          // this was the hidden Golden Square, the winner picks a prize
     challenger: DuelistView;
     defender: DuelistView;
     activePlayerId: string;     // only this player's clock runs (and only in phase "duel")
@@ -108,6 +113,9 @@ export type DuelView = {
     lockedMs: number;           // how much of those 3 seconds is left
     winnerId: string | null;
 };
+
+// These two just swapped categories, the first one wanted it
+export type SwapView = { byId: string; withId: string };
 
 export type FinalView = {
     round: number;              // 1, 2 or 3
@@ -163,7 +171,9 @@ export type RoomView = {
     owners: string[];                   // owners[square] = player id, left to right, top to bottom. Empty in the lobby
     challengerId: string | null;        // whose move it is outside of duels
     options: string[];                  // phase "challenge": player ids that can be challenged.
+                                        // phase "prize": player ids to swap categories with
                                         // phase "finalPick": category ids to choose from
+    swap: SwapView | null;              // phase "swapped"
     duel: DuelView | null;
     final: FinalView | null;
     winnerId: string | null;

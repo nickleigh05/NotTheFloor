@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PlayerView, RoomView } from "../../shared/protocol.ts";
+import type { ClientMessage, PlayerView, RoomView } from "../../shared/protocol.ts";
 import type { Game } from "./connection.ts";
 
 // 1 -> 1st, 2 -> 2nd, 11 -> 11th
@@ -13,8 +13,17 @@ export function ordinal(place: number): string {
 // Is the game waiting for me right now? Your tile and the lights turn yellow.
 export function isMyMove(room: RoomView, myId: string): boolean {
     if (room.phase === "duel") return room.duel?.activePlayerId === myId;
-    const choosing = room.phase === "challenge" || room.phase === "decision" || room.phase === "finalPick";
+    const choosing = room.phase === "challenge" || room.phase === "prize" || room.phase === "decision" || room.phase === "finalPick";
     return choosing && room.challengerId === myId;
+}
+
+// Do I have to tap somebody on the floor: a rival, or who to swap categories with?
+export function isPicking(room: RoomView, myId: string): boolean {
+    return (room.phase === "challenge" || room.phase === "prize") && isMyMove(room, myId);
+}
+
+export function pickMessage(room: RoomView, playerId: string): ClientMessage {
+    return room.phase === "prize" ? { type: "choosePrize", swapWith: playerId } : { type: "challenge", opponentId: playerId };
 }
 
 export function findPlayer(room: RoomView, playerId: string | null): PlayerView | undefined {

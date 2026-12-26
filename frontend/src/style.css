@@ -14,6 +14,7 @@
     --soft: #b9cffc;
     --ink: #03060f;
     --yellow: #ffd400;          /* THE yellow */
+    --gold: linear-gradient(115deg, #6b4304, #b77d1f 45%, #6b4304);      /* the Golden Square, dark so it never looks like the yellow */
     --wrong: #d8142f;
     --right: #0c8a43;
 }
@@ -121,6 +122,7 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .rules .stick { font-size: 2.5rem; justify-self: center; }
 .rule-square { width: 46px; aspect-ratio: 5 / 4; background: var(--yellow); border: 2px solid var(--chalk); justify-self: center; }
 .rule-square.blue { background: var(--floor); }
+.rule-square.golden { background: var(--gold); display: grid; place-items: center; font-style: normal; }
 .rule-clock { font-size: 1.875rem; font-weight: 900; text-align: center; }
 .leaders { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .leaders th { text-align: left; font-weight: 500; color: var(--soft); font-size: 0.9375rem; }
@@ -191,6 +193,8 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .mine .turn { background: var(--yellow); color: var(--ink); }
 .mine .turn-text p { color: var(--ink); }
 .mine .turn :focus-visible { outline-color: var(--ink); }
+.golden .turn { background: var(--gold); }
+.golden .turn-text p { color: #fff0c9; }
 .turn-clock b { display: block; font-size: 2.75rem; font-weight: 900; font-stretch: 120%; line-height: 1; min-width: 1.4em; font-variant-numeric: tabular-nums; }
 .turn-clock.urgent b { animation: beat 1s infinite; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }

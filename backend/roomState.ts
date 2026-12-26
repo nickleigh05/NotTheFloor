@@ -4,7 +4,7 @@ import { tickDown, type DuelState, type Side } from "./gameLogic.ts";
 import { countSquares, getNeighbors, type Floor } from "./floor.ts";
 import type { QuestionDeck } from "./questionDeck.ts";
 import type { Question } from "./questions.ts";
-import type { DuelistView, DuelView, Phase, PlayerView, QuestionView, RoomView } from "../shared/protocol.ts";
+import type { DuelistView, DuelView, Phase, PlayerView, QuestionView, RoomView, SwapView } from "../shared/protocol.ts";
 
 export type Player = {
     id: string;
@@ -30,6 +30,7 @@ export type Duel = {
     ids: Record<Side, string>;
     boosted: Record<Side, boolean>;
     categoryId: string;
+    isGolden: boolean;
     deck: QuestionDeck;
     question: Question | null;
     slowestBotMs: number;
@@ -55,6 +56,7 @@ export type RoomState = {
     challengerId: string | null;
     duel: Duel | null;
     final: Final | null;
+    swap: SwapView | null;
     winnerId: string | null;
 };
 
@@ -63,7 +65,7 @@ export function phaseMsLeft(room: RoomState, nowMs: number): number | null {
     return room.phaseEndsMs === null ? null : Math.max(0, Math.round(room.phaseEndsMs - nowMs));
 }
 
-// Never put an answer in here
+// Never put an answer in here, or where the Golden Square is hidden
 export function viewRoom(room: RoomState, nowMs: number): RoomView {
     return {
         code: room.code,
@@ -76,6 +78,7 @@ export function viewRoom(room: RoomState, nowMs: number): RoomView {
         owners: room.floor ? room.floor.owners : [],
         challengerId: room.challengerId,
         options: listOptions(room),
+        swap: room.phase === "swapped" ? room.swap : null,
         duel: room.duel ? viewDuel(room.duel, room.phase === "duel", nowMs) : null,
         final: room.final ? { round: room.final.round, wins: room.final.wins } : null,
         winnerId: room.winnerId,
@@ -84,6 +87,7 @@ export function viewRoom(room: RoomState, nowMs: number): RoomView {
 
 function listOptions(room: RoomState): string[] {
     if (room.phase === "challenge") return getNeighbors(room.floor!, room.challengerId!);
+    if (room.phase === "prize") return room.players.filter((player) => !player.eliminated && player.id !== room.challengerId).map((player) => player.id);
     if (room.phase === "finalPick") return room.final!.unplayed;
     return [];
 }
@@ -112,6 +116,7 @@ function viewDuel(duel: Duel, isRunning: boolean, nowMs: number): DuelView {
     const live = isRunning ? tickDown(duel.state, nowMs - duel.lastTickMs) : duel.state;
     return {
         categoryId: duel.categoryId,
+        isGolden: duel.isGolden,
         challenger: viewDuelist(duel, live, "A"),
         defender: viewDuelist(duel, live, "B"),
         activePlayerId: duel.ids[duel.state.activeSide],

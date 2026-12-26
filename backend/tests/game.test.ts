@@ -77,6 +77,7 @@ class TestPlayer {
         const myMove = room.challengerId === this.id;
         if (room.phase === "challenge" && myMove) this.send({ type: "challenge", opponentId: room.options[0] });
         if (room.phase === "decision" && myMove) this.send({ type: "decide", choice: "continue" });
+        if (room.phase === "prize" && myMove) this.send({ type: "choosePrize", swapWith: this.speaks ? room.options[0] : null });
         if (room.phase === "finalPick" && myMove) this.send({ type: "chooseFinalCategory", categoryId: room.options[0] });
         const me = room.players.find((player) => player.id === this.id)!;
         const inDuel = room.duel?.challenger.playerId === this.id || room.duel?.defender.playerId === this.id;

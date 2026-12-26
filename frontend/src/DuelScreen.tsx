@@ -66,7 +66,8 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     const feedback = duelFeedback(game, room, duel);
 
     let screenClass = "hud duel";
-    if (myTurn || (!running && iGoFirst)) screenClass += " mine";
+    if (!running && duel.isGolden) screenClass += " golden";
+    else if (myTurn || (!running && iGoFirst)) screenClass += " mine";
     if (hurry) screenClass += " hurry";
     if (flash === "correct" && running && !myTurn) screenClass += " right-guess";
     if ((flash === "wrong" || flash === "close") && canAnswer) screenClass += " wrong-guess";

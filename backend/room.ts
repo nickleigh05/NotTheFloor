@@ -4,6 +4,7 @@
 //
 //   lobby -> randomizer -> challenge -> intro -> duel -> duelOver -> decision -> challenge ...   (continue)
 //                                                                             -> randomizer ...  (return)
+//   after a duel that earned a prize, see twists.ts:  duelOver -> prize -> (swapped ->) decision
 //   when two players are left:  finalPick -> intro -> duel -> duelOver -> intro ... -> gameOver
 //   1 against 1 (quickDuel.ts):  lobby -> intro -> duel -> gameOver
 
@@ -18,10 +19,10 @@ import { createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts
 import { phaseMsLeft, viewRoom, type Duel, type Final, type Player } from "./roomState.ts";
 import { pickRandom, shuffle } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
-import { duelSize, figureColors, type Phase, type ServerMessage } from "../shared/protocol.ts";
+import { countWin, hideGoldenSquare, pickBotSwap, swapCategories } from "./twists.ts";
+import { duelSize, figureColors, type Phase, type ServerMessage, type SwapView } from "../shared/protocol.ts";
 
 const boostMs = 5000;           // a time boost adds 5 seconds
-const winsForBoost = 3;         // three duels in a row without returning to the floor
 const winsForFinal = 2;         // the final is best of three
 const fullLobbyMs = 10000;      // a public room with no free squares doesn't have to wait any longer
 
@@ -60,6 +61,8 @@ export class Room {
     challengerId: string | null = null;
     duel: Duel | null = null;
     final: Final | null = null;
+    goldenCategoryId: string | null = null;     // hidden, see twists.ts. null = found, or this game has none
+    swap: SwapView | null = null;
     winnerId: string | null = null;
 
     phaseTimer: NodeJS.Timeout | undefined;
@@ -210,6 +213,7 @@ export class Room {
         }
 
         if (this.size === duelSize) return startQuickDuel(this);
+        this.goldenCategoryId = hideGoldenSquare(this.players, this.size);
         this.floor = createFloor(shuffle(this.players.map((player) => player.id)));
         this.runRandomizer();
     }
@@ -237,6 +241,7 @@ export class Room {
         this.challengerId = null;
         this.duel = null;
         this.final = null;
+        this.swap = null;
         this.winnerId = null;
     }
 
@@ -272,6 +277,8 @@ export class Room {
         const challenger = this.getPlayer(challengerId)!;
         const defender = this.getPlayer(defenderId)!;
         const easy = categories.get(categoryId)!.easy;
+        const onlyBots = challenger.isBot && defender.isBot;
+        const isGolden = !this.final && !onlyBots && categoryId === this.goldenCategoryId;
         const botLevel = this.events.getBotLevel(challenger.isBot ? defenderId : challengerId, easy);
         this.challengerId = challengerId;
         this.duel = {
@@ -279,6 +286,7 @@ export class Room {
             ids: { A: challengerId, B: defenderId },
             boosted: { A: false, B: false },
             categoryId: categoryId,
+            isGolden: isGolden,
             deck: new QuestionDeck(categoryId, this.events.getSeen([challengerId, defenderId])),
             question: null,
             slowestBotMs: slowestAnswerMs(this.timing.botThink, botLevel, easy),
@@ -287,12 +295,15 @@ export class Room {
         };
 
         // nobody wants to watch two bots play for a minute, so that is decided on the spot
-        if (challenger.isBot && defender.isBot) {
+        if (onlyBots) {
+            // the golden square is for people, so it moves on in secret
+            if (categoryId === this.goldenCategoryId) this.goldenCategoryId = hideGoldenSquare(this.alive().filter((player) => player !== defender), this.size);
             const challengerWins = Math.random() * (challenger.botSkill + defender.botSkill) < challenger.botSkill;
             this.setPhase("intro", this.timing.absent, () => this.finishDuel(challengerWins ? "A" : "B"));
             return;
         }
-        this.setPhase("intro", this.timing.intro, () => this.startDuel());
+        if (isGolden) this.goldenCategoryId = null;
+        this.setPhase("intro", isGolden ? this.timing.intro + this.timing.twist / 2 : this.timing.intro, () => this.startDuel());
     }
 
     useBoost(playerId: string): void {
@@ -495,20 +506,40 @@ export class Room {
         this.floor = takeTerritory(this.floor!, winner.id, loser.id);
         this.challengerId = winner.id;
 
-        winner.streak++;
-        if (winner.streak === winsForBoost) {
-            winner.streak = 0;
-            winner.hasBoost = true;     // you can only hold one, so a second one is lost
-        }
-
+        const threeInARow = countWin(winner);
         const onlyBots = winner.isBot && loser.isBot;
         this.setPhase("duelOver", onlyBots ? this.timing.duelOver / 2 : this.timing.duelOver, () => {
             if (this.alive().length === 2) {
-                this.startFinal(winner);
+                this.startFinal(winner);        // extra seconds are not allowed there, so no prize either
+            } else if (threeInARow || duel.isGolden) {
+                this.askForPrize(winner);
             } else {
                 this.askToContinue(winner);
             }
         });
+    }
+
+    askForPrize(winner: Player): void {
+        this.setPhase("prize", this.waitFor(winner, this.timing.challenge), () => {
+            this.givePrize(winner, winner.isBot ? pickBotSwap(this.alive().filter((player) => player !== winner)) : null);
+        });
+    }
+
+    choosePrize(playerId: string, swapWith: string | null): void {
+        if (this.phase !== "prize" || playerId !== this.challengerId) return this.fail(playerId, "It is not your prize");
+        const rival = this.alive().find((player) => player.id === swapWith && player.id !== playerId);
+        if (swapWith !== null && !rival) return this.fail(playerId, "You can only swap with somebody on the floor");
+        this.givePrize(this.getPlayer(playerId)!, swapWith);
+    }
+
+    givePrize(winner: Player, swapWith: string | null): void {
+        if (swapWith === null) {
+            winner.hasBoost = true;     // you can only hold one
+            return this.askToContinue(winner);
+        }
+        swapCategories(winner, this.getPlayer(swapWith)!);
+        this.swap = { byId: winner.id, withId: swapWith };
+        this.setPhase("swapped", this.timing.twist, () => this.askToContinue(winner));
     }
 
     askToContinue(winner: Player): void {

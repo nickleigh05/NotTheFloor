@@ -16,7 +16,7 @@ type Props = {
 };
 
 export function FloorBoard({ game, room, lit, options, onPick }: Props) {
-    const lighting = { myId: game.playerId, lit: lit, options: options, iChoose: onPick !== null };
+    const lighting = { myId: game.playerId, lit: lit, options: options, iChoose: onPick !== null, golden: null };     // that one is only shown in 3D
     const owners = room.owners;
     const width = Math.sqrt(owners.length);
 

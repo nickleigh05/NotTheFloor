@@ -20,7 +20,7 @@ export type ShotName = "home" | "lobby" | "floor" | "pick" | "spotlight" | "walk
 
 export type ScreenContent =
     | { type: "logo" }
-    | { type: "title"; small: string; big: string; note: string; emoji: boolean }
+    | { type: "title"; small: string; big: string; note: string; emoji: boolean; golden?: boolean }
     | { type: "question"; question: QuestionView; isAlbum: boolean }
     | { type: "wait"; seconds: number; answer: string };
 
@@ -30,6 +30,7 @@ export type StudioPicture = {
     looks: SquareLook[];
     labels: Label[];            // one for every territory
     flipDelay: number;          // ms before captured squares turn over, so the camera can get there first
+    swapped?: string[];         // these two just swapped categories, so their squares turn over
     people: Person[];
     shot: ShotName;
     focus: string[];            // for the shots "pick" and "spotlight": whose squares to look at

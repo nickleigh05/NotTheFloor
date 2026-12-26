@@ -76,10 +76,11 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - The duel is played in the challenged player's category. That category is then gone, and the winner holds the one that was not played.
 - You can only challenge someone whose territory touches yours, not diagonally.
 - After a win: keep challenging, or return to the floor. The randomizer picks people who have not dueled yet first.
-- Three wins in a row without returning: a 5 second time boost for one later duel. You can hold one. Not usable in the final.
+- Three wins in a row without returning: a prize. Swap categories with anybody on the floor, right away, or take a 5 second time boost for one later duel. You can hold one boost. Not usable in the final.
+- The Golden Square: one random square is golden, and nobody knows which until it is challenged. Only the server knows (`goldenCategoryId`), it is never sent. From 9 squares up.
 - Final: best of three. The two remaining categories, then a mystery category.
 
-Different from the show: boards have 4 to 25 squares instead of 100, and category steals, the Golden Square and money are left out.
+Different from the show: boards have 4 to 25 squares instead of 100, and there is no money: the winner of the Golden Square gets the same prize as for three wins in a row (`backend/twists.ts`). Two bots never find the Golden Square, then it moves on in secret, because nobody would see it.
 
 ## Why games don't repeat
 

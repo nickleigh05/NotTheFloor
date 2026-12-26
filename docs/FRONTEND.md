@@ -26,9 +26,11 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 | `lobby` | code, players, category picker (taken ones disabled) | `chooseCategory`, `chooseColor`; host: `startGame` |
 | `randomizer` | animation landing on `challengerId` | |
 | `challenge` | the floor, with `options` (player ids) highlighted | challenger: `challenge` |
-| `intro` | "A vs B", the category, countdown | duelist with `hasBoost`: `useBoost` |
+| `intro` | "A vs B", the category, countdown. `duel.isGolden`: the Golden Square was found | duelist with `hasBoost`: `useBoost` |
 | `duel` | question, two clocks, text box, pass button | active player: `guess`, `speech`, `pass` |
 | `duelOver` | `duel.winnerId`, squares changing hands | |
+| `prize` | `options` (player ids to swap with), or a time boost | challenger: `choosePrize` |
+| `swapped` | the two players in `swap` have each other's category | |
 | `decision` | choice for `challengerId` | `decide` |
 | `finalPick` | `options` (category ids) | challenger: `chooseFinalCategory` |
 | `gameOver` | `winnerId` | host: `playAgain`; anyone: `leaveRoom` |

@@ -39,9 +39,35 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
             };
         case "duelOver":
             return duelOverText(game, room, room.duel!, nameOf);
+        case "prize": {
+            const why = room.duel!.isGolden ? "the Golden Square" : "three duels in a row";
+            if (!myMove) {
+                return {
+                    title: challengerName + " won " + why, detail: room.options.includes(game.playerId)
+                        ? "They pick a prize now, and may swap categories with you." : "They pick a prize now, and may swap categories with somebody.", celebrate: false,
+                };
+            }
+            return {
+                title: "Your turn! Pick a prize",
+                detail: "You won " + why + ". Tap a square to swap categories, or " + (me.hasBoost ? "keep yours." : "take 5 extra seconds."),
+                celebrate: false,
+            };
+        }
+        case "swapped": {
+            const { byId, withId } = room.swap!;
+            const now = (playerId: string) => categoryName(game, findPlayer(room, playerId)!.categoryId);
+            const iSwapped = byId === game.playerId || withId === game.playerId;
+            const other = byId === game.playerId ? withId : byId;
+            return {
+                title: withId === game.playerId ? nameOf(byId) + " took your category!" : nameOf(byId) + " swapped with " + nameOf(withId),
+                detail: iSwapped ? "You now have " + now(game.playerId) + ". " + nameOf(other) + " has " + now(other) + "."
+                    : nameOf(byId) + " now has " + now(byId) + ", " + nameOf(withId) + " has " + now(withId) + ".",
+                celebrate: false,
+            };
+        }
         case "decision":
             if (!myMove) return { title: challengerName + " decides whether to keep going", detail: "They can duel again or let the floor choose someone else.", celebrate: false };
-            return { title: "Your turn! Keep going?", detail: boostText(me.hasBoost, 3 - me.streak), celebrate: false };
+            return { title: "Your turn! Keep going?", detail: prizeText(room.size, 3 - me.streak), celebrate: false };
         case "finalPick":
             return {
                 title: myMove ? "Your turn! Pick the first category" : "The final. " + challengerName + " picks the first category",
@@ -112,8 +138,8 @@ function duelOverText(game: Game, room: RoomView, duel: DuelView, nameOf: (playe
     };
 }
 
-function boostText(hasBoost: boolean, winsNeeded: number): string {
-    if (hasBoost) return "You already hold a time boost for a later duel.";
-    if (winsNeeded === 3) return "Win three duels without stopping and you earn a 5 second time boost.";
-    return winsNeeded + (winsNeeded === 1 ? " more win" : " more wins") + " without stopping and you earn a 5 second time boost.";
+function prizeText(size: number, winsNeeded: number): string {
+    if (size < 9) return "Duel another neighbor, or let the floor choose who plays next.";
+    if (winsNeeded === 3) return "Win three duels without stopping and you pick a prize.";
+    return winsNeeded + (winsNeeded === 1 ? " more win" : " more wins") + " without stopping and you pick a prize.";
 }

@@ -17,6 +17,7 @@ const styles: Record<SquareLook, Style> = {
     faded: { base: "#041d4d", lamp: "#06307a", height: 0 },
     selected: { base: "#ffd400", lamp: "#ffe44d", height: 0.28 },
     lit: { base: "#f4f7ff", lamp: "#ffffff", height: 0.28 },
+    golden: { base: "#6b4304", lamp: "#c98f2c", height: 0.28 },         // dark gold with a shine moving over it, so nobody takes it for their turn
 };
 
 const vertexProgram = `
@@ -36,6 +37,7 @@ const squareProgram = `
     uniform vec4 lines;         // left, right, back, front: 1 = this edge has a white line
     uniform vec2 size;
     uniform float bright;
+    uniform float shine;        // where the band of light is that moves over a golden square, 0 = no band
     varying vec3 place;
     varying vec3 side;
     void main() {
@@ -48,6 +50,8 @@ const squareProgram = `
         vec4 distances = vec4(place.x + half_.x, half_.x - place.x, place.z + half_.y, half_.y - place.z);
 
         float nearest = min(min(distances.x, distances.y), min(distances.z, distances.w));
+        float band = shine == 0.0 ? 0.0 : exp(-pow((place.x + place.z * 0.5) / size.x + 1.5 - shine * 3.0, 2.0) * 40.0);
+        color = mix(color, vec3(1.0, 0.96, 0.84), band * 0.85);
         color *= 1.0 - 0.3 * (1.0 - smoothstep(0.008, 0.02, nearest));         // faint seam inside a territory
 
         vec4 away = distances + (1.0 - lines) * 100.0;
@@ -97,7 +101,8 @@ function drawText(label: Label, width: number, height: number, showName: boolean
     // as big as possible: shrink until the longest word and all the lines fit
     const maxWidth = width * 0.92;
     const words = label.category.split(" ").filter((word) => word !== "");
-    const nameShare = showName ? 0.95 : 0;
+    const golden = label.look === "golden";
+    const nameShare = showName || golden ? 0.95 : 0;
     let size = height * 0.5;
     let lines: string[] = [];
     while (size > 8) {
@@ -119,7 +124,10 @@ function drawText(label: Label, width: number, height: number, showName: boolean
         pen.fillText(line, width / 2, y);
         y += size * 1.02;
     }
-    if (showName) {
+    if (golden) {
+        pen.font = "800 " + size * 0.6 + 'px "Archivo Variable", Arial, sans-serif';
+        pen.fillText("★ Golden Square ★", width / 2, y, maxWidth);
+    } else if (showName) {
         const nameSize = size * 0.72;
         pen.font = (label.isMe ? "800 " : "500 ") + nameSize + 'px "Archivo Variable", Arial, sans-serif';
         if (label.isMe) {
@@ -163,7 +171,7 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
                 vertexShader: vertexProgram, fragmentShader: squareProgram,
                 uniforms: {
                     base: { value: new Color(styles.blue.base) }, lamp: { value: new Color(styles.blue.lamp) },
-                    lines: { value: new Vector4() }, size: { value: new Vector2(cell.width, cell.depth) }, bright: { value: 1 },
+                    lines: { value: new Vector4() }, size: { value: new Vector2(cell.width, cell.depth) }, bright: { value: 1 }, shine: { value: 0 },
                 },
             });
             const mesh = new Mesh(new BoxGeometry(cell.width, thickness, cell.depth), material);
@@ -208,6 +216,7 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
         const across = Math.sqrt(next.owners.length);
         const owners = next.owners;
         const now = performance.now();
+        const justSwapped = before?.swapped?.length ? [] : next.swapped ?? [];
         let flips = 0;
         for (let i = 0; i < owners.length; i++) {
             const square = squares[i];
@@ -221,7 +230,7 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
                 i < across || owners[i - across] !== owners[i] || owners[i] === "" ? 1 : 0,
                 i >= owners.length - across || owners[i + across] !== owners[i] || owners[i] === "" ? 1 : 0,
             );
-            if (!calm && !rebuilt && before.roomCode === next.roomCode && before.owners[i] !== "" && before.owners[i] !== owners[i]) {
+            if (!calm && !rebuilt && before.roomCode === next.roomCode && before.owners[i] !== "" && (before.owners[i] !== owners[i] || justSwapped.includes(owners[i]))) {
                 square.flipStart = now + next.flipDelay + flips * 110;       // one after the other
                 flips++;
             }
@@ -240,6 +249,7 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
             square.height += (target - square.height) * step;
             uniforms.base.value.lerp(square.baseTarget, step);
             uniforms.lamp.value.lerp(square.lampTarget, step);
+            uniforms.shine.value = square.look !== "golden" ? 0 : calm ? 0.5 : (now % 1600) / 1600;
             uniforms.bright.value = canPick && !calm ? 1.1 + 0.24 * Math.sin(now / 175) : 1;
 
             let jump = 0;
