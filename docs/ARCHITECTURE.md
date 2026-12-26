@@ -5,7 +5,7 @@ One Node process does everything: serves files, holds the WebSockets, runs the g
 ```
 browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLogic.ts  (clocks, turns, pass)
          --HTTP----------->     |                             |------->  answers.ts    (is this guess right?)
-                                |                             |------->  questions.ts  (question decks)
+                                |                             |------->  questionDeck.ts  (which question is next)
                                 v                             |------->  floor.ts      (grid, neighbors)
                             database.ts (SQLite)
 ```
@@ -15,12 +15,16 @@ browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLo
 | `shared/protocol.ts` | Every message type. Backend and frontend both use it |
 | `backend/server.ts` | HTTP, WebSocket connections, who is connected |
 | `backend/lobby.ts` | Rooms, room codes, quick play, checking incoming messages |
-| `backend/room.ts` | One game: phases, timers, bots, the final |
+| `backend/room.ts` | One game: phases, timers, duels, the final |
+| `backend/roomState.ts` | What a room remembers, and the part of it browsers may see |
+| `backend/bots.ts` | How fast bots are and how often they are wrong |
+| `backend/timing.ts` | How long every phase takes |
 | `backend/gameLogic.ts` | Pure duel rules |
 | `backend/answers.ts` | Forgiving answer matching: typos, and two words of a long answer |
 | `backend/keyWords.ts` | Finds the one rare word that is enough: "proboscis" for "Proboscis monkey". Words that prove nothing are in `neutralWords` |
 | `backend/floor.ts` | Pure grid rules |
-| `backend/questions.ts` | Loads the content, deals the questions of a duel |
+| `backend/questions.ts` | Loads the content |
+| `backend/questionDeck.ts` | Deals the questions of a duel |
 | `backend/content/` | The questions, the photos, and the photo downloader |
 | `backend/database.ts` | Players, results, leaderboard |
 
@@ -31,9 +35,14 @@ React and Vite, in `frontend/src`. The server sends the full state after every c
 | File | Job |
 |---|---|
 | `connection.ts` | The WebSocket, reconnecting, the latest state (`useGame`) |
+| `store.ts` | A value outside of React that components can listen to. The connection, the microphone and your name use it |
 | `App.tsx` | Picks the screen that fits the phase |
 | `HomeScreen.tsx`, `LobbyScreen.tsx`, `FloorScreen.tsx`, `DuelScreen.tsx` | One screen each |
-| `FloorBoard.tsx` | Draws the floor and melts squares of one owner together |
+| `JoinPages.tsx`, `RulesPage.tsx`, `CategoryPicker.tsx` | Parts of the home screen and the lobby |
+| `floorTexts.ts`, `duelTexts.ts` | What the floor and duel screens say in every situation |
+| `useSpokenAnswers.ts` | Connects the microphone to a duel |
+| `floorLayout.ts` | Which squares light up and where the names go |
+| `FloorBoard.tsx` | The flat floor, for browsers without 3D |
 | `sound.ts`, `SoundButton.tsx` | Chime when it is your turn, beeps for right and wrong |
 | `style.css` | All styling, modeled on the show's set |
 

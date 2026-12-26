@@ -88,13 +88,16 @@ The React screens only draw the TV graphics on top (`.hud`) and leave a hole cal
 
 | File | Does |
 |---|---|
-| `StudioView.tsx` | turns the latest `state` into a `StudioPicture`: who stands where, which shot, what is on the giant screen |
+| `studioPicture.ts` | turns the latest `state` into a `StudioPicture`: who stands where, which shot, what is on the giant screen |
+| `StudioView.tsx` | loads the studio and hands it a new picture after every change |
 | `useShow.ts` | timing the server doesn't care about, like the hopping light |
 | `studio/types.ts` | what a `StudioPicture` is |
 | `studio/studio.ts` | puts everything together, draws every frame, finds the square you tapped |
 | `studio/set.ts` | the stage, the ramps, the podium, the lights |
 | `studio/tiles.ts` | the squares of the floor |
-| `studio/figures.ts` | the neon figures: standing, walking, cheering |
+| `studio/figures.ts` | the neon figures: where they are, where they walk to, drawing them |
+| `studio/poses.ts` | how they stand, walk and cheer |
+| `studio/neon.ts` | the shaders that make them glow |
 | `studio/screen.ts` | paints the giant screen, so also every kind of question |
 | `studio/camera.ts` | the camera shots |
 
