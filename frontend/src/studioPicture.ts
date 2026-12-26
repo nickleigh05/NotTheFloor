@@ -54,7 +54,7 @@ export function dailyPicture(game: Game, daily: DailyView, color: number): Studi
 // In the lobby nobody owns a square yet: the first player stands in the middle, the others around them
 function lobbyOwners(room: RoomView): string[] {
     if (room.size === duelSize) {
-        const [first, second] = [room.players[0].id, room.players[1]?.id ?? ""];
+        const [first, second] = [room.players[0]?.id ?? "", room.players[1]?.id ?? ""];        // a TV waits in an empty room
         return [first, second, first, second];
     }
     const across = Math.sqrt(room.size);
