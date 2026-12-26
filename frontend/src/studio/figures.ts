@@ -100,7 +100,9 @@ export function buildFigures(scene: Scene, calm: boolean, tileHeight: (ownerId: 
     }
 
     function setTag(figure: Figure, text: string): void {
-        if (figure.tagText === text && figure.tag !== null === (text !== "")) return;
+        const hasTag = figure.tag !== null;
+        const wantsTag = text !== "";
+        if (figure.tagText === text && hasTag === wantsTag) return;
         if (figure.tag) {
             scene.remove(figure.tag);
             figure.tag.material.map!.dispose();

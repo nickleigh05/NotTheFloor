@@ -61,7 +61,8 @@ function wordsOf(text: string): string[] {
 // The browser hands over speech in pieces ("golden", "retriever"), so glue them together
 function allWords(): string[] {
     const words: string[] = [];
-    for (let i = 0; latest && i < latest.length; i++) {
+    if (!latest) return words;
+    for (let i = 0; i < latest.length; i++) {
         for (const word of wordsOf(latest[i][0].transcript)) words.push(word);
     }
     return words;

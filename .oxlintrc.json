@@ -1,0 +1,32 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["eslint", "typescript", "react", "unicorn", "oxc", "import", "promise"],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "error"
+    },
+    "rules": {
+        "eqeqeq": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "typescript/no-explicit-any": "error",
+        "react-hooks/exhaustive-deps": "error",
+
+        // only useful with an old version of React, or with the React compiler
+        "react/react-in-jsx-scope": "off",
+        "react/exhaustive-effect-dependencies": "off",
+        "react/set-state-in-effect": "off",
+        "react/purity": "off",
+        "react/refs": "off",
+
+        // a matter of taste
+        "unicorn/no-array-sort": "off",
+        "unicorn/no-array-reverse": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "unicorn/prefer-add-event-listener": "off",
+        "promise/always-return": "off",
+        "import/no-named-as-default": "off",
+        "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "@fontsource*/**"] }]
+    },
+    "ignorePatterns": ["frontend/dist"]
+}

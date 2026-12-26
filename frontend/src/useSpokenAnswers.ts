@@ -46,5 +46,5 @@ export function useSpaceToTalk(canTalk: boolean, input: RefObject<HTMLInputEleme
             window.removeEventListener("blur", letGo);
             letGo();
         };
-    }, [canTalk]);
+    }, [canTalk, input]);
 }

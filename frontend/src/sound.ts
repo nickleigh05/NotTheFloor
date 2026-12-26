@@ -10,15 +10,15 @@ export function setMuted(muted: boolean): void {
     localStorage.setItem("muted", muted ? "yes" : "no");
 }
 
-function beep(audio: AudioContext, pitch: number, startsIn: number, length: number): void {
-    const start = audio.currentTime + startsIn;
-    const tone = audio.createOscillator();
-    const volume = audio.createGain();
+function beep(speaker: AudioContext, pitch: number, startsIn: number, length: number): void {
+    const start = speaker.currentTime + startsIn;
+    const tone = speaker.createOscillator();
+    const volume = speaker.createGain();
     tone.type = "triangle";
     tone.frequency.value = pitch;
     volume.gain.setValueAtTime(0.2, start);
     volume.gain.exponentialRampToValueAtTime(0.001, start + length);
-    tone.connect(volume).connect(audio.destination);
+    tone.connect(volume).connect(speaker.destination);
     tone.start(start);
     tone.stop(start + length);
 }

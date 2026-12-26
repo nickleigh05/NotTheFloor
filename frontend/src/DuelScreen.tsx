@@ -25,6 +25,7 @@ function useFlash(game: Game): Flash {
         setFlash(guess.result);
         const timer = setTimeout(() => setFlash(""), 1500);
         return () => clearTimeout(timer);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- count goes up with every guess, also for the same text twice
     }, [guess?.count]);
     return flash;
 }
@@ -87,6 +88,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
         // on a phone the cursor opens the keyboard, which only gets in the way when you talk
         const talkingOnPhone = voice.on && window.matchMedia("(pointer: coarse)").matches;
         if (inDuel && !talkingOnPhone) input.current?.focus();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- turning the microphone on should not move the cursor
     }, [myTurn, question?.id, inDuel]);
 
     function submit(): void {

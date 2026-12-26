@@ -24,6 +24,7 @@ export function StudioView({ game, show, onFlat }: { game: Game; show: Show; onF
             studio.current = module.createStudio(holder.current!);
             setReady(true);
         }).catch(onFlat);       // no 3D in this browser
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the studio is built once
     }, []);
 
     // counts down on the giant screen after a pass

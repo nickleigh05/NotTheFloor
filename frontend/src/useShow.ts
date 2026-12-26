@@ -40,6 +40,7 @@ export function useShow(room: RoomView | null): Show {
         }
         hop();
         return () => clearTimeout(timer);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- key changes when something new starts, not on every message
     }, [key]);
 
     // intro: first watch them walk up, then the podium. duelOver: first the winner, then the floor
@@ -48,6 +49,7 @@ export function useShow(room: RoomView | null): Show {
         if (wait === 0) return;
         const timer = setTimeout(() => setLateFor(key), Math.min(wait, (room!.phaseMsLeft ?? wait) * 0.45));
         return () => clearTimeout(timer);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- key changes when something new starts, not on every message
     }, [key]);
 
     return { spot: spot, late: lateFor === key };
