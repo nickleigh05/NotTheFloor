@@ -8,6 +8,8 @@ import { join } from "node:path";
 const folder = join(import.meta.dirname, "..", "database");
 const db = new DatabaseSync(process.env.DATABASE_FILE ?? join(folder, "game.db"));
 db.exec("PRAGMA journal_mode = WAL");
+db.exec("PRAGMA max_page_count = 262144");      // 1 GB at most, so nobody can fill the disk
+db.exec("CREATE TABLE IF NOT EXISTS traffic (day TEXT PRIMARY KEY, bytes INTEGER NOT NULL)");       // see limits.ts
 db.exec(readFileSync(join(folder, "schema.sql"), "utf8"));
 
 export type SavedPlayer = { id: string; token: string; name: string };
@@ -16,8 +18,18 @@ function hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
 }
 
-// A known token gives the same player back. Anything else makes a new player.
-export function findOrCreatePlayer(token: string | undefined, name: string): SavedPlayer {
+// How many bytes the server sent on a day like "2026-12-25"
+export function loadTraffic(day: string): number {
+    const row = db.prepare("SELECT bytes FROM traffic WHERE day = ?").get(day);
+    return row ? row.bytes as number : 0;
+}
+
+export function saveTraffic(day: string, bytes: number): void {
+    db.prepare("INSERT OR REPLACE INTO traffic (day, bytes) VALUES (?, ?)").run(day, bytes);
+}
+
+// A known token gives the same player back. Anything else makes a new player, or null when that is not allowed.
+export function findOrCreatePlayer(token: string | undefined, name: string, mayCreate: boolean): SavedPlayer | null {
 
     if (token) {
         const row = db.prepare("SELECT id FROM players WHERE token_hash = ?").get(hashToken(token));
@@ -28,6 +40,7 @@ export function findOrCreatePlayer(token: string | undefined, name: string): Sav
         }
     }
 
+    if (!mayCreate) return null;
     const id = randomUUID();
     const newToken = randomBytes(24).toString("hex");
     db.prepare("INSERT INTO players (id, token_hash, name) VALUES (?, ?, ?)").run(id, hashToken(newToken), name);

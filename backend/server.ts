@@ -6,7 +6,10 @@ import { networkInterfaces } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { pipeline } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
-import { changeBotLevel, findOrCreatePlayer, getBotLevel, getLeaderboard, getSeen, saveDuel, saveGame, saveSeen } from "./database.ts";
+import {
+    changeBotLevel, findOrCreatePlayer, getBotLevel, getLeaderboard, getSeen, loadTraffic, saveDuel, saveGame, saveSeen, saveTraffic,
+} from "./database.ts";
+import { isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
 import { Lobby } from "./lobby.ts";
 import { normalTiming, type Timing } from "./room.ts";
 import { listCategories } from "./questions.ts";
@@ -17,7 +20,13 @@ const port = Number(process.env.PORT ?? 3000);
 const root = join(import.meta.dirname, "..");
 const imageFolder = join(root, "backend", "content", "images");
 const frontendFolder = process.env.FRONTEND_DIR ?? join(root, "frontend", "dist");
-const maxMessagesPerSecond = 20;
+
+const maxMessagesPerSecond = 20;        // more than this is ignored
+const floodPerSecond = 100;             // and this many gets you disconnected
+const maxClicks = 20 * Math.max(1, Number(process.env.GAME_SPEED ?? 1));    // at once, and after that 2 per second
+const answerTypes = ["guess", "speech", "pass"];                            // everything else is a click
+const helloMs = 10000;                  // time to say hello after connecting
+const maxWaitingBytes = 1000000;        // for somebody who doesn't read what we send
 
 const fileTypes: Record<string, string> = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -34,7 +43,7 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 }
 
 // Returns false if the file does not exist
-function sendFile(response: ServerResponse, folder: string, name: string): boolean {
+function sendFile(request: IncomingMessage, response: ServerResponse, folder: string, name: string): boolean {
     const path = normalize(join(folder, name));
     if (!path.startsWith(folder + sep)) return false;       // blocks tricks like /images/../../secret
     let stats: Stats | undefined;
@@ -44,6 +53,7 @@ function sendFile(response: ServerResponse, folder: string, name: string): boole
         return false;       // not a possible file name, for example far too long
     }
     if (!stats || !stats.isFile()) return false;
+    limits.traffic.add(visitorOf(request), stats.size);
     response.writeHead(200, {
         "Content-Type": fileTypes[extname(path)] ?? "application/octet-stream",
         "Content-Length": stats.size,
@@ -55,6 +65,17 @@ function sendFile(response: ServerResponse, folder: string, name: string): boole
 }
 
 function handleRequest(request: IncomingMessage, response: ServerResponse): void {
+    if (meter.isUsedUp()) {
+        response.writeHead(503, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "3600" });
+        response.end("Not the Floor is taking a break. Come back tomorrow!");
+        return;
+    }
+    const visitor = visitorOf(request);
+    if (!limits.requests.add(visitor) || limits.traffic.isOver(visitor)) {
+        return sendJson(response, 429, { error: "Too many requests, try again later" });
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") return sendJson(response, 405, { error: "Only GET" });
+
     let path: string;
     try {
         path = decodeURIComponent((request.url ?? "/").split("?")[0]);
@@ -67,11 +88,16 @@ function handleRequest(request: IncomingMessage, response: ServerResponse): void
     if (path === "/api/categories") return sendJson(response, 200, listCategories());
     if (path === "/api/rooms") return sendJson(response, 200, lobby.publicRooms());
     if (path === "/api/leaderboard") return sendJson(response, 200, orElse([], () => getLeaderboard()));
-    if (path.startsWith("/images/")) {
-        if (!sendFile(response, imageFolder, path.slice("/images/".length))) sendJson(response, 404, { error: "Not found" });
+
+    // photo.jpg?1 and photo.jpg?2 are different files to Cloudflare, so its copy would never be used
+    const isImage = path.startsWith("/images/");
+    if ((isImage || path.startsWith("/assets/")) && request.url!.includes("?")) return sendJson(response, 400, { error: "Bad address" });
+
+    if (isImage) {
+        if (!sendFile(request, response, imageFolder, path.slice("/images/".length))) sendJson(response, 404, { error: "Not found" });
         return;
     }
-    if (sendFile(response, frontendFolder, path === "/" ? "index.html" : path)) return;
+    if (sendFile(request, response, frontendFolder, path === "/" ? "index.html" : path)) return;
     sendJson(response, 404, { error: "Not found" });
 }
 
@@ -85,18 +111,67 @@ const server = createServer((request, response) => {
     }
 });
 
+// Nobody can keep a connection busy by sending or reading extremely slowly
+server.headersTimeout = 10000;
+server.requestTimeout = 15000;
+server.setTimeout(30000);
+server.maxConnections = 3 * maxConnections;
+
+server.on("connection", (socket) => {
+    meter.watch(socket);
+    const address = socket.remoteAddress ?? "";
+    if (isThisComputer(address)) return;        // cloudflared, which brings in everybody
+    const visitor = networkOf(address);
+    if (limits.openSockets.isFull(visitor)) {
+        socket.destroy();
+        return;
+    }
+    limits.openSockets.open(visitor);
+    socket.on("close", () => limits.openSockets.close(visitor));
+});
+
+
+// ======================================= daily traffic =======================================
+
+const meter = new TrafficMeter((day) => orElse(0, () => loadTraffic(day)));
+let seconds = 0;
+let paused = false;
+
+setInterval(() => {
+    meter.update();
+    seconds++;
+    if (seconds % 10 === 0) orElse(undefined, () => saveTraffic(meter.day, meter.sent));      // a restart must not start from zero
+
+    if (meter.isUsedUp()) {
+        if (!paused) console.error("All traffic of today is used up. The game is paused until midnight UTC, see limits.ts");
+        for (const socket of webSockets.clients) socket.terminate();
+        server.closeAllConnections();
+    }
+    paused = meter.isUsedUp();
+}, 1000).unref();
+
 
 // ======================================= websocket =======================================
 
 type Session = { playerId: string; name: string };
+type Connection = { socket: WebSocket; visitor: string };
 
-const sockets = new Map<string, WebSocket>();       // player id -> their current connection
+const connections = new Map<string, Connection>();      // player id -> their current connection
 
 function send(playerId: string, message: ServerMessage): void {
-    const socket = sockets.get(playerId);
-    if (socket && socket.readyState === socket.OPEN) {
-        socket.send(JSON.stringify(message));
-    }
+    const connection = connections.get(playerId);
+    if (!connection || connection.socket.readyState !== connection.socket.OPEN) return;
+    const text = JSON.stringify(message);
+    const tooMuch = !limits.traffic.add(connection.visitor, text.length);
+    if (tooMuch || connection.socket.bufferedAmount > maxWaitingBytes) return connection.socket.terminate();
+    connection.socket.send(text);
+}
+
+// Asked before every new connection
+function mayConnect(request: IncomingMessage): boolean {
+    const visitor = visitorOf(request);
+    if (meter.isUsedUp() || limits.traffic.isOver(visitor) || !limits.newConnections.add(visitor)) return false;
+    return webSockets.clients.size < maxConnections && !limits.openGames.isFull(visitor);
 }
 
 // GAME_SPEED=10 makes everything ten times faster, for tests
@@ -124,37 +199,48 @@ const lobby = new Lobby({
     getBotLevel: (playerId, easy) => orElse(0, () => getBotLevel(playerId, easy)),
     changeBotLevel: (playerId, easy, change) => orElse(undefined, () => changeBotLevel(playerId, easy, change)),
 }, timing);
-const webSockets = new WebSocketServer({ server: server, path: "/ws", maxPayload: 4096 });
+const webSockets = new WebSocketServer({
+    server: server, path: "/ws", maxPayload: 4096, verifyClient: (info: { req: IncomingMessage }) => mayConnect(info.req),
+});
 
-function sayHello(socket: WebSocket, message: ClientMessage): Session | null {
+function sayHello(socket: WebSocket, visitor: string, message: ClientMessage): Session | null {
     if (message.type !== "hello" || typeof message.name !== "string" || message.name.trim() === "") {
         socket.send(JSON.stringify({ type: "error", message: "Say hello with a name first" }));
         return null;
     }
     const token = typeof message.token === "string" ? message.token : undefined;
     const name = message.name.trim().slice(0, 20);
-    const player = orElse(null, () => findOrCreatePlayer(token, name));
+    const player = orElse(null, () => findOrCreatePlayer(token, name, !limits.newPlayers.isOver(visitor)));
     if (!player) {
-        socket.send(JSON.stringify({ type: "error", message: "The server has a problem, try again in a minute" }));
+        socket.send(JSON.stringify({ type: "error", message: "The server can't add new players right now, try again later" }));
         return null;
     }
+    if (player.token !== token) limits.newPlayers.add(visitor);
 
-    const oldSocket = sockets.get(player.id);
-    sockets.set(player.id, socket);
-    if (oldSocket) oldSocket.close(4000, "Opened in another tab");
+    const old = connections.get(player.id);
+    connections.set(player.id, { socket: socket, visitor: visitor });
+    if (old) old.socket.close(4000, "Opened in another tab");
 
     send(player.id, { type: "welcome", playerId: player.id, token: player.token, name: player.name, categories: listCategories() });
     lobby.connected(player.id);
     return { playerId: player.id, name: player.name };
 }
 
-webSockets.on("connection", (socket: WebSocket) => {
+webSockets.on("connection", (socket: WebSocket, request: IncomingMessage) => {
+
+    const visitor = visitorOf(request);
+    limits.openGames.open(visitor);
 
     let session: Session | null = null;
     let messagesThisSecond = 0;
+    let clicks = 0;
     let isAlive = true;
 
-    const everySecond = setInterval(() => { messagesThisSecond = 0; }, 1000);
+    const everySecond = setInterval(() => {
+        messagesThisSecond = 0;
+        clicks = Math.max(0, clicks - 2);
+    }, 1000);
+    const helloTimer = setTimeout(() => { if (!session) socket.terminate(); }, helloMs);
 
     // notices connections that died without saying goodbye (laptop closed, wifi gone)
     const heartbeat = setInterval(() => {
@@ -167,6 +253,7 @@ webSockets.on("connection", (socket: WebSocket) => {
 
     socket.on("message", (data) => {
         messagesThisSecond++;
+        if (messagesThisSecond > floodPerSecond) return socket.terminate();
         if (messagesThisSecond > maxMessagesPerSecond) return;
 
         let message: ClientMessage;
@@ -177,9 +264,15 @@ webSockets.on("connection", (socket: WebSocket) => {
         }
         if (typeof message !== "object" || message === null) return;
 
+        // a click in a full room is sent to 25 people, so those are limited more than answers
+        if (!answerTypes.includes(message.type)) {
+            clicks++;
+            if (clicks > maxClicks) return socket.send(JSON.stringify({ type: "error", message: "Not so fast, wait a few seconds" }));
+        }
+
         try {
-            if (!session) session = sayHello(socket, message);
-            else lobby.handle(session.playerId, session.name, message);
+            if (!session) session = sayHello(socket, visitor, message);
+            else lobby.handle(session.playerId, session.name, message, visitor);
         } catch (error) {
             logProblem("Problem handling a message:", error);       // one bad message must not stop everyone's game
         }
@@ -188,16 +281,19 @@ webSockets.on("connection", (socket: WebSocket) => {
     socket.on("close", () => {
         clearInterval(everySecond);
         clearInterval(heartbeat);
+        clearTimeout(helloTimer);
+        limits.openGames.close(visitor);
         // skip this if the player already came back on a newer connection
-        if (session && sockets.get(session.playerId) === socket) {
-            sockets.delete(session.playerId);
+        if (session && connections.get(session.playerId)?.socket === socket) {
+            connections.delete(session.playerId);
             lobby.disconnected(session.playerId);
         }
     });
 });
 
-server.listen(port, () => {
+server.listen(port, process.env.HOST, () => {
     console.log("NotTheFloor is running on http://localhost:" + port);
+    if (process.env.HOST) return;       // not open to your own network
     for (const addresses of Object.values(networkInterfaces())) {
         for (const address of addresses ?? []) {
             if (address.family === "IPv4" && !address.internal) {
