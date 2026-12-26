@@ -46,8 +46,43 @@ Answering out loud works in Chrome, Edge and Safari. In Firefox you can type.
 
 ### Play with friends
 
-On the same network, share the "On your own network" address that `npm start` prints. Playing over the
-internet needs a server with `https`, which browsers also require for the microphone.
+**On the same wifi:** share the "On your own network" address that `npm start` prints. You can only type there,
+because browsers don't allow the microphone without `https`.
+
+**Over the internet:** until the game has its own address, a free [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+gives it a temporary one with `https`, so the microphone works too. Install `cloudflared`, then use two terminals:
+
+```
+HOST=127.0.0.1 npm start                          # 1. the game, only reachable through the tunnel
+cloudflared tunnel --url http://localhost:3000    # 2. the tunnel, prints a https://....trycloudflare.com address
+```
+
+Share that address. It works as long as both terminals stay open, and you get a new one every time you start the tunnel.
+Restarting only the game keeps the address, but ends the games that are being played.
+
+To play on the same wifi as well, leave out `HOST=127.0.0.1`.
+
+### After an update
+
+Stop the server with Ctrl+C, then:
+
+```
+git pull
+npm install
+npm run images    # only downloads photos that are new
+npm run build
+npm start
+```
+
+### Settings
+
+Put them in front of `npm start`, like `PORT=4000 npm start`.
+
+| Setting | What it does |
+|---|---|
+| `PORT` | The port, normally 3000. Use the same one for the tunnel |
+| `HOST` | `127.0.0.1` = only this computer and the tunnel can reach the game |
+| `DAILY_TRAFFIC_GB` | The game pauses until midnight UTC after sending this much in a day, normally 50 |
 
 ## Work on it
 
