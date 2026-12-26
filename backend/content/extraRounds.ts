@@ -143,6 +143,17 @@ export const extraRounds: ExtraRound[] = [
         ],
     },
 
+    {
+        category: "blast-from-the-past", prompt: "Which old thing is this?", kind: "picture",
+        items: [
+            "Typewriter @ Typewriter", "Rotary phone | Telephone | Phone @ Rotary dial", "Floppy disk @ Floppy disk", "Cassette | Cassette tape | Tape @ Cassette tape", "Gramophone | Phonograph | Record player @ Phonograph",
+            "Phone booth | Telephone booth | Telephone box @ Telephone booth", "Polaroid camera | Polaroid | Instant camera @ Instant camera", "Pager | Beeper @ Pager", "Fax machine | Fax @ Fax", "Boombox | Ghetto blaster | Radio @ Boombox",
+            "Oil lamp | Lantern | Lamp @ Oil lamp", "Quill | Feather pen | Feather @ Quill", "Abacus @ Abacus", "Sundial @ Sundial",
+            "Spinning wheel @ Spinning wheel", "Hourglass @ Hourglass", "Pocket watch @ Pocket watch", "Overhead projector | Projector @ Overhead projector",
+            "Stagecoach | Carriage | Wagon @ Stagecoach", "Steam train | Steam locomotive | Train @ Steam locomotive", "Butter churn | Churn @ Butter churn",
+        ],
+    },
+
     // ======================================= turned around =======================================
     { category: "world-capitals", prompt: "Which country has this capital?", kind: "clue", items: turnAround("world-capitals", { "United States": "USA | America | US", "United Kingdom": "UK | England | Great Britain", "Czech Republic": "Czechia", "Netherlands": "Holland", "Turkey": "Türkiye", "South Korea": "Korea", "United Arab Emirates": "UAE", "Democratic Republic of the Congo": "Congo | DRC", "Bosnia and Herzegovina": "Bosnia" }) },
     { category: "state-capitals", prompt: "Which state has this capital?", kind: "clue", items: turnAround("state-capitals") },

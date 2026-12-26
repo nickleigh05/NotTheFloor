@@ -644,4 +644,16 @@ export const pictureCategories: PictureCategory[] = [
             "Lunch box | Lunchbox | Bento @ Lunchbox", "School bus | Bus @ School bus", "Classroom @ Classroom", "Teacher @ Teacher", "Library | Bookshelf @ Library", "Playground @ Playground", "Cafeteria | Canteen | Lunchroom @ Cafeteria", "Gym | Gymnasium @ Gym", "Microscope @ Microscope", "Test tube | Test tubes @ Test tube", "Dictionary | Book @ Dictionary", "Book | Books | Textbook @ Book", "Graduation cap | Mortarboard | Cap @ Square academic cap", "Paper airplane | Paper plane @ Paper plane", "Laptop | Computer @ Laptop", "Clipboard @ Clipboard", "Rubber band | Rubber bands | Elastic band @ Rubber band", "Thumbtack | Thumbtacks | Push pin | Pushpin | Drawing pin @ Drawing pin", "Skeleton | Human skeleton @ Human skeleton", "Apple @ Apple", "Violin @ Violin", "Jump rope | Skipping rope @ Skipping rope", "School uniform | Uniform @ School uniform",
         ],
     },
+    {
+        id: "what-will-it-become", name: "What Will It Become?", prompt: "What do we get from this, or what does it turn into?", lastNameCounts: false,
+        items: [
+            "Chocolate @ Cocoa bean", "Coffee @ Coffee bean", "Bread | Flour | Pasta @ Wheat", "Olive oil | Oil @ Olive", "Pickle | Pickles @ Cucumber", "Fries | French fries | Chips | Mashed potatoes @ Potato",
+            "Ketchup | Tomato sauce | Pizza sauce | Salsa @ Tomato", "Wine | Raisins | Raisin | Grape juice @ Grape", "Clothes | T-shirt | Cotton | Fabric @ Cotton", "Butterfly | Moth @ Caterpillar", "Frog | Toad @ Tadpole",
+            "Popcorn | Corn | Cornflakes | Tortilla @ Maize", "Peanut butter @ Peanut", "Oak tree | Oak | Tree @ Acorn", "Glass | Sandcastle @ Sand",
+            "Lemonade @ Lemon", "Prune | Prunes | Jam @ Plum", "Guacamole @ Avocado",
+            "Honey @ Honeycomb", "Cider | Apple pie | Apple juice | Applesauce @ Apple", "Coleslaw | Sauerkraut @ Cabbage", "Sweater | Wool | Yarn @ Sheep", "Sushi | Rice | Cooked rice @ Rice", "Hot sauce | Chili powder | Tabasco @ Chili pepper",
+            "Jack-o'-lantern | Pumpkin pie | Pumpkin soup @ Pumpkin", "Maple syrup | Syrup @ Acer saccharum", "Sunflower oil | Oil | Sunflower seeds @ Common sunflower", "Beer @ Hops", "Mustard @ Mustard seed",
+
+        ],
+    },
 ];
