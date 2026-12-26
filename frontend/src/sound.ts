@@ -23,10 +23,16 @@ function beep(pitch: number, startsIn: number, length: number): void {
     tone.stop(start + length);
 }
 
+export function unlockSound(): void {
+    if (isMuted()) return;
+    audio = audio ?? new AudioContext();
+    if (audio.state !== "running") audio.resume().catch(() => {});
+}
+
 export function playSound(name: "yourTurn" | "correct" | "wrong" | "tick"): void {
     if (isMuted()) return;
     audio = audio ?? new AudioContext();
-    if (audio.state === "suspended") {
+    if (audio.state !== "running") {
         audio.resume().catch(() => {});     // browsers stay silent until the first click
     }
     if (name === "yourTurn") {

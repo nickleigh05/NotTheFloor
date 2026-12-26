@@ -105,6 +105,7 @@ export class Room {
     code: string;
     size: number;
     isPublic: boolean;
+    waitsForPeople = false;     // public room somebody opened: no countdown while they are alone
     timing: Timing;
     events: RoomEvents;
 
@@ -213,19 +214,19 @@ export class Room {
         if (isBot) {
             return;
         }
-        if (this.isPublic && this.phaseEndsMs === null) {
+        if (this.isPublic && this.players.length === this.size) {
+            this.setPhase("lobby", Math.min(10000, this.timing.publicLobby), () => this.startGame());
+        } else if (this.isPublic && this.phaseEndsMs === null) {
             this.openLobby();
         } else {
             this.sendState();
-        }
-        if (this.isPublic && this.players.length === this.size) {
-            this.setPhase("lobby", Math.min(10000, this.timing.publicLobby), () => this.startGame());
         }
     }
 
     // Public rooms start by themselves, private rooms wait for the host
     openLobby(): void {
-        this.setPhase("lobby", this.isPublic ? this.timing.publicLobby : null, () => this.startGame());
+        const waits = !this.isPublic || (this.waitsForPeople && this.players.length < 2);
+        this.setPhase("lobby", waits ? null : this.timing.publicLobby, () => this.startGame());
     }
 
     chooseColor(playerId: string, color: number): void {
@@ -638,6 +639,10 @@ export class Room {
     leave(playerId: string): void {
         if (this.phase === "lobby") {
             this.players = this.players.filter((player) => player.id !== playerId);
+            if (this.waitsForPeople && this.players.length === 1) {
+                this.passHostOn(playerId);
+                return this.openLobby();        // alone again, so stop the countdown
+            }
         } else {
             this.getPlayer(playerId)!.connected = false;
         }
@@ -656,6 +661,11 @@ export class Room {
 
     // ======================================= what the browser sees =======================================
 
+    // Time until the phase ends by itself, null = no limit
+    msLeft(): number | null {
+        return this.phaseEndsMs === null ? null : Math.max(0, Math.round(this.phaseEndsMs - performance.now()));
+    }
+
     // Never put an answer in here
     view(): RoomView {
         const now = performance.now();
@@ -669,7 +679,7 @@ export class Room {
             size: this.size,
             hostId: this.hostId,
             phase: this.phase,
-            phaseMsLeft: this.phaseEndsMs === null ? null : Math.max(0, Math.round(this.phaseEndsMs - now)),
+            phaseMsLeft: this.msLeft(),
             players: this.players.map((player) => ({
                 id: player.id,
                 name: player.name,

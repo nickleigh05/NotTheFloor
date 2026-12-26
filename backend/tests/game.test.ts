@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
 import { categories } from "../questions.ts";
-import type { ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, PublicRoom, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
 const port = 3987;
 const folder = mkdtempSync(join(tmpdir(), "notthefloor-"));
@@ -230,6 +230,37 @@ test("whole games", { concurrency: true }, async (t) => {
         assert.equal(sneaky.status, 404);
         fay.socket.close();
     });
+});
+
+// not together with the others, quick play would send them into this room
+test("a public room is in the list, waits for people and can be joined", async () => {
+    const listed = async (code: string) => {
+        const rooms = await (await fetch("http://localhost:" + port + "/api/rooms")).json() as PublicRoom[];
+        return rooms.find((room) => room.code === code);
+    };
+    const gus = await connect("Gus");
+    gus.send({ type: "createRoom", size: 4, isPublic: true });
+    await until(() => gus.room, "room");
+    const code = gus.room!.code;
+    assert.deepEqual(await listed(code), { code: code, hostName: "Gus", players: 1, size: 4, startsInMs: null });
+
+    const hal = await connect("Hal");
+    hal.send({ type: "joinRoom", code: code });
+    await until(() => gus.room!.phaseMsLeft !== null, "the countdown");
+    assert.equal((await listed(code))!.players, 2);
+    hal.send({ type: "leaveRoom" });
+    await until(() => gus.room!.players.length === 1, "Hal to leave");
+    assert.equal(gus.room!.phaseMsLeft, null, "no countdown while the host is alone");
+
+    gus.send({ type: "startGame" });
+    await until(() => gus.room!.phase !== "lobby", "start");
+    assert.equal(await listed(code), undefined, "a running game is not in the list");
+
+    const ida = await connect("Ida");
+    ida.send({ type: "createRoom", size: 4, isPublic: false });
+    await until(() => ida.room, "room");
+    assert.equal(await listed(ida.room!.code), undefined, "a private room is not in the list");
+    for (const player of [gus, hal, ida]) player.socket.close();
 });
 
 test("results are saved", async () => {

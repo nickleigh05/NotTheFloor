@@ -4,8 +4,8 @@ A browser game based on the TV show The Floor. Pick your expert category, duel y
 
 ![Two players at the podium in a duel, with the question on the giant screen](docs/screenshots/duel.png)
 
-- Play against bots or friends, on a floor of 4, 9, 16 or 25 squares
-- 130 categories: photos, close-ups, emojis, missing words, connections and more
+- Play against bots, friends, or strangers in a public room, on a floor of 4, 9, 16 or 25 squares
+- 144 categories: photos, close-ups, emojis, missing words, connections and more
 - Say your answers out loud, like on the show, or type them
 - One 3D TV studio, from the lobby to the final
 - No accounts. Type a name and play

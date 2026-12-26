@@ -183,6 +183,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                         {listen && <button className={"button talk" + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="Or hold the space bar"
                             onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
                             onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>{voice.holding ? "Let go to answer" : "Hold to talk"}</button>}
+                        {/* preventDefault keeps the keyboard of a phone open */}
                         <button className="button yellow" disabled={!myTurn || !question} onMouseDown={(event) => event.preventDefault()}>Send</button>
                         <button className="button" type="button" disabled={!myTurn || !question}
                             onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Skip</button>

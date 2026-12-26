@@ -3,6 +3,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./style.css";
 import { App } from "./App.tsx";
 import { resumeSession } from "./connection.ts";
+import { unlockSound } from "./sound.ts";
 
 // The part of the page you can really see. When the keyboard opens an iPhone does not make the page smaller:
 // it covers the bottom and slides the page up. So we follow both the height and how far it slid.
@@ -20,6 +21,10 @@ measureScreen();
 window.visualViewport?.addEventListener("resize", measureScreen);
 window.visualViewport?.addEventListener("scroll", measureScreen);
 window.addEventListener("scroll", measureScreen);
+window.addEventListener("orientationchange", measureScreen);
+
+// Phones only allow sound that was started by a tap
+window.addEventListener("pointerup", unlockSound);
 
 resumeSession();
 createRoot(document.getElementById("root")!).render(<App />);
