@@ -1085,4 +1085,291 @@ export const textCategories: TextCategory[] = [
             "St. Patrick's Day => Green", "Valentine's Day => Red | Pink", "The 'go' light => Green", "First color of the rainbow => Red", "Wedding dress => White", "An eggplant => Purple", "A pumpkin => Orange", "Jealous people are ____ with envy => Green", "When you're sad you feel ____ => Blue", "When you're angry you see ____ => Red", "Agents Men in ____ => Black", "First place medal => Gold", "Second place medal => Silver", "Third place medal => Bronze", "Home of the president: The ____ House => White", "Little ____ Riding Hood => Red", "The Beatles' submarine => Yellow", "Prince's rain => Purple", "Top karate belt => Black", "First karate belt => White", "New York taxi => Yellow", "Mario's hat => Red", "Luigi's hat => Green", "Pikachu => Yellow", "Sonic the Hedgehog => Blue", "Inside of a kiwi => Green", "Inside of a watermelon => Red | Pink", "Santa's suit => Red",
         ],
     },
+    // ======================================= super easy, for a breather =======================================
+    {
+        id: "opposites", name: "Opposites", prompt: "What is the opposite?", kind: "clue",
+        items: [
+            "Hot => Cold", "Big => Small | Little | Tiny", "Up => Down", "Day => Night", "Happy => Sad | Unhappy", "Fast => Slow", "Yes => No", "On => Off",
+            "Open => Closed | Close | Shut", "Wet => Dry", "Left => Right", "Black => White", "Tall => Short", "Old => Young | New", "Hard => Soft | Easy", "Loud => Quiet | Silent",
+            "Full => Empty | Hungry", "Good => Bad | Evil", "Clean => Dirty", "Heavy => Light", "Win => Lose | Loss", "Push => Pull", "In => Out", "Front => Back",
+            "Top => Bottom", "Asleep => Awake", "Love => Hate", "Rich => Poor", "Boy => Girl", "Stop => Go | Start", "First => Last", "Hello => Goodbye | Bye",
+            "Always => Never", "Same => Different", "Inside => Outside", "Early => Late", "Thick => Thin", "Laugh => Cry", "Summer => Winter", "Remember => Forget",
+            "Buy => Sell", "Over => Under", "Before => After", "North => South", "Question => Answer", "Strong => Weak", "True => False", "Near => Far",
+        ],
+    },
+    {
+        id: "emoji-animals", name: "Emoji Animals", prompt: "Which animal is this?", kind: "emoji",
+        items: [
+            "🐶 => Dog | Puppy", "🐱 => Cat | Kitten", "🐷 => Pig", "🐮 => Cow", "🐵 => Monkey", "🦁 => Lion", "🐯 => Tiger", "🐘 => Elephant",
+            "🦒 => Giraffe", "🐸 => Frog", "🐟 => Fish", "🦈 => Shark", "🐙 => Octopus", "🐍 => Snake", "🐢 => Turtle | Tortoise", "🐰 => Rabbit | Bunny",
+            "🐻 => Bear", "🐼 => Panda", "🐧 => Penguin", "🦆 => Duck", "🦉 => Owl", "🐴 => Horse", "🐑 => Sheep", "🐝 => Bee",
+            "🦋 => Butterfly", "🐌 => Snail", "🕷️ => Spider", "🐬 => Dolphin", "🐳 => Whale", "🦓 => Zebra", "🐭 => Mouse", "🐺 => Wolf",
+            "🦊 => Fox", "🐨 => Koala", "🦘 => Kangaroo", "🐊 => Crocodile | Alligator", "🐪 => Camel", "🦀 => Crab", "🦇 => Bat", "🐔 => Chicken | Hen",
+            "🐞 => Ladybug | Ladybird", "🦖 => Dinosaur | T-Rex | Tyrannosaurus Rex",
+        ],
+    },
+    {
+        id: "emoji-food", name: "Emoji Food", prompt: "Which food is this?", kind: "emoji",
+        items: [
+            "🍎 => Apple", "🍌 => Banana", "🍕 => Pizza", "🍔 => Hamburger | Burger | Cheeseburger", "🌭 => Hot dog", "🍟 => Fries | French fries | Chips", "🍓 => Strawberry", "🍇 => Grapes | Grape",
+            "🍉 => Watermelon", "🍊 => Orange | Tangerine", "🍋 => Lemon", "🍍 => Pineapple", "🍒 => Cherries | Cherry", "🥕 => Carrot", "🌽 => Corn", "🍞 => Bread",
+            "🧀 => Cheese", "🥚 => Egg", "🥓 => Bacon", "🌮 => Taco", "🌯 => Burrito | Wrap", "🍿 => Popcorn", "🍩 => Donut | Doughnut", "🍪 => Cookie",
+            "🎂 => Cake | Birthday cake", "🍫 => Chocolate | Chocolate bar", "🍦 => Ice cream | Ice cream cone", "🍭 => Lollipop", "🍝 => Spaghetti | Pasta", "🥞 => Pancakes | Pancake", "🥔 => Potato", "🍅 => Tomato",
+            "🥦 => Broccoli", "🍄 => Mushroom", "🥑 => Avocado", "🥪 => Sandwich", "🥨 => Pretzel", "🍑 => Peach", "🍐 => Pear", "🥗 => Salad",
+            "🧅 => Onion",
+        ],
+    },
+    {
+        id: "emoji-things", name: "Emoji Things", prompt: "What is this?", kind: "emoji",
+        items: [
+            "📱 => Phone | Cell phone | Smartphone", "⏰ => Alarm clock | Clock", "🔑 => Key", "💡 => Light bulb | Light | Lightbulb", "☂️ => Umbrella", "📚 => Books | Book", "✂️ => Scissors", "🔨 => Hammer",
+            "🛏️ => Bed", "🚪 => Door", "🪑 => Chair", "🎁 => Present | Gift", "🎈 => Balloon", "🧸 => Teddy bear | Teddy", "📺 => TV | Television", "📷 => Camera",
+            "💻 => Laptop | Computer", "✏️ => Pencil", "💰 => Money | Money bag", "💍 => Ring | Diamond ring", "👑 => Crown", "🔥 => Fire | Flame", "🌈 => Rainbow", "⭐ => Star",
+            "🌙 => Moon | Crescent moon", "☀️ => Sun", "⛄ => Snowman", "🌵 => Cactus", "🌹 => Rose | Flower", "🌳 => Tree", "🧦 => Socks | Sock", "🕯️ => Candle",
+            "🧹 => Broom", "🔒 => Lock | Padlock", "🗑️ => Trash can | Garbage can | Bin | Trash", "💩 => Poop | Poo", "👻 => Ghost", "🤖 => Robot", "💀 => Skull | Skeleton", "🎃 => Pumpkin | Jack-o'-lantern",
+            "🧲 => Magnet", "🦷 => Tooth",
+        ],
+    },
+    {
+        id: "emoji-rides", name: "Emoji Rides", prompt: "What would you ride in or on?", kind: "emoji",
+        items: [
+            "🚗 => Car", "🚌 => Bus", "🚲 => Bike | Bicycle", "✈️ => Airplane | Plane", "🚁 => Helicopter", "🚀 => Rocket | Spaceship", "⛵ => Sailboat | Boat", "🚢 => Ship | Cruise ship | Boat",
+            "🚕 => Taxi | Cab", "🚓 => Police car | Cop car", "🚑 => Ambulance", "🚒 => Fire truck | Fire engine", "🚜 => Tractor", "🏍️ => Motorcycle | Motorbike", "🛵 => Moped | Scooter | Vespa", "🛴 => Scooter | Kick scooter",
+            "🛹 => Skateboard", "🚚 => Truck | Delivery truck", "🏎️ => Race car | Racing car", "🛶 => Canoe | Kayak", "🎢 => Roller coaster | Rollercoaster", "🎡 => Ferris wheel", "🎠 => Carousel | Merry-go-round", "🐎 => Horse",
+            "🛷 => Sled | Sledge | Sleigh", "🛸 => UFO | Flying saucer", "🚂 => Train | Steam train", "🐪 => Camel", "🐘 => Elephant", "🧹🧙 => Broomstick | Broom",
+        ],
+    },
+    {
+        id: "emoji-fun", name: "Emoji Fun & Games", prompt: "Which sport, game or instrument is this?", kind: "emoji",
+        items: [
+            "⚽ => Soccer | Football", "🏀 => Basketball", "🏈 => Football | American football", "⚾ => Baseball", "🎾 => Tennis", "🏐 => Volleyball", "🎳 => Bowling", "⛳ => Golf",
+            "🥊 => Boxing", "🏓 => Ping pong | Table tennis", "🏸 => Badminton", "🎣 => Fishing", "🏊 => Swimming", "🏄 => Surfing", "⛷️ => Skiing", "⛸️ => Ice skating | Skating | Figure skating",
+            "🏒 => Hockey | Ice hockey", "🏹 => Archery | Bow and arrow", "🎯 => Darts", "♟️ => Chess", "🎲 => Dice | Board game", "🃏 => Cards | Card game | Joker", "🎸 => Guitar", "🎹 => Piano | Keyboard",
+            "🥁 => Drums | Drum", "🎻 => Violin | Fiddle", "🎺 => Trumpet", "🎷 => Saxophone | Sax", "🎤 => Karaoke | Singing | Microphone", "🎮 => Video games | Video game", "🧩 => Puzzle | Jigsaw puzzle | Jigsaw", "🪁 => Kite | Kite flying",
+            "🏋️ => Weightlifting | Weight lifting", "🚴 => Cycling | Biking | Bike riding", "🏃 => Running",
+        ],
+    },
+    {
+        id: "count-them", name: "Count Them", prompt: "How many do you see?", kind: "emoji",
+        items: [
+            "🍎 => 1", "🐶🐶 => 2", "🍌🍌🍌 => 3", "🐸🐸🐸🐸 => 4", "⭐⭐⭐⭐⭐ => 5", "🚗🚗🚗🚗🚗🚗 => 6", "🐱🐱 => 2", "🍕🍕🍕 => 3",
+            "🎈🎈🎈🎈 => 4", "🐟🐟🐟🐟🐟 => 5", "🍪🍪🍪🍪🍪🍪 => 6", "🐝🐝🐝🐝🐝🐝🐝 => 7", "🌙 => 1", "🍩🍩 => 2", "👻👻👻 => 3", "🎁🎁🎁🎁 => 4",
+            "🍓🍓🍓🍓🍓 => 5", "🐧🐧🐧🐧🐧🐧 => 6", "⚽⚽⚽⚽⚽⚽⚽ => 7", "🌵🌵🌵🌵🌵🌵🌵🌵 => 8", "🐷 => 1", "🦆🦆 => 2", "🌮🌮🌮 => 3", "🔑🔑🔑🔑 => 4",
+            "🍒🍒🍒🍒🍒🍒🍒🍒 => 8", "🐌🐌🐌🐌🐌🐌🐌🐌🐌 => 9", "💩💩💩💩💩 => 5", "🤖🤖🤖🤖🤖🤖 => 6", "🍭🍭🍭🍭🍭🍭🍭 => 7", "🎃🎃🎃🎃🎃🎃🎃🎃🎃 => 9",
+        ],
+    },
+    {
+        id: "what-comes-next", name: "What Comes Next?", prompt: "What comes next?", kind: "clue",
+        items: [
+            "1, 2, 3, ____ => 4", "2, 4, 6, ____ => 8", "5, 10, 15, ____ => 20", "10, 20, 30, ____ => 40", "10, 9, 8, ____ => 7", "1, 3, 5, 7, ____ => 9", "100, 200, 300, ____ => 400", "97, 98, 99, ____ => 100",
+            "11, 12, 13, ____ => 14", "9, 10, 11, ____ => 12", "20, 40, 60, ____ => 80", "Monday, Tuesday, ____ => Wednesday", "Friday, Saturday, ____ => Sunday", "January, February, ____ => March", "June, July, ____ => August", "Spring, summer, ____ => Fall | Autumn",
+            "Breakfast, lunch, ____ => Dinner | Supper", "First, second, ____ => Third", "Ready, set, ____ => Go", "Small, medium, ____ => Large | Big", "Morning, afternoon, ____ => Evening | Night", "Rock, paper, ____ => Scissors", "Bronze, silver, ____ => Gold", "Yesterday, today, ____ => Tomorrow",
+            "Baby, child, teenager, ____ => Adult | Grown-up", "Egg, caterpillar, cocoon, ____ => Butterfly", "Red, orange, yellow, ____ => Green", "Good, better, ____ => Best", "Head, shoulders, knees and ____ => Toes", "Second, minute, ____ => Hour", "Day, week, month, ____ => Year",
+        ],
+    },
+    {
+        id: "a-to-z", name: "A to Z", prompt: "Which word starts with this letter?", kind: "clue",
+        items: [
+            "A: red fruit, keeps the doctor away => Apple", "B: yellow fruit monkeys love => Banana", "C: pet that says meow => Cat", "D: pet that says woof => Dog", "E: huge animal with a trunk => Elephant", "F: green animal that hops => Frog", "G: animal with a very long neck => Giraffe", "H: you wear it on your head => Hat | Helmet",
+            "I: frozen water => Ice", "J: you spread it on toast => Jam | Jelly", "K: it opens a lock => Key", "L: the king of the jungle => Lion", "M: it shines at night => Moon", "N: a bird's home => Nest", "O: a color and a fruit => Orange", "P: round food with cheese and toppings => Pizza",
+            "Q: a king's wife => Queen", "R: colorful arch in the sky => Rainbow", "S: slithering animal without legs => Snake", "T: big orange cat with stripes => Tiger", "U: it keeps you dry in the rain => Umbrella", "V: a mountain that erupts => Volcano", "W: you drink it and swim in it => Water", "X: a picture of your bones => X-ray",
+            "Y: the color of a banana => Yellow", "Z: black and white striped animal => Zebra", "B: you throw it and catch it => Ball", "C: you drive it => Car", "M: white drink from a cow => Milk", "S: you wear it inside your shoe => Sock", "T: it has leaves and a trunk => Tree", "P: pink animal that says oink => Pig",
+        ],
+    },
+    {
+        id: "baby-math", name: "Baby Math", prompt: "Work it out", kind: "number",
+        items: [
+            "1 + 1 => 2", "2 + 2 => 4", "1 + 2 => 3", "3 + 3 => 6", "5 + 5 => 10", "4 + 1 => 5", "2 − 1 => 1", "5 − 5 => 0",
+            "10 − 1 => 9", "4 + 4 => 8", "5 + 2 => 7", "10 + 1 => 11", "6 + 6 => 12", "10 + 3 => 13", "7 + 7 => 14", "10 + 5 => 15",
+            "8 + 8 => 16", "10 + 7 => 17", "9 + 9 => 18", "20 − 1 => 19", "10 + 10 => 20", "20 + 1 => 21", "20 + 5 => 25", "20 + 10 => 30",
+            "20 + 20 => 40", "25 + 25 => 50", "50 + 50 => 100", "100 + 100 => 200", "30 + 30 => 60", "100 − 10 => 90", "3 + 2 => 5", "7 − 0 => 7",
+            "6 − 3 => 3", "8 − 2 => 6", "99 + 1 => 100",
+        ],
+    },
+    {
+        id: "what-do-you-use", name: "What Do You Use?", prompt: "What do you use for this?", kind: "clue",
+        items: [
+            "Cutting paper => Scissors", "Brushing your teeth => Toothbrush | Toothpaste", "Staying dry in the rain => Umbrella | Raincoat", "Hitting a nail => Hammer", "Eating soup => Spoon", "Unlocking a door => Key", "Sweeping the floor => Broom", "Drying off after a shower => Towel",
+            "Washing your hands => Soap | Water", "Telling time on your wrist => Watch", "Calling a friend => Phone | Telephone", "Carrying books to school => Backpack | School bag", "Fixing a mistake in pencil => Eraser | Rubber", "Climbing onto the roof => Ladder", "Seeing in the dark => Flashlight | Torch | Light", "Making toast => Toaster",
+            "Keeping food cold => Fridge | Refrigerator", "Blowing your nose => Tissue | Kleenex | Handkerchief", "Changing the TV channel => Remote | Remote control", "Drinking a milkshake => Straw", "Washing your hair => Shampoo", "Taking a photo => Camera | Phone", "Digging a hole => Shovel | Spade", "Cutting a steak => Knife",
+            "Catching a fish => Fishing rod | Fishing pole | Net", "Covering a small cut => Band-Aid | Bandage | Plaster", "Sucking up dust => Vacuum cleaner | Vacuum | Hoover", "Looking at yourself => Mirror", "Resting your head in bed => Pillow", "Lighting a candle => Match | Matches | Lighter", "Keeping the sun out of your eyes => Sunglasses | Hat", "Wiping after the toilet => Toilet paper",
+        ],
+    },
+    {
+        id: "easy-places", name: "Where Are You?", prompt: "Where would you find all of this?", kind: "clue",
+        items: [
+            "Sand, waves, towels => Beach | Seaside", "Books, shelves, \"Shhh!\" => Library", "Doctors, nurses, beds => Hospital", "Lions, monkeys, cages => Zoo", "Popcorn, big screen, trailers => Movie theater | Cinema | Movies | Theater", "Teachers, desks, homework => School | Classroom", "Planes, suitcases, gates => Airport", "Cows, tractor, barn => Farm",
+            "Clowns, big tent, acrobats => Circus", "Treadmills, weights, sweat => Gym", "Swings, slide, sandbox => Playground | Park", "Cash, vault, tellers => Bank", "Shopping carts, milk, checkout => Supermarket | Grocery store", "Waiter, menu, tables => Restaurant", "Stamps, letters, packages => Post office", "Bars, cells, guards => Prison | Jail",
+            "Altar, pews, Sunday => Church", "Diving board, lanes, lifeguard => Swimming pool | Pool", "Tombstones, flowers, ghosts => Graveyard | Cemetery", "Camels, sand, no water => Desert", "Trees, squirrels, mushrooms => Forest | Woods", "King, moat, towers => Castle", "Fish tanks, sharks, penguins => Aquarium", "Dinosaur bones, old art, guided tours => Museum",
+            "Sick dogs and cats => Vet | Veterinarian", "Scissors, shampoo, haircut => Hair salon | Barber | Barbershop | Hairdresser | Salon", "Drill, big chair, teeth => Dentist", "Pumps, snacks, car wash => Gas station | Petrol station", "Tents, campfire, marshmallows => Campsite | Campground | Camping", "Craters, astronauts, no air => Moon | Space", "Roller coasters, cotton candy, long lines => Amusement park | Theme park | Fair", "Bread, cakes, flour => Bakery",
+        ],
+    },
+    {
+        id: "guess-the-animal", name: "Easy Animals", prompt: "Which animal is this?", kind: "clue",
+        items: [
+            "Long trunk, big ears => Elephant", "Very long neck => Giraffe", "Black and white stripes => Zebra", "Says moo, gives milk => Cow", "Hops, with a baby in its pouch => Kangaroo", "Man's best friend => Dog", "Loves bananas and swings in trees => Monkey", "Carries its shell and walks slowly => Turtle | Tortoise | Snail",
+            "Bird in a tuxedo that can't fly => Penguin", "Makes honey => Bee", "Eight legs and a web => Spider", "Eight arms in the ocean => Octopus", "Big ears, fluffy tail, eats carrots => Rabbit | Bunny", "Black and white bear that eats bamboo => Panda", "Pink and rolls in mud => Pig", "Gives us wool => Sheep",
+            "Gives us eggs => Chicken | Hen", "Used to be a caterpillar => Butterfly", "Cowboys ride it => Horse", "Has humps and lives in the desert => Camel", "Scary fish with a big fin => Shark", "King of the jungle => Lion", "Hoots at night => Owl", "Loves cheese and fears cats => Mouse",
+            "Pulls Santa's sleigh => Reindeer | Deer", "Sleeps upside down in caves => Bat", "Slithers and has no legs => Snake", "Says ribbit => Frog", "Biggest animal in the ocean => Whale | Blue whale", "Pink bird on one leg => Flamingo", "Purrs and has nine lives => Cat", "Stinks when it is scared => Skunk",
+            "Walks sideways and pinches => Crab", "Bird that can talk => Parrot",
+        ],
+    },
+    {
+        id: "easy-shapes", name: "Shapes", prompt: "Which shape is this?", kind: "clue",
+        items: [
+            "A whole pizza => Circle | Round", "A slice of pizza => Triangle", "A stop sign => Octagon", "A door => Rectangle", "A chessboard => Square", "An ice cube => Cube | Square", "A basketball => Sphere | Ball | Circle", "An ice cream cone => Cone",
+            "An egg => Oval | Egg", "Valentine's Day candy box => Heart", "It twinkles in the sky => Star", "An Egyptian tomb => Pyramid | Triangle", "A soup can => Cylinder", "It has three sides => Triangle", "It has four equal sides => Square", "It has five sides => Pentagon",
+            "It has six sides => Hexagon", "It has eight sides => Octagon", "A wheel => Circle", "Two short sides and two long sides => Rectangle", "A baseball field => Diamond", "A dice => Cube | Square", "A honeycomb cell => Hexagon", "A coin => Circle",
+            "A dollar bill => Rectangle", "Top of a Christmas tree => Star", "The Moon when it looks like a banana => Crescent", "A yield sign => Triangle", "A traffic cone => Cone", "The Earth => Sphere | Ball | Circle", "Means \"I love you\" => Heart", "A plus sign => Cross | Plus",
+        ],
+    },
+    {
+        id: "missing-letter", name: "Missing Letter", prompt: "One letter is missing. What is the word?", kind: "clue",
+        items: [
+            "B_NANA => Banana", "ELE_HANT => Elephant", "PIZ_A => Pizza", "CHOC_LATE => Chocolate", "MO_KEY => Monkey", "FLOW_R => Flower", "SCHO_L => School", "WINDO_ => Window",
+            "COMP_TER => Computer", "BIRTH_AY => Birthday", "RAINB_W => Rainbow", "DOCT_R => Doctor", "ORAN_E => Orange", "TIG_R => Tiger", "PENC_L => Pencil", "AIRPL_NE => Airplane",
+            "KITCH_N => Kitchen", "SUMM_R => Summer", "WAT_R => Water", "CHICK_N => Chicken", "BUTTERFL_ => Butterfly", "FOOTB_LL => Football", "GUIT_R => Guitar", "PUMPK_N => Pumpkin",
+            "SANDW_CH => Sandwich", "DINOS_UR => Dinosaur", "TEACH_R => Teacher", "PR_NCESS => Princess", "HOSPIT_L => Hospital", "COOKI_ => Cookie", "FR_END => Friend", "SNOWM_N => Snowman",
+            "UMBR_LLA => Umbrella", "YELL_W => Yellow", "APPL_ => Apple",
+        ],
+    },
+    {
+        id: "easy-rhymes", name: "Easy Rhymes", prompt: "Which word rhymes and fits?", kind: "clue",
+        items: [
+            "Rhymes with cat, you wear it on your head => Hat", "Rhymes with dog, it says ribbit => Frog", "Rhymes with house, it eats cheese => Mouse", "Rhymes with tea, it makes honey => Bee", "Rhymes with fox, you put things in it => Box", "Rhymes with car, it shines at night => Star", "Rhymes with moon, you eat soup with it => Spoon", "Rhymes with cake, you swim in it => Lake",
+            "Rhymes with boat, a farm animal with horns => Goat", "Rhymes with red, you sleep in it => Bed", "Rhymes with run, it shines in the day => Sun", "Rhymes with king, you wear it on a finger => Ring", "Rhymes with bear, you sit on it => Chair", "Rhymes with wig, it says oink => Pig", "Rhymes with sock, it tells the time => Clock", "Rhymes with now, it says moo => Cow",
+            "Rhymes with rain, it runs on tracks => Train", "Rhymes with truck, it says quack => Duck", "Rhymes with snow, you tie it on a gift => Bow", "Rhymes with bee, it has leaves and a trunk => Tree", "Rhymes with ball, you hang pictures on it => Wall", "Rhymes with blue, you wear it on your foot => Shoe", "Rhymes with sing, a bird has two => Wing", "Rhymes with floor, you open and close it => Door",
+            "Rhymes with look, you read it => Book", "Rhymes with band, you find it at the beach => Sand", "Rhymes with toes, a red flower => Rose", "Rhymes with jelly, another word for stomach => Belly", "Rhymes with bake, it slithers => Snake", "Rhymes with honey, you spend it => Money",
+        ],
+    },
+    {
+        id: "body-basics", name: "Body Basics", prompt: "Which part of the body?", kind: "clue",
+        items: [
+            "You see with them => Eyes | Eye", "You hear with them => Ears | Ear", "You smell with it => Nose", "You taste with it => Tongue | Mouth", "You chew with them => Teeth | Tooth", "You wear a hat on it => Head", "You wear gloves on them => Hands | Hand", "You wear shoes on them => Feet | Foot",
+            "You wear a ring on it => Finger | Ring finger", "You wear a watch on it => Wrist | Arm", "You wear a scarf around it => Neck", "You think with it => Brain | Head", "It pumps blood => Heart", "You kiss with them => Lips | Mouth", "There are ten of them on your feet => Toes | Toe", "It bends in the middle of your arm => Elbow",
+            "It bends in the middle of your leg => Knee", "A barber cuts it => Hair", "Your food goes there => Stomach | Belly | Tummy", "You breathe with them => Lungs | Nose", "You carry a backpack on it => Back", "You sit on it => Butt | Bottom | Bum | Backside", "Little button on your tummy => Belly button | Navel", "Red stuff that comes out of a cut => Blood",
+            "You paint them at the salon => Nails | Fingernails | Toenails", "A man grows it on his chin => Beard | Goatee", "You blink with them => Eyelids | Eyelashes | Eyes", "It covers your whole body => Skin", "Skeletons are made of them => Bones | Bone", "You hold it up to say \"like\" => Thumb", "You flex them to look strong => Muscles | Biceps | Muscle", "You shrug them => Shoulders | Shoulder",
+            "They turn red when you blush => Cheeks | Cheek",
+        ],
+    },
+    {
+        id: "finish-the-word", name: "Finish the Word", prompt: "Say the missing part of the word", kind: "blank",
+        items: [
+            "Straw____ (red fruit) => Berry", "Butter____ (pretty insect) => Fly", "Pop____ (movie snack) => Corn", "Tooth____ (clean your teeth) => Brush | Paste", "Basket____ (sport with hoops) => Ball", "Snow____ (carrot nose) => Man", "Cup____ (tiny dessert) => Cake", "Rain____ (colors in the sky) => Bow",
+            "Sun____ (dark eyewear) => Glasses", "Bath____ (it has a toilet) => Room", "Birth____ (cake and presents) => Day", "Hot ____ (sausage in a bun) => Dog", "Ice ____ (cold dessert) => Cream", "Water____ (big green fruit) => Melon", "Lip____ (red makeup) => Stick", "Skate____ (four small wheels) => Board",
+            "Pine____ (spiky fruit) => Apple", "Tooth ____ (leaves money under your pillow) => Fairy", "Fire____ (loud and colorful in the sky) => Works | Work", "Lady____ (red with black dots) => Bug | Bird", "Super____ (flies with a cape) => Man | Hero | Girl | Woman", "Back____ (you carry it to school) => Pack", "Sand____ (built on the beach) => Castle", "Star____ (sea animal with five arms) => Fish",
+            "Door____ (ding dong) => Bell", "Teddy ____ (cuddly toy) => Bear", "Pea____ (goes in butter) => Nut", "Ham____ (beef in a bun) => Burger", "Bed____ (when you go to sleep) => Time | Room", "Rail____ (trains use it) => Road | Way", "Moon____ (Michael Jackson's dance) => Walk",
+        ],
+    },
+    {
+        id: "in-the-kitchen", name: "In the Kitchen", prompt: "Name this kitchen thing", kind: "clue",
+        items: [
+            "It keeps food cold => Fridge | Refrigerator", "It toasts bread => Toaster", "You bake a cake in it => Oven", "It heats food and goes beep => Microwave", "You eat soup with it => Spoon", "You stab food with it => Fork", "It cuts food => Knife", "You drink water from it => Glass | Cup",
+            "You drink coffee from it => Mug | Cup", "You eat dinner off it => Plate | Dish", "You eat cereal from it => Bowl", "It washes the plates for you => Dishwasher", "You wash your hands here => Sink", "It boils water for tea => Kettle", "You fry eggs in it => Frying pan | Pan | Skillet", "It keeps ice frozen => Freezer",
+            "White stuff next to the pepper => Salt", "White, sweet and goes in coffee => Sugar", "White powder for baking bread => Flour", "You wipe your mouth with it => Napkin | Paper towel", "It opens cans => Can opener | Tin opener", "It makes smoothies => Blender", "You wear it while cooking => Apron", "Glove for hot things => Oven mitt | Oven glove",
+            "You chop vegetables on it => Cutting board | Chopping board", "You throw garbage in it => Trash can | Bin | Garbage can | Trash", "You cook pasta in it => Pot", "It turns cheese into tiny strips => Grater | Cheese grater", "Shiny wrap for leftovers => Aluminum foil | Tin foil | Foil", "It makes your morning coffee => Coffee maker | Coffee machine", "A chicken laid it => Egg", "It flattens dough => Rolling pin",
+        ],
+    },
+    {
+        id: "this-or-that", name: "This or That", prompt: "Pick the right one", kind: "clue",
+        items: [
+            "Which is bigger: an ant or an elephant? => Elephant", "Which is colder: ice or fire? => Ice", "Which can fly: a bird or a cow? => Bird", "Which is faster: a snail or a cheetah? => Cheetah", "Which is a fruit: an apple or a shoe? => Apple", "Which do you drink: juice or bricks? => Juice", "Which barks: a dog or a fish? => Dog", "Which is hotter: the sun or snow? => Sun",
+            "Which do you sleep in: a bed or an oven? => Bed", "Which is heavier: a truck or a feather? => Truck", "Which is wet: rain or toast? => Rain", "Which has wheels: a car or a tree? => Car", "Which is sweet: candy or salt? => Candy", "Which lives in water: a shark or a horse? => Shark", "Which is taller: a giraffe or a hamster? => Giraffe", "Which do you read: a book or a sandwich? => Book",
+            "Which is softer: a pillow or a rock? => Pillow", "Which grows leaves: a tree or a spoon? => Tree", "Which gives milk: a cow or a snake? => Cow", "Which is louder: thunder or a whisper? => Thunder", "Which do you wear: pants or soup? => Pants", "Which melts: butter or a hammer? => Butter", "Which tells time: a clock or a potato? => Clock", "Which is a color: purple or Tuesday? => Purple",
+            "Which is a number: seven or banana? => Seven | 7", "Which hops: a kangaroo or a couch? => Kangaroo", "Which is sharp: a knife or a marshmallow? => Knife", "Which goes to space: a rocket or a bathtub? => Rocket", "Which is a day: Monday or December? => Monday", "Which plays music: a guitar or a carrot? => Guitar", "Which is older: Grandpa or a baby? => Grandpa", "Which has stripes: a zebra or a polar bear? => Zebra",
+        ],
+    },
+    {
+        id: "days-and-months", name: "Days & Months", prompt: "Which day, month or season?", kind: "clue",
+        items: [
+            "The day after Monday => Tuesday", "The day before Friday => Thursday", "The day after Friday => Saturday", "The first day of the school week => Monday", "The middle of the week, hump day => Wednesday", "Many people go to church on this day => Sunday", "TGIF: thank God it's ____ => Friday", "Christmas is in this month => December",
+            "Halloween is in this month => October", "Valentine's Day is in this month => February", "The first month of the year => January", "The last month of the year => December", "The Fourth of ____ => July", "St. Patrick's Day is in this month => March", "Thanksgiving in the U.S. is in this month => November", "The shortest month => February",
+            "Fools get pranked on the first of this month => April", "The month after April => May", "The month after May => June", "The month after July => August", "The month after August => September", "The hottest season => Summer", "The coldest season => Winter", "Leaves fall off the trees => Fall | Autumn",
+            "Flowers start to bloom => Spring", "Saturday and Sunday together => Weekend", "Seven days together => Week", "365 days together => Year", "The day after today => Tomorrow", "The day before today => Yesterday", "The day after Saturday => Sunday",
+        ],
+    },
+    {
+        id: "who-does-it", name: "Who Does That?", prompt: "Whose job is it?", kind: "clue",
+        items: [
+            "Puts out fires => Firefighter | Fireman", "Teaches kids at school => Teacher", "Catches bad guys => Police officer | Policeman | Police | Cop", "Flies a plane => Pilot", "Fixes your teeth => Dentist", "Helps you when you're sick => Doctor | Nurse", "Brings your letters => Mailman | Mail carrier | Postman", "Cuts your hair => Barber | Hairdresser | Hairstylist",
+            "Cooks in a restaurant => Chef | Cook", "Bakes bread => Baker", "Goes to space => Astronaut", "Grows crops and milks cows => Farmer", "Makes people laugh at the circus => Clown", "Pulls a rabbit out of a hat => Magician", "Drives you around in a yellow car => Taxi driver | Cab driver", "Fixes the toilet => Plumber",
+            "Fixes your car => Mechanic", "Paints your walls => Painter", "Takes your picture => Photographer", "Takes care of sick pets => Vet | Veterinarian", "Brings your food in a restaurant => Waiter | Waitress | Server", "Saves swimmers at the pool => Lifeguard", "Sits in court and bangs a hammer => Judge", "Picks up your garbage => Garbage man | Garbage collector | Trash collector",
+            "Runs the whole United States => President", "Sings on stage => Singer", "Acts in movies => Actor | Actress", "Rides horses and herds cows => Cowboy", "Catches fish => Fisherman", "Hunts for treasure and says \"Arrr\" => Pirate", "Brings toys on Christmas => Santa Claus | Santa", "Watches your kids for the evening => Babysitter",
+            "Blows the whistle in a game => Referee | Umpire",
+        ],
+    },
+    {
+        id: "dumb-questions", name: "Dumb Questions", prompt: "The answer really is that easy", kind: "clue",
+        items: [
+            "What color is an orange? => Orange", "What do you brush with a toothbrush? => Teeth | Tooth", "What do you wash in a dishwasher? => Dishes | Plates", "What do firefighters fight? => Fire", "What falls when there is a snowstorm? => Snow", "What swims in a fish bowl? => Fish", "How many wheels are on a three-wheeler? => 3", "What does a coffee machine make? => Coffee",
+            "How many minutes does a 60-minute show last? => 60", "What do you ride on horseback? => Horse", "What is apple juice made of? => Apples | Apple", "What do you serve with an ice cream scoop? => Ice cream", "What animal is in chicken soup? => Chicken", "What color is a blueberry? => Blue", "What do you put in a mailbox? => Mail | Letters | Letter", "What bounces on a basketball court? => Basketball | Ball",
+            "What do birdwatchers watch? => Birds | Bird", "What is on a cheeseburger, but not on a hamburger? => Cheese", "What do you charge with a phone charger? => Phone", "What do you keep in a bookcase? => Books | Book", "What do you carry in a lunch box? => Lunch | Food", "What color is the Pink Panther? => Pink", "What does a dog walker walk? => Dogs | Dog", "In which city is the Paris Opera? => Paris",
+            "What do they sell in a shoe store? => Shoes", "What does a beekeeper keep? => Bees | Bee", "What is in a candy jar? => Candy", "What do you clean in a car wash? => Car | Cars", "What do you make with a sandwich maker? => Sandwich | Sandwiches", "What do you hang on a coat rack? => Coat | Coats", "How many cats are in a room with one cat? => 1",
+        ],
+    },
+    {
+        id: "more-than-one", name: "More Than One", prompt: "One of these, two of...", kind: "blank",
+        items: [
+            "One mouse, two ____ => Mice", "One foot, two ____ => Feet", "One tooth, two ____ => Teeth", "One child, two ____ => Children | Kids", "One man, two ____ => Men", "One woman, two ____ => Women", "One goose, two ____ => Geese", "One cat, two ____ => Cats",
+            "One dog, two ____ => Dogs", "One baby, two ____ => Babies", "One person, two ____ => People | Persons", "One wolf, two ____ => Wolves", "One knife, two ____ => Knives", "One leaf, two ____ => Leaves", "One box, two ____ => Boxes", "One fox, two ____ => Foxes",
+            "One sheep, two ____ => Sheep", "One bus, two ____ => Buses", "One cherry, two ____ => Cherries", "One potato, two ____ => Potatoes", "One house, two ____ => Houses", "One fairy, two ____ => Fairies", "One wife, two ____ => Wives", "One loaf, two ____ => Loaves",
+            "One elf, two ____ => Elves", "One dish, two ____ => Dishes", "One puppy, two ____ => Puppies", "One snowman, two ____ => Snowmen", "One tomato, two ____ => Tomatoes", "One city, two ____ => Cities", "One witch, two ____ => Witches", "One thief, two ____ => Thieves",
+        ],
+    },
+    {
+        id: "yesterday", name: "Yesterday", prompt: "Say it for yesterday", kind: "blank",
+        items: [
+            "Today I eat, yesterday I ____ => Ate", "Today I go, yesterday I ____ => Went", "Today I run, yesterday I ____ => Ran", "Today I see, yesterday I ____ => Saw", "Today I drink, yesterday I ____ => Drank", "Today I sleep, yesterday I ____ => Slept", "Today I swim, yesterday I ____ => Swam", "Today I sing, yesterday I ____ => Sang",
+            "Today I write, yesterday I ____ => Wrote", "Today I drive, yesterday I ____ => Drove", "Today I fly, yesterday I ____ => Flew | Flu", "Today I buy, yesterday I ____ => Bought", "Today I think, yesterday I ____ => Thought", "Today I break it, yesterday I ____ it => Broke", "Today I sit, yesterday I ____ => Sat", "Today I win, yesterday I ____ => Won | One",
+            "Today I lose, yesterday I ____ => Lost", "Today I fall, yesterday I ____ => Fell", "Today I give, yesterday I ____ => Gave", "Today I speak, yesterday I ____ => Spoke", "Today I wake up, yesterday I ____ up => Woke", "Today I play, yesterday I ____ => Played", "Today I jump, yesterday I ____ => Jumped", "Today I cook, yesterday I ____ => Cooked",
+            "Today I dance, yesterday I ____ => Danced", "Today I cry, yesterday I ____ => Cried", "Today I teach, yesterday I ____ => Taught", "Today I make it, yesterday I ____ it => Made", "Today I find it, yesterday I ____ it => Found", "Today I tell you, yesterday I ____ you => Told", "Today I forget, yesterday I ____ => Forgot", "Today I laugh, yesterday I ____ => Laughed",
+        ],
+    },
+    {
+        id: "in-the-bathroom", name: "In the Bathroom", prompt: "Name this bathroom thing", kind: "clue",
+        items: [
+            "You flush it => Toilet", "You lie in it with bubbles => Bathtub | Bath | Tub", "You stand under it to wash => Shower", "You brush your teeth with it => Toothbrush", "You squeeze it from a tube onto your brush => Toothpaste", "You see yourself in it => Mirror", "It dries you off => Towel", "Slippery bar for washing => Soap",
+            "It makes your hair clean => Shampoo", "It makes your hair soft, after shampoo => Conditioner", "It comes on a roll => Toilet paper", "Yellow toy that floats => Rubber duck | Rubber ducky | Duck", "It blows hot air on wet hair => Hair dryer | Blow dryer", "It untangles your hair => Hairbrush | Comb | Brush", "It shaves your beard => Razor | Shaver", "You put it under your arms => Deodorant",
+            "You step on it to see your weight => Scale | Scales", "String to clean between your teeth => Floss | Dental floss", "You wash your hands in it => Sink", "You turn it and water comes out => Faucet | Tap", "You gargle with it => Mouthwash", "It makes you smell fancy => Perfume | Cologne", "It soaks up water and you squeeze it => Sponge", "It unclogs the toilet => Plunger",
+            "Soft thing on the floor for wet feet => Bath mat | Mat | Rug", "It clips your nails => Nail clippers | Nail clipper", "It keeps shower water off the floor => Shower curtain | Curtain", "You wear it after a bath => Bathrobe | Robe", "Cream for dry skin => Lotion | Moisturizer", "Little stick with cotton on both ends => Q-tip | Cotton swab | Cotton bud", "Foam before you use a razor => Shaving cream | Shaving foam",
+        ],
+    },
+    {
+        id: "family-tree", name: "Family", prompt: "Who is this in your family?", kind: "clue",
+        items: [
+            "Your mother's mother => Grandmother | Grandma | Granny | Nana", "Your father's father => Grandfather | Grandpa | Granddad", "Your mom's sister => Aunt | Auntie", "Your dad's brother => Uncle", "Your aunt's child => Cousin", "A boy with the same parents as you => Brother", "A girl with the same parents as you => Sister", "The man you call Dad => Father | Dad | Daddy",
+            "The woman you call Mom => Mother | Mom | Mommy | Mum", "The man in a married couple => Husband", "The woman in a married couple => Wife", "Your male child => Son", "Your female child => Daughter", "Your brother's son => Nephew", "Your brother's daughter => Niece", "Two babies born together => Twins | Twin",
+            "Three babies born together => Triplets", "The mother of the person you married => Mother-in-law", "The father of the person you married => Father-in-law", "Your dad's new wife => Stepmother | Stepmom", "Your mom's new husband => Stepfather | Stepdad", "Your child's child => Grandchild | Grandson | Granddaughter | Grandkid", "Brothers and sisters, in one word => Siblings | Sibling", "Mom and dad, in one word => Parents | Parent",
+            "It cries and wears diapers => Baby", "Furry family member that barks => Dog | Puppy", "Woman on her wedding day => Bride", "Man on his wedding day => Groom", "Magical one who helps Cinderella => Fairy godmother | Godmother",
+        ],
+    },
+    {
+        id: "get-dressed", name: "Get Dressed", prompt: "What do you wear?", kind: "clue",
+        items: [
+            "On your feet, inside your shoes => Socks | Sock", "On your hands when it's cold => Gloves | Mittens", "Around your neck when it's cold => Scarf", "On your head against the sun => Hat | Cap", "On your eyes against the sun => Sunglasses", "In bed at night => Pajamas | Pyjamas | PJs", "In the swimming pool => Swimsuit | Bathing suit | Bikini | Swim trunks | Swimming trunks", "On your feet at the beach => Flip-flops | Sandals",
+            "On your feet in the rain => Rain boots | Boots | Wellies", "Around your waist to hold up your pants => Belt", "Around your neck with a suit => Tie | Necktie | Bow tie", "On your finger when you're married => Ring | Wedding ring", "Under your pants => Underwear | Boxers | Briefs | Panties", "Blue pants made of denim => Jeans", "Short pants for summer => Shorts", "White and long, for a bride => Wedding dress | Dress",
+            "On your head on a bike => Helmet", "On your wrist to tell time => Watch", "On your nose to read => Glasses | Reading glasses", "Over everything in winter => Coat | Jacket", "Knitted, warm and pulled over your head => Sweater | Jumper | Pullover", "Sweatshirt with a hood => Hoodie", "Tall shoes that hurt => High heels | Heels", "Shoes for running => Sneakers | Running shoes | Trainers",
+            "Soft shoes for inside the house => Slippers", "Superheroes wear it on their back => Cape", "Kings and queens wear it on their head => Crown", "They hang from your ears => Earrings | Earring", "Around your neck, made of pearls => Necklace", "Around your wrist, shiny => Bracelet", "Simple cotton shirt with short sleeves => T-shirt | Tee", "Babies wear it instead of underwear => Diaper | Nappy",
+        ],
+    },
+    {
+        id: "tiny-scramble", name: "Tiny Scramble", prompt: "Unscramble this short word", kind: "scramble",
+        items: [
+            "Dog | God", "Cat | Act", "Pig", "Cow", "Sun", "Hat", "Bus | Sub", "Egg",
+            "Car | Arc", "Bed", "Fish", "Milk", "Bird", "Frog", "Duck", "Ball",
+            "Book", "Tree", "Door | Odor", "Moon | Mono", "Cake", "Rain | Iran", "Snow | Owns | Sown", "Baby",
+            "Hand", "Foot", "King", "Blue | Lube", "Pink", "Boat", "Jump", "Kiss | Skis",
+            "Love", "Pizza", "Happy", "Money",
+        ],
+    },
+    {
+        id: "everyday-phrases", name: "Everyday Phrases", prompt: "Fill in the missing word", kind: "blank",
+        items: [
+            "Good ____ (when you wake up) => Morning", "Good ____ (when you go to bed) => Night", "Happy ____ to you! (with cake) => Birthday", "Merry ____ => Christmas", "Happy New ____ => Year", "You're ____ (after thank you) => Welcome", "Excuse ____ => Me", "How are you? I'm ____ => Fine | Good",
+            "Nice to ____ you => Meet | See", "See you ____ => Later | Soon | Tomorrow", "Have a nice ____ => Day | Trip | Time", "Bless ____ (after a sneeze) => You", "I'm ____ (I made a mistake) => Sorry", "What time is ____? => It", "Are we there ____? => Yet", "Sweet ____ (sleep well) => Dreams",
+            "Ladies and ____ => Gentlemen", "Once upon a ____ => Time", "They lived happily ever ____ => After", "Knock knock. Who's ____? => There", "Say ____! (for a photo) => Cheese", "Finders keepers, losers ____ => Weepers", "Ready or not, here I ____ => Come", "Liar, liar, pants on ____ => Fire",
+            "Get well ____ => Soon", "Wash your ____ (before dinner) => Hands", "Close the ____ behind you => Door", "Turn off the ____ when you leave the room => Lights | Light", "Long time no ____ => See", "Never talk to ____ => Strangers", "Look both ways before you cross the ____ => Street | Road", "Last one there is a rotten ____ => Egg",
+            "The dog ate my ____ => Homework",
+        ],
+    },
 ];
