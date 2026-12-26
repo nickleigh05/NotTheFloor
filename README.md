@@ -50,15 +50,29 @@ Answering out loud works in Chrome, Edge and Safari. In Firefox you can type.
 because browsers don't allow the microphone without `https`.
 
 **Over the internet:** until the game has its own address, a free [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
-gives it a temporary one with `https`, so the microphone works too. Install `cloudflared`, then use two terminals:
+gives it a temporary one with `https`, so the microphone works too. Install `cloudflared`, then use two terminals, both in the project folder.
+
+Terminal 1, the game:
 
 ```
-HOST=127.0.0.1 npm start                          # 1. the game, only reachable through the tunnel
-cloudflared tunnel --url http://localhost:3000    # 2. the tunnel, prints a https://....trycloudflare.com address
+npm install
+npm run images
+npm run build
+HOST=127.0.0.1 npm start
 ```
 
-Share that address. It works as long as both terminals stay open, and you get a new one every time you start the tunnel.
-Restarting only the game keeps the address, but ends the games that are being played.
+Leave it running. When it says "NotTheFloor is running", open terminal 2, the tunnel:
+
+```
+cloudflared tunnel --url http://localhost:3000
+```
+
+Leave that running too. It prints a `https://....trycloudflare.com` address, that is the one to share.
+
+- **Wait about 30 seconds before you open the address.** Too early, and your browser may remember for a few minutes that it doesn't exist. A private window helps then.
+- Next time you only need the last command of terminal 1, and terminal 2. The first three are for the first time and after an update.
+- You get a new address every time you start the tunnel, and the old one stops working.
+- Restarting only the game keeps the address, but ends the games that are being played.
 
 To play on the same wifi as well, leave out `HOST=127.0.0.1`.
 
