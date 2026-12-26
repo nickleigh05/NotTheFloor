@@ -45,6 +45,7 @@ export class Room {
     size: number;
     isPublic: boolean;
     waitsForPeople = false;     // public room somebody opened: no countdown while they are alone
+    openedBy = "";              // the visitor who opened it, see limits.ts
     timing: Timing;
     events: RoomEvents;
 
@@ -96,6 +97,11 @@ export class Room {
 
     sendState(): void {
         this.broadcast({ type: "state", room: viewRoom(this, performance.now()) });
+    }
+
+    // For somebody who asks again. Nothing changed, so the others don't need it
+    sendStateTo(playerId: string): void {
+        this.events.send(playerId, { type: "state", room: this.view() });
     }
 
     fail(playerId: string, message: string): void {

@@ -11,6 +11,8 @@ const highestBotLevel = 5;      // and -5 is the lowest
 const folder = join(import.meta.dirname, "..", "database");
 const db = new DatabaseSync(process.env.DATABASE_FILE ?? join(folder, "game.db"));
 db.exec("PRAGMA journal_mode = WAL");
+db.exec("PRAGMA max_page_count = 262144");      // 1 GB at most, so nobody can fill the disk
+db.exec("CREATE TABLE IF NOT EXISTS traffic (day TEXT PRIMARY KEY, bytes INTEGER NOT NULL)");       // see limits.ts
 db.exec(readFileSync(join(folder, "schema.sql"), "utf8"));
 
 // Prepared once, used for as long as the server runs
@@ -24,6 +26,8 @@ const addGamePlayed = db.prepare("UPDATE players SET games_played = games_played
 const addGameWon = db.prepare("UPDATE players SET games_won = games_won + 1 WHERE id = ?");
 const markSeen = db.prepare("INSERT OR REPLACE INTO seen_questions (player_id, question_key, seen_at) VALUES (?, ?, ?)");
 const listSeen = db.prepare("SELECT question_key, seen_at FROM seen_questions WHERE player_id = ?");
+const readTraffic = db.prepare("SELECT bytes FROM traffic WHERE day = ?");
+const writeTraffic = db.prepare("INSERT OR REPLACE INTO traffic (day, bytes) VALUES (?, ?)");
 const bestPlayers = db.prepare(`
     SELECT name, games_won AS gamesWon, games_played AS gamesPlayed, duels_won AS duelsWon, duels_lost AS duelsLost
     FROM players WHERE games_played > 0
@@ -59,8 +63,18 @@ function hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
 }
 
-// A known token gives the same player back. Anything else makes a new player.
-export function findOrCreatePlayer(token: string | undefined, name: string): SavedPlayer {
+// How many bytes the server sent on a day like "2026-12-25"
+export function loadTraffic(day: string): number {
+    const row = readTraffic.get(day);
+    return row ? row.bytes as number : 0;
+}
+
+export function saveTraffic(day: string, bytes: number): void {
+    writeTraffic.run(day, bytes);
+}
+
+// A known token gives the same player back. Anything else makes a new player, or null when that is not allowed.
+export function findOrCreatePlayer(token: string | undefined, name: string, mayCreate: boolean): SavedPlayer | null {
     if (token) {
         const row = findPlayer.get(hashToken(token));
         if (row) {
@@ -70,6 +84,7 @@ export function findOrCreatePlayer(token: string | undefined, name: string): Sav
         }
     }
 
+    if (!mayCreate) return null;
     const id = randomUUID();
     const newToken = randomBytes(24).toString("hex");
     addPlayer.run(id, hashToken(newToken), name);

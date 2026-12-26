@@ -2,6 +2,7 @@
 
 import { Room, type RoomEvents } from "./room.ts";
 import { categories } from "./questions.ts";
+import { limits, maxRoomsPerVisitor } from "./limits.ts";
 import { pickRandom } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
 import { boardSizes, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
@@ -52,10 +53,12 @@ export class Lobby {
             .slice(0, maxListed);
     }
 
-    createRoom(size: number, isPublic: boolean, waitsForPeople: boolean): Room | null {
-        if (this.rooms.size >= maxRooms) return null;
+    createRoom(size: number, isPublic: boolean, waitsForPeople: boolean, visitor: string): Room | null {
+        const theirs = Array.from(this.rooms.values()).filter((room) => room.openedBy === visitor);
+        if (this.rooms.size >= maxRooms || theirs.length >= maxRoomsPerVisitor) return null;
         const room = new Room(this.makeCode(), size, isPublic, this.events, this.timing);
         room.waitsForPeople = waitsForPeople;
+        room.openedBy = visitor;
         this.rooms.set(room.code, room);
         return room;
     }
@@ -123,7 +126,8 @@ export class Lobby {
         this.closeLaterIfEmpty(room);
     }
 
-    handle(playerId: string, name: string, message: ClientMessage): void {
+    // visitor = the internet address this counts for, see limits.ts
+    handle(playerId: string, name: string, message: ClientMessage, visitor: string = playerId): void {
 
         // messages that work without being in a room
         switch (message.type) {
@@ -137,22 +141,27 @@ export class Lobby {
                 if (!boardSizes.includes(message.size)) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
                 // everyone needs their own category, plus one spare for the mystery round
                 if (message.size >= categories.size) return this.fail(playerId, "Not enough categories for that board. Run: npm run images");
-                const room = this.createRoom(message.size, message.isPublic === true, true);
+                const room = this.createRoom(message.size, message.isPublic === true, true, visitor);
                 if (!room) return this.fail(playerId, "The server is full, try again later");
                 return this.join(playerId, name, room);
             }
             case "joinRoom": {
-                const room = this.rooms.get(String(message.code).trim().toUpperCase());
-                if (!room) return this.fail(playerId, "No room with that code");
-                if (this.roomOfPlayer.get(playerId) === room) return room.sendState();
+                if (typeof message.code !== "string") return this.fail(playerId, "No room with that code");
+                if (limits.wrongCodes.isOver(visitor)) return this.fail(playerId, "Too many wrong codes, try again in 10 minutes");
+                const room = this.rooms.get(message.code.trim().toUpperCase());
+                if (!room) {
+                    limits.wrongCodes.add(visitor);
+                    return this.fail(playerId, "No room with that code");
+                }
+                if (this.roomOfPlayer.get(playerId) === room) return room.sendStateTo(playerId);
                 if (!room.canJoin()) return this.fail(playerId, "That room is full or already playing");
                 return this.join(playerId, name, room);
             }
             case "quickPlay": {
                 const current = this.roomOfPlayer.get(playerId);
-                if (current && current.isPublic && current.phase === "lobby") return current.sendState();
+                if (current && current.isPublic && current.phase === "lobby") return current.sendStateTo(playerId);
                 const open = Array.from(this.rooms.values()).find((room) => room.isPublic && room.canJoin());
-                const room = open ?? this.createRoom(9, true, false);
+                const room = open ?? this.createRoom(9, true, false, visitor);
                 if (!room) return this.fail(playerId, "The server is full, try again later");
                 return this.join(playerId, name, room);
             }
