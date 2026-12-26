@@ -6,6 +6,8 @@ import { FloorScreen } from "./FloorScreen.tsx";
 import { HomeScreen } from "./HomeScreen.tsx";
 import { LobbyScreen } from "./LobbyScreen.tsx";
 import { StudioView } from "./StudioView.tsx";
+import { usePart } from "./tv.ts";
+import { TvScreen } from "./TvScreen.tsx";
 import { WaitingScreen } from "./WaitingScreen.tsx";
 import { hasHumanDuel, useShow } from "./useShow.ts";
 import { isMyMove } from "./helpers.ts";
@@ -17,6 +19,8 @@ export function App() {
     const room = game.room;
 
     const show = useShow(room);
+    const part = usePart(game);
+    const controller = part === "controller";
     const [flat, setFlat] = useState(false);        // this browser can't draw the 3D studio
 
     // your move: chime, and a tab title you can see from another tab
@@ -38,18 +42,22 @@ export function App() {
 
     let screen = game.daily ? <DailyScreen game={game} daily={game.daily} flat={flat} /> : <HomeScreen game={game} />;
     if (room) {
-        if (room.phase === "lobby") {
-            screen = room.isPublic && room.size === duelSize ? <WaitingScreen game={game} room={room} /> : <LobbyScreen game={game} room={room} />;
+        if (part === "tv") {
+            screen = <TvScreen game={game} room={room} show={show} flat={flat} />;
+        } else if (room.phase === "lobby" && room.isPublic && room.size === duelSize) {
+            screen = <WaitingScreen game={game} room={room} />;
+        } else if (room.phase === "lobby") {
+            screen = <LobbyScreen game={game} room={room} controller={controller} />;
         } else if ((room.phase === "intro" || room.phase === "duel") && hasHumanDuel(room)) {
-            screen = <DuelScreen game={game} room={room} duel={room.duel!} flat={flat} />;
+            screen = <DuelScreen game={game} room={room} duel={room.duel!} flat={flat} controller={controller} />;
         } else {
-            screen = <FloorScreen game={game} room={room} show={show} flat={flat} />;
+            screen = <FloorScreen game={game} room={room} show={show} flat={flat} controller={controller} />;
         }
     }
 
     return (
         <>
-            {!flat && <StudioView game={game} show={show} onFlat={() => setFlat(true)} />}
+            {!flat && <StudioView game={game} show={show} resting={controller} onFlat={() => setFlat(true)} />}
             {screen}
             <div className="toasts" role="status">
                 {game.error && <p className="toast">{game.error}</p>}

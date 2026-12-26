@@ -42,5 +42,6 @@ export type StudioPicture = {
 
 export type Studio = {
     show: (picture: StudioPicture) => void;
+    rest: (resting: boolean) => void;       // stops drawing, to save the battery
     onPick: (callback: ((ownerId: string) => void) | null) => void;
 };

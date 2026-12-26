@@ -10,7 +10,7 @@ import { VoiceButton } from "./VoiceButton.tsx";
 import { useVoice, voiceSupported } from "./voice.ts";
 import type { RoomView } from "../../shared/protocol.ts";
 
-export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
+export function LobbyScreen({ game, room, controller }: { game: Game; room: RoomView; controller: boolean }) {
     const elapsed = useElapsed(game.receivedAt);
     const voice = useVoice();
     const saved = useMe();
@@ -42,7 +42,7 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
     }
 
     return (
-        <main className="hud lobby">
+        <main className={"hud lobby" + (controller ? " controller" : "")}>
             <header className="lobby-bar">
                 <div className="room-code">
                     <span id="code-label">{room.isPublic ? "Public room" : "Room code"}</span>

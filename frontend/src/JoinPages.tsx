@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { boardSizes, duelSize, type ClientMessage, type PublicRoom } from "../../shared/protocol.ts";
 
-const codeLength = 4;
+export const codeLength = 4;
+export const friendSizes = [duelSize].concat(boardSizes);
 const sizeNotes: Record<number, string> = { [duelSize]: "One duel", 4: "Quick", 9: "Normal", 16: "Long", 25: "Epic" };
 
 type SizePickerProps = { question: string; sizes: number[]; size: number; onSize: (size: number) => void };
 
-function SizePicker({ question, sizes, size, onSize }: SizePickerProps) {
+export function SizePicker({ question, sizes, size, onSize }: SizePickerProps) {
     return (
         <fieldset className="field sizes">
             <legend>{question}</legend>
@@ -66,7 +67,7 @@ export function RoomsPage({ rooms, busy, size: chosen, onSize, onGo, onBack }: P
     );
 }
 
-export function FriendsPage({ busy, size, onSize, onGo, onBack }: PageProps) {
+export function FriendsPage({ busy, size, onSize, onGo, onBack, onTv }: PageProps & { onTv: () => void }) {
     const [code, setCode] = useState("");
     const isComplete = code.trim().length === codeLength;
     return (
@@ -81,11 +82,12 @@ export function FriendsPage({ busy, size, onSize, onGo, onBack }: PageProps) {
                     <button className={"button" + (isComplete ? " yellow" : "")} disabled={busy || !isComplete}>Join</button>
                 </div>
             </form>
-            <SizePicker question="Or make a room. How big is the floor?" sizes={[duelSize].concat(boardSizes)} size={size} onSize={onSize} />
+            <SizePicker question="Or make a room. How big is the floor?" sizes={friendSizes} size={size} onSize={onSize} />
             <button className="button yellow big" disabled={busy} onClick={() => onGo({ type: "createRoom", size: size, isPublic: false })}>
                 {busy ? "Connecting" : "Make a room"}
             </button>
             <p className="hint">You get a link to share. Bots fill the squares your friends leave empty.</p>
+            <button type="button" className="link" onClick={onTv}>All in one room? Play on a TV</button>
         </div>
     );
 }

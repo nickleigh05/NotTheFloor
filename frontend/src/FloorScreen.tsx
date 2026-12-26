@@ -4,6 +4,7 @@ import { useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { FloorBoard } from "./FloorBoard.tsx";
 import { brightPlayers, litPlayer } from "./floorLayout.ts";
+import { LookAtTv } from "./LookAtTv.tsx";
 import { floorText } from "./floorTexts.ts";
 import { SoundButton } from "./SoundButton.tsx";
 import { StickFigure } from "./StickFigure.tsx";
@@ -69,7 +70,9 @@ function DuelRoomActions({ game, room, main }: { game: Game; room: RoomView; mai
     );
 }
 
-export function FloorScreen({ game, room, show, flat }: { game: Game; room: RoomView; show: Show; flat: boolean }) {
+type Props = { game: Game; room: RoomView; show: Show; flat: boolean; controller: boolean };
+
+export function FloorScreen({ game, room, show, flat, controller }: Props) {
     const elapsed = useElapsed(game.receivedAt);
     const [leaving, setLeaving] = useState(false);
 
@@ -85,7 +88,7 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
     const standing = room.players.filter((player) => !player.eliminated).sort((a, b) => b.squares - a.squares);
 
     return (
-        <main className={"hud floor-screen" + (myMove || celebrate ? " mine" : "")}>
+        <main className={"hud floor-screen" + (myMove || celebrate ? " mine" : "") + (controller ? " controller" : "")}>
             <header className="turn">
                 <div className="turn-text" aria-live="assertive">
                     <h1>{title}</h1>
@@ -96,7 +99,8 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
             </header>
 
             <div className="view">
-                {flat && <FloorBoard game={game} room={room} lit={litPlayer(room, show)} options={brightPlayers(room)} onPick={picking ? pick : null} />}
+                {controller && !myMove && <LookAtTv />}
+                {flat && !controller && <FloorBoard game={game} room={room} lit={litPlayer(room, show)} options={brightPlayers(room)} onPick={picking ? pick : null} />}
             </div>
 
             {picking ? (

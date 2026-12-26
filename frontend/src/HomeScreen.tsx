@@ -6,9 +6,10 @@ import { FriendsPage, RoomsPage } from "./JoinPages.tsx";
 import { setMe, useMe } from "./me.ts";
 import { RulesPage } from "./RulesPage.tsx";
 import { Swatches } from "./StickFigure.tsx";
+import { TvPage } from "./TvPage.tsx";
 import type { ClientMessage, PublicRoom } from "../../shared/protocol.ts";
 
-type Page = "start" | "rooms" | "friends" | "rules";
+type Page = "start" | "rooms" | "friends" | "rules" | "tv";
 
 const address = new URLSearchParams(location.search);
 const invitedTo = (address.get("room") ?? "").toUpperCase();
@@ -85,11 +86,15 @@ export function HomeScreen({ game }: { game: Game }) {
                             Public rooms{rooms.length > 0 && <small> {rooms.length} open</small>}
                         </button>
                         <button type="button" className="button big" disabled={busy} onClick={() => openPage("friends")}>Play with friends</button>
-                        <button type="button" className="link" onClick={() => setPage("rules")}>How to play</button>
+                        <div className="small-actions">
+                            <button type="button" className="link" onClick={() => setPage("rules")}>How to play</button>
+                            <button type="button" className="link" onClick={() => setPage("tv")}>Play on a TV</button>
+                        </div>
                     </form>
                 )}
                 {page === "rooms" && <RoomsPage rooms={rooms} busy={busy} size={size} onSize={setSize} onGo={go} onBack={goBack} />}
-                {page === "friends" && <FriendsPage busy={busy} size={size} onSize={setSize} onGo={go} onBack={goBack} />}
+                {page === "friends" && <FriendsPage busy={busy} size={size} onSize={setSize} onGo={go} onBack={goBack} onTv={() => setPage("tv")} />}
+                {page === "tv" && <TvPage busy={busy} size={size} onSize={setSize} onBack={goBack} />}
                 {page === "rules" && <RulesPage color={me.color} onBack={goBack} />}
             </div>
         </main>

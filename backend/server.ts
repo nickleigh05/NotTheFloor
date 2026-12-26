@@ -237,7 +237,7 @@ const lobby = new Lobby({
 }, timing);
 const daily = new DailyFloor({
     // the clock keeps running when you walk into a room, but the game there should not notice
-    send: (playerId, message) => { if (!lobby.roomOfPlayer.has(playerId)) send(playerId, message); },
+    send: (playerId, message) => { if (!lobby.isInRoom(playerId)) send(playerId, message); },
     questionShown: (playerIds, questionKey) => orElse(undefined, () => saveSeen(playerIds, questionKey)),
     saveDaily: (day, playerId, squares, ms) => orElse(undefined, () => saveDaily(day, playerId, squares, ms)),
     getDaily: (day, playerId) => orElse(null, () => getDaily(day, playerId)),
@@ -318,7 +318,7 @@ webSockets.on("connection", (socket: WebSocket, request: IncomingMessage) => {
 
         try {
             if (!session) session = sayHello(socket, visitor, message);
-            else if (lobby.roomOfPlayer.has(session.playerId) || !daily.handle(session.playerId, message)) {
+            else if (lobby.isInRoom(session.playerId) || !daily.handle(session.playerId, message)) {
                 lobby.handle(session.playerId, session.name, message, visitor);
             }
         } catch (error) {

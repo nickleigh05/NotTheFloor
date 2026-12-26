@@ -38,6 +38,7 @@ export function createStudio(holder: HTMLElement): Studio {
     scene.add(confetti);
 
     let picture: StudioPicture | null = null;
+    let resting = false;
     let pick: ((ownerId: string) => void) | null = null;
     let width = 0;
     let height = 0;
@@ -90,7 +91,7 @@ export function createStudio(holder: HTMLElement): Studio {
         requestAnimationFrame(draw);
         const passed = Math.min(80, Math.max(0, now - lastFrame));
         lastFrame = now;
-        if (!picture) return;
+        if (!picture || resting) return;
 
         // on a slow device: fewer pixels, more frames
         frames++;
@@ -141,5 +142,5 @@ export function createStudio(holder: HTMLElement): Studio {
         if (owner) pick!(owner);
     });
 
-    return { show: show, onPick: (callback) => { pick = callback; } };
+    return { show: show, rest: (isResting) => { resting = isResting; }, onPick: (callback) => { pick = callback; } };
 }

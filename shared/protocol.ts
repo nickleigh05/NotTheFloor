@@ -26,6 +26,8 @@ export type ClientMessage =
     | { type: "joinRoom"; code: string }
     | { type: "quickPlay" }                                     // join any open public room, or make one
     | { type: "quickDuel" }                                     // 1 against 1 with whoever is waiting, or with a bot if nobody comes
+    | { type: "openTv"; size: number }                          // opens a room with friends and shows it here, for a TV. A TV is not a player
+    | { type: "watchRoom"; code: string }                       // the same for a room that is already open
     | { type: "leaveRoom" }
     | { type: "chooseColor"; color: number }                    // place in figureColors. Before joining a room, or in the lobby
     | { type: "chooseCategory"; categoryId: string }            // lobby
@@ -164,7 +166,8 @@ export type RoomView = {
     code: string;
     isPublic: boolean;
     size: number;
-    hostId: string;
+    hostId: string;                     // "" = only a TV so far
+    hasTv: boolean;                     // somebody shows this room on a TV, so the phones are the controllers
     phase: Phase;
     phaseMsLeft: number | null;         // time until the server moves on by itself, null = no limit
     players: PlayerView[];

@@ -290,6 +290,48 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
 
+/* ======================================= on a TV, with phones as controllers ======================================= */
+
+/* everything on a TV is measured in rem, so this makes all of it bigger */
+.on-tv { font-size: clamp(16px, 1.4vw, 48px); }
+.on-tv body { font-size: 1.125rem; }
+.tv-lobby { grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 7fr); }
+.tv-join { grid-area: 1 / 1 / 3 / 2; display: grid; align-content: center; justify-items: start; gap: 1.25rem; padding: 2rem 2.5rem; background: linear-gradient(90deg, rgb(2 4 11 / 0.94) 75%, transparent); }
+.tv-join h1 { font-size: 2.25rem; }
+.tv-join ol { display: grid; gap: 0.5rem; font-size: 1.5rem; line-height: 1.25; list-style: decimal inside; padding: 0; }
+.tv-join strong { font-weight: 850; overflow-wrap: anywhere; }
+.tv-code { font-size: 5.25rem; font-weight: 900; font-stretch: 125%; line-height: 1; letter-spacing: 0.06em; padding: 0.08em 0.2em 0.1em 0.26em; background: var(--chalk); color: var(--ink); }
+.tv-join .link { font-size: 0.875rem; }
+.tv-lobby .view { grid-area: 1 / 2; }
+.tv-people { grid-area: 2 / 2; padding: 1rem 2rem 1.75rem; display: grid; gap: 0.75rem; }
+.tv-people ul { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+.tv-people li { display: flex; align-items: center; gap: 0.6rem; line-height: 1.15; }
+.tv-people .stick { font-size: 1.75rem; }
+.tv-people :is(strong, small) { display: block; }
+.tv-people small { color: var(--soft); }
+.on-tv .versus { width: min(100%, 60rem); grid-template: 2.6rem 4.6rem / 8.5rem 1fr 1fr 8.5rem; }
+.on-tv .side-name { font-size: 1.25rem; }
+.on-tv .side-clock { font-size: 3.25rem; }
+.on-tv .under { min-height: 2.5rem; color: var(--soft); }
+.on-tv .floor-bottom { justify-content: center; }
+.on-tv .standings { font-size: 1.25rem; }
+.tv-said { display: grid; grid-template-columns: 1fr; text-align: center; font-size: 1.5rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+
+/* the phone: no studio behind it, so your move gets the whole screen */
+.look-at-tv { display: grid; justify-items: center; gap: 10px; padding: 16px; text-align: center; font-size: 1.75rem; font-weight: 850; font-stretch: 116%; line-height: 1.1; }
+.look-at-tv svg { width: 96px; fill: none; stroke: var(--floor-lit); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.look-at-tv .link { justify-self: center; font-size: 0.9375rem; font-weight: 400; font-stretch: 100%; }
+.controller.floor-screen:has(.choices) { grid-template-rows: auto 0 minmax(0, 1fr); }
+.controller .choices { max-height: none; flex-wrap: wrap; align-content: start; overflow: hidden auto; padding-top: 18px; }
+.controller .choice { min-height: 88px; }
+.controller .choice strong { font-size: 1.25rem; }
+.controller .actions { width: 100%; }
+.controller .actions .button { flex: 1 1 200px; min-height: 64px; font-size: 1.1875rem; white-space: normal; }
+.short .look-at-tv { grid-template-columns: auto auto; align-items: center; gap: 4px 12px; padding: 4px; font-size: 1.25rem; }
+.short .look-at-tv svg { width: 40px; }
+.short .look-at-tv .link { grid-column: 1 / -1; padding: 0; min-height: 0; }
+
+
 /* ======================================= without 3D ======================================= */
 
 .flat-screen { container-type: size; width: min(100%, 860px); height: 100%; background: var(--chalk); color: var(--ink); padding: 10px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; text-align: center; overflow: hidden; }
@@ -346,6 +388,12 @@ button.label { pointer-events: auto; }
     .lobby:has(.invite-link) .lobby-bar { flex-wrap: wrap; }
     .lobby-people { display: none; }
     .picker { grid-area: 3 / 1; }
+    .lobby.controller { grid-template-rows: auto 0 minmax(0, 1fr); }
+    .tv-lobby { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+    .tv-join { grid-area: 1 / 1; padding: 1.25rem; gap: 0.75rem; }
+    .tv-code { font-size: 4rem; }
+    .tv-lobby .view { grid-area: 2 / 1; }
+    .tv-people { grid-area: 3 / 1; }
     .picker-top { padding: 12px 16px 8px; gap: 8px; }
     .picker-top h1 { font-size: 1.375rem; }
     .picker-top > p { display: none; }

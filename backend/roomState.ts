@@ -49,6 +49,7 @@ export type RoomState = {
     isPublic: boolean;
     size: number;
     hostId: string;
+    tvs: string[];
     phase: Phase;
     phaseEndsMs: number | null;
     players: Player[];
@@ -72,6 +73,7 @@ export function viewRoom(room: RoomState, nowMs: number): RoomView {
         isPublic: room.isPublic,
         size: room.size,
         hostId: room.hostId,
+        hasTv: room.tvs.length > 0,
         phase: room.phase,
         phaseMsLeft: phaseMsLeft(room, nowMs),
         players: room.players.map((player) => viewPlayer(player, room.floor)),

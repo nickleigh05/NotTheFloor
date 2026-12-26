@@ -51,6 +51,7 @@ export class Room {
     isPublic: boolean;
     waitsForPeople = false;     // public room somebody opened: no countdown while they are alone
     openedBy = "";              // the visitor who opened it, see limits.ts
+    tvs: string[] = [];         // screens that only show this room, see tv.ts
     timing: Timing;
     events: RoomEvents;
 
@@ -100,6 +101,7 @@ export class Room {
                 this.events.send(player.id, message);
             }
         }
+        for (const id of this.tvs) this.events.send(id, message);
     }
 
     sendState(): void {
@@ -157,7 +159,7 @@ export class Room {
 
     addPlayer(id: string, name: string, isBot: boolean, wantedColor: number = -1): void {
         this.players.push(newPlayer(id, name, isBot, this.pickColor(wantedColor)));
-        if (this.hostId === "") {
+        if (!this.getPlayer(this.hostId)) {     // the first one, or everybody before them left
             this.hostId = id;
         }
         if (isBot) {

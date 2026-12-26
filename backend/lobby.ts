@@ -7,12 +7,14 @@ import { categories } from "./questions.ts";
 import { limits, maxRoomsPerVisitor } from "./limits.ts";
 import { pickRandom } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
+import { Tvs } from "./tv.ts";
 import { boardSizes, duelSize, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
 
 const maxRooms = 2000;          // somebody alone with bots also needs a whole room
 const maxListed = 30;           // public rooms shown on the home screen
 const lobbyGraceMs = 15000;     // time to reconnect before losing your spot in a lobby
 const emptyRoomMs = 60000;      // a game nobody is watching is closed after this
+const tvWaitsMs = 10 * 60000;   // a TV may show its code this long before the first phone joins
 
 export class Lobby {
 
@@ -21,6 +23,7 @@ export class Lobby {
     graceTimers = new Map<string, NodeJS.Timeout>();        // running for everybody who just lost their connection
     emptyTimers = new Map<string, NodeJS.Timeout>();        // room code -> when to check if anybody is still there
     colorOfPlayer = new Map<string, number>();      // what they asked for, used when they join a room
+    tvs = new Tvs((room) => this.closeLaterIfEmpty(room));
     events: RoomEvents;
     timing: Timing;
 
@@ -72,11 +75,32 @@ export class Lobby {
 
     join(playerId: string, name: string, room: Room): void {
         this.leave(playerId);
+        if (this.rooms.get(room.code) !== room) return this.fail(playerId, "That room is closed");      // you were its TV, and nobody else was there
         this.roomOfPlayer.set(playerId, room);
         room.addPlayer(playerId, name, false, this.colorOfPlayer.get(playerId));
     }
 
+    // The room may just have closed, when you were the last player in it yourself
+    showOnTv(playerId: string, room: Room): void {
+        if (this.tvs.roomOfTv.get(playerId) !== room) this.leave(playerId);
+        if (this.rooms.get(room.code) !== room) return this.fail(playerId, "That room is closed");
+        if (!this.tvs.show(playerId, room)) return this.fail(playerId, "That room is on enough TVs already");
+        this.closeLaterIfEmpty(room);
+    }
+
+    // As a player or as a TV
+    isInRoom(playerId: string): boolean {
+        return this.roomOfPlayer.has(playerId) || this.tvs.roomOfTv.has(playerId);
+    }
+
+    // The TV shows the code, so people can still join
+    isWaitingOnTv(room: Room): boolean {
+        return room.phase === "lobby" && room.tvs.length > 0;
+    }
+
     leave(playerId: string): void {
+        const shown = this.tvs.leave(playerId);
+        if (shown) this.closeIfEmpty(shown);
         const room = this.roomOfPlayer.get(playerId);
         if (!room) return;
         this.roomOfPlayer.delete(playerId);
@@ -87,7 +111,7 @@ export class Lobby {
     closeIfEmpty(room: Room): void {
         // someone may still be on their way back, as long as they did not press leave
         const someoneMayReturn = room.players.some((player) => this.roomOfPlayer.get(player.id) === room);
-        if (someoneMayReturn) return this.closeLaterIfEmpty(room);
+        if (someoneMayReturn || this.isWaitingOnTv(room)) return this.closeLaterIfEmpty(room);
         this.close(room);
     }
 
@@ -97,7 +121,7 @@ export class Lobby {
         this.emptyTimers.set(room.code, setTimeout(() => {
             this.emptyTimers.delete(room.code);
             if (!room.hasConnectedHumans()) this.close(room);
-        }, emptyRoomMs).unref());
+        }, this.isWaitingOnTv(room) ? tvWaitsMs : emptyRoomMs).unref());
     }
 
     close(room: Room): void {
@@ -105,6 +129,7 @@ export class Lobby {
         clearTimeout(this.emptyTimers.get(room.code));
         this.emptyTimers.delete(room.code);
         this.rooms.delete(room.code);
+        this.tvs.roomClosed(room);
         for (const player of room.players) {
             if (this.roomOfPlayer.get(player.id) === room) {
                 this.roomOfPlayer.delete(player.id);
@@ -115,12 +140,14 @@ export class Lobby {
     connected(playerId: string): void {
         clearTimeout(this.graceTimers.get(playerId));
         this.graceTimers.delete(playerId);
+        this.tvs.connected(playerId);
         const room = this.roomOfPlayer.get(playerId);
         if (room) room.setConnected(playerId, true);
     }
 
     disconnected(playerId: string): void {
         this.colorOfPlayer.delete(playerId);
+        this.tvs.disconnected(playerId);
         const room = this.roomOfPlayer.get(playerId);
         if (!room) return;
         room.setConnected(playerId, false);
@@ -144,22 +171,31 @@ export class Lobby {
                 this.roomOfPlayer.get(playerId)?.chooseColor(playerId, message.color);
                 return;
             }
-            case "createRoom": {
-                const isFriendDuel = message.size === duelSize && message.isPublic !== true;
+            case "createRoom":
+            case "openTv": {
+                const isPublic = message.type === "createRoom" && message.isPublic === true;
+                const isFriendDuel = message.size === duelSize && !isPublic;
                 if (!boardSizes.includes(message.size) && !isFriendDuel) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
                 // everyone needs their own category, plus one spare for the mystery round
                 if (message.size >= categories.size) return this.fail(playerId, "Not enough categories for that board. Run: npm run images");
-                const room = this.createRoom(message.size, message.isPublic === true, true, visitor);
+                const room = this.createRoom(message.size, isPublic, true, visitor);
                 if (!room) return this.fail(playerId, "The server is full, try again later");
+                if (message.type === "openTv") return this.showOnTv(playerId, room);
                 return this.join(playerId, name, room);
             }
-            case "joinRoom": {
+            case "joinRoom":
+            case "watchRoom": {
                 if (typeof message.code !== "string") return this.fail(playerId, "No room with that code");
                 if (limits.wrongCodes.isOver(visitor)) return this.fail(playerId, "Too many wrong codes, try again in 10 minutes");
                 const room = this.rooms.get(message.code.trim().toUpperCase());
                 if (!room) {
                     limits.wrongCodes.add(visitor);
                     return this.fail(playerId, "No room with that code");
+                }
+                if (message.type === "watchRoom") {
+                    // or a stranger could turn everybody's phone into a controller
+                    if (room.isPublic) return this.fail(playerId, "A TV only works for a room with friends");
+                    return this.showOnTv(playerId, room);
                 }
                 if (this.roomOfPlayer.get(playerId) === room) return room.sendStateTo(playerId);
                 if (!room.canJoin()) return this.fail(playerId, "That room is full or already playing");

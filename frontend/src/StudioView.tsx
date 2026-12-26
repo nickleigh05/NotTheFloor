@@ -8,7 +8,10 @@ import { dailyPicture, gamePicture, homePicture } from "./studioPicture.ts";
 import type { Show } from "./useShow.ts";
 import type { Studio } from "./studio/types.ts";
 
-export function StudioView({ game, show, onFlat }: { game: Game; show: Show; onFlat: () => void }) {
+// resting = the studio is on a TV, so this phone hides it and draws nothing
+type Props = { game: Game; show: Show; resting: boolean; onFlat: () => void };
+
+export function StudioView({ game, show, resting, onFlat }: Props) {
     const holder = useRef<HTMLDivElement>(null);
     const studio = useRef<Studio | null>(null);
     const [ready, setReady] = useState(false);
@@ -37,6 +40,8 @@ export function StudioView({ game, show, onFlat }: { game: Game; show: Show; onF
 
     useEffect(() => {
         if (!studio.current) return;
+        studio.current.rest(resting);
+        if (resting) return;
         const outside = game.daily && game.daily.phase !== "ready" ? dailyPicture(game, game.daily, me.color) : homePicture(me.name, me.color);
         studio.current.show(room ? gamePicture(game, room, show) : outside);
         studio.current.onPick(room && isPicking(room, game.playerId) ? (ownerId) => send(pickMessage(room, ownerId)) : null);
@@ -48,5 +53,5 @@ export function StudioView({ game, show, onFlat }: { game: Game; show: Show; onF
         description = "The floor. " + standing.map((player) => player.name + ", " + categoryName(game, player.categoryId) + ", squares: " + player.squares).join("; ")
             + (room.phase === "gameOver" ? ". You finished " + ordinal(findPlayer(room, game.playerId)?.place ?? 0) : "");
     }
-    return <div ref={holder} className={"studio" + (ready ? " ready" : "")} role="img" aria-label={description} />;
+    return <div ref={holder} className={"studio" + (ready && !resting ? " ready" : "")} role="img" aria-label={description} />;
 }

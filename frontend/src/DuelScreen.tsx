@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AnswerForm } from "./AnswerForm.tsx";
 import { send, type Game } from "./connection.ts";
 import { answerPlaceholder, duelFeedback, duelTitle, isDuelist } from "./duelTexts.ts";
+import { LookAtTv } from "./LookAtTv.tsx";
 import { PlayAlong } from "./PlayAlong.tsx";
 import { Question } from "./Question.tsx";
 import { SoundButton } from "./SoundButton.tsx";
@@ -20,7 +21,7 @@ const hurryMs = 10000;          // the last ten seconds of a clock
 type SideProps = { game: Game; room: RoomView; duelist: DuelistView; place: "left" | "right"; isActive: boolean; msLeft: number };
 
 // One player's part of the graphic: name plate and clock
-function Side({ game, room, duelist, place, isActive, msLeft }: SideProps) {
+export function Side({ game, room, duelist, place, isActive, msLeft }: SideProps) {
     const player = findPlayer(room, duelist.playerId)!;
     const isMe = duelist.playerId === game.playerId;
     return (
@@ -35,9 +36,10 @@ function Side({ game, room, duelist, place, isActive, msLeft }: SideProps) {
     );
 }
 
-type Props = { game: Game; room: RoomView; duel: DuelView; flat: boolean };
+// controller = this is a phone and the studio is on a TV, so it only shows the question when you have to answer
+type Props = { game: Game; room: RoomView; duel: DuelView; flat: boolean; controller: boolean };
 
-export function DuelScreen({ game, room, duel, flat }: Props) {
+export function DuelScreen({ game, room, duel, flat, controller }: Props) {
     const elapsed = useElapsed(game.receivedAt);
     const voice = useVoice();
     const flash = useFlash(game);
@@ -65,7 +67,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     const { title, detail } = duelTitle({ game: game, room: room, duel: duel, flash: flash, elapsed: elapsed }, hurry);
     const feedback = duelFeedback(game, room, duel);
 
-    let screenClass = "hud duel";
+    let screenClass = "hud duel" + (controller ? " controller" : "");
     if (!running && duel.isGolden) screenClass += " golden";
     else if (myTurn || (!running && iGoFirst)) screenClass += " mine";
     if (hurry) screenClass += " hurry";
@@ -84,7 +86,8 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
             </header>
 
             <div className="view">
-                {flat && question && <Question question={question} />}
+                {controller && !myTurn && <LookAtTv />}
+                {(controller ? myTurn : flat) && question && <Question question={question} />}
                 {question?.clue && <p className="visually-hidden">{question.clue.replace("____", "blank")}</p>}
             </div>
 

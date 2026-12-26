@@ -1,15 +1,15 @@
-// Your own guess: a sound, and for a moment the screen flashes red or green.
+// Your own guess: a sound, and for a moment the screen flashes red or green. A TV does that for everybody's guess.
 
 import { useEffect, useState } from "react";
 import type { Game } from "./connection.ts";
 import type { Flash } from "./duelTexts.ts";
 import { playSound } from "./sound.ts";
 
-export function useFlash(game: Game): Flash {
+export function useFlash(game: Game, forEverybody: boolean = false): Flash {
     const guess = game.lastGuess;
     const [flash, setFlash] = useState<Flash>("");
     useEffect(() => {
-        if (!guess || guess.playerId !== game.playerId) return setFlash("");
+        if (!guess || (guess.playerId !== game.playerId && !forEverybody)) return setFlash("");
         playSound(guess.result === "correct" ? "correct" : "wrong");
         setFlash(guess.result);
         const timer = setTimeout(() => setFlash(""), 1500);
