@@ -2,7 +2,7 @@
 // Components read it with useGame() and redraw whenever something new arrives.
 
 import { createStore } from "./store.ts";
-import type { CategoryInfo, ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
+import type { CategoryInfo, ClientMessage, DailyView, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
 type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null };
 type PlayedAlong = { questionId: number; text: string; result: "correct" | "close" | "wrong"; points: number };
@@ -13,7 +13,8 @@ export type Game = {
     playerId: string;
     categories: CategoryInfo[];
     room: RoomView | null;
-    receivedAt: number;             // when `room` arrived, clocks count down from here
+    daily: DailyView | null;        // the Daily Floor is open
+    receivedAt: number;             // when `room` or `daily` arrived, clocks count down from here
     reveal: Reveal | null;          // the answer to the previous question
     lastGuess: LastGuess | null;
     along: PlayedAlong | null;      // your last answer from the audience
@@ -21,7 +22,7 @@ export type Game = {
 };
 
 const store = createStore<Game>({
-    status: "idle", playerId: "", categories: [], room: null, receivedAt: 0, reveal: null, lastGuess: null, along: null, error: null,
+    status: "idle", playerId: "", categories: [], room: null, daily: null, receivedAt: 0, reveal: null, lastGuess: null, along: null, error: null,
 });
 
 export const useGame = store.use;
@@ -116,6 +117,11 @@ export function send(message: ClientMessage): void {
     }
 }
 
+// Back to the home screen. If your clock is still running it keeps running, you have only one try
+export function closeDaily(): void {
+    store.set({ daily: null, reveal: null, lastGuess: null });
+}
+
 function showError(message: string): void {
     clearTimeout(errorTimer);
     store.set({ error: message });
@@ -135,10 +141,21 @@ function receive(message: ServerMessage): void {
             const newDuel = message.room.phase === "intro";
             store.set({
                 room: message.room,
+                daily: null,
                 receivedAt: performance.now(),
                 reveal: newDuel ? null : store.get().reveal,
                 lastGuess: newDuel ? null : store.get().lastGuess,
                 along: newDuel ? null : store.get().along,
+            });
+            break;
+        }
+        case "daily": {
+            const fresh = message.daily.phase === "ready" || message.daily.phase === "countdown";
+            store.set({
+                daily: message.daily,
+                receivedAt: performance.now(),
+                reveal: fresh ? null : store.get().reveal,
+                lastGuess: fresh ? null : store.get().lastGuess,
             });
             break;
         }

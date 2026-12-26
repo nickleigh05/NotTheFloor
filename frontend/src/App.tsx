@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { reconnect, useGame } from "./connection.ts";
+import { DailyScreen } from "./DailyScreen.tsx";
 import { DuelScreen } from "./DuelScreen.tsx";
 import { FloorScreen } from "./FloorScreen.tsx";
 import { HomeScreen } from "./HomeScreen.tsx";
@@ -33,7 +34,7 @@ export function App() {
         );
     }
 
-    let screen = <HomeScreen game={game} />;
+    let screen = game.daily ? <DailyScreen game={game} daily={game.daily} flat={flat} /> : <HomeScreen game={game} />;
     if (room) {
         if (room.phase === "lobby") {
             screen = <LobbyScreen game={game} room={room} />;
@@ -50,7 +51,7 @@ export function App() {
             {screen}
             <div className="toasts" role="status">
                 {game.error && <p className="toast">{game.error}</p>}
-                {room && game.status === "connecting" && <p className="toast">Connection lost. Getting you back in.</p>}
+                {(room || game.daily) && game.status === "connecting" && <p className="toast">Connection lost. Getting you back in.</p>}
             </div>
         </>
     );

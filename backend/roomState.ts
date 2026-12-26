@@ -123,6 +123,6 @@ function viewDuelist(duel: Duel, live: DuelState, side: Side): DuelistView {
     return { playerId: duel.ids[side], remainingMs: Math.round(live.remainingMs[side]), boosted: duel.boosted[side] };
 }
 
-function viewQuestion(question: Question): QuestionView {
+export function viewQuestion(question: Question): QuestionView {
     return { id: question.id, kind: question.kind, prompt: question.prompt, clue: question.clue, imageUrl: question.imageUrl };
 }

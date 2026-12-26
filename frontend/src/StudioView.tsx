@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { categoryName, findPlayer, ordinal } from "./helpers.ts";
 import { useMe } from "./me.ts";
-import { gamePicture, homePicture } from "./studioPicture.ts";
+import { dailyPicture, gamePicture, homePicture } from "./studioPicture.ts";
 import type { Show } from "./useShow.ts";
 import type { Studio } from "./studio/types.ts";
 
@@ -37,7 +37,8 @@ export function StudioView({ game, show, onFlat }: { game: Game; show: Show; onF
 
     useEffect(() => {
         if (!studio.current) return;
-        studio.current.show(room ? gamePicture(game, room, show) : homePicture(me.name, me.color));
+        const outside = game.daily && game.daily.phase !== "ready" ? dailyPicture(game, game.daily, me.color) : homePicture(me.name, me.color);
+        studio.current.show(room ? gamePicture(game, room, show) : outside);
         const picking = room !== null && room.phase === "challenge" && room.challengerId === game.playerId;
         studio.current.onPick(picking ? (ownerId) => send({ type: "challenge", opponentId: ownerId }) : null);
     });

@@ -10,7 +10,9 @@ import type { ClientMessage, PublicRoom } from "../../shared/protocol.ts";
 
 type Page = "start" | "rooms" | "friends" | "rules";
 
-const invitedTo = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase();
+const address = new URLSearchParams(location.search);
+const invitedTo = (address.get("room") ?? "").toUpperCase();
+const cameForDaily = address.has("daily");       // from a result somebody shared
 
 // The open rooms change all the time, so keep asking while somebody is looking
 function usePublicRooms(): PublicRoom[] {
@@ -51,14 +53,19 @@ export function HomeScreen({ game }: { game: Game }) {
         if (hasName()) setPage(next);
     }
 
+    // the yellow button does what you came for
+    let first: { title: string; button: string; message: ClientMessage } = { title: "Step onto the floor", button: "Play now", message: { type: "quickPlay" } };
+    if (cameForDaily) first = { title: "Can you beat today's floor?", button: "Play the Daily Floor", message: { type: "openDaily" } };
+    if (invitedTo) first = { title: "You're invited to room " + invitedTo, button: "Join room " + invitedTo, message: { type: "joinRoom", code: invitedTo } };
+
     return (
         <main className="hud home">
             <h1 className="visually-hidden">Not the Floor</h1>
             <div className="view" />
             <div className="home-panel">
                 {page === "start" && (
-                    <form className="panel-page" onSubmit={(event) => { event.preventDefault(); go(invitedTo ? { type: "joinRoom", code: invitedTo } : { type: "quickPlay" }); }}>
-                        <h2>{invitedTo ? "You're invited to room " + invitedTo : "Step onto the floor"}</h2>
+                    <form className="panel-page" onSubmit={(event) => { event.preventDefault(); go(first.message); }}>
+                        <h2>{first.title}</h2>
                         <div className="field">
                             <label htmlFor="name">Your name</label>
                             <input id="name" value={me.name} maxLength={20} autoComplete="nickname" aria-invalid={nameMissing} aria-describedby="name-hint"
@@ -69,7 +76,8 @@ export function HomeScreen({ game }: { game: Game }) {
                             <p>Your color</p>
                             <Swatches chosen={me.color} taken={[]} onChoose={(color) => setMe(me.name, color)} />
                         </div>
-                        <button className="button yellow big" disabled={busy}>{busy ? "Connecting" : invitedTo ? "Join room " + invitedTo : "Play now"}</button>
+                        <button className="button yellow big" disabled={busy}>{busy ? "Connecting" : first.button}</button>
+                        {!cameForDaily && <button type="button" className="button big" disabled={busy} onClick={() => go({ type: "openDaily" })}>Daily Floor <small>one try a day</small></button>}
                         <button type="button" className="button big" disabled={busy} onClick={() => openPage("rooms")}>
                             Public rooms{rooms.length > 0 && <small> {rooms.length} open</small>}
                         </button>

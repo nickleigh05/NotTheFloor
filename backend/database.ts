@@ -142,3 +142,33 @@ export function changeBotLevel(playerId: string, easy: boolean, change: number):
 export function getLeaderboard(): LeaderboardRow[] {
     return bestPlayers.all() as LeaderboardRow[];
 }
+
+
+// ======================================= the Daily Floor =======================================
+
+const addDaily = db.prepare("INSERT OR IGNORE INTO daily_results (day, player_id, squares, won, ms) VALUES (?, ?, ?, ?, ?)");
+const findDaily = db.prepare("SELECT squares, ms FROM daily_results WHERE day = ? AND player_id = ?");
+const listDailyDays = db.prepare("SELECT day FROM daily_results WHERE player_id = ? ORDER BY day DESC LIMIT 1000");
+const compareDaily = db.prepare(`
+    SELECT count(*) AS players, total(won < ?1 OR (won = ?1 AND ms > ?2)) AS worse FROM daily_results WHERE day = ?3
+`);
+
+export function saveDaily(day: string, playerId: string, squares: string, ms: number): void {
+    addDaily.run(day, playerId, squares, squares.split("1").length - 1, ms);
+}
+
+export function getDaily(day: string, playerId: string): { squares: string; ms: number } | null {
+    const row = findDaily.get(day, playerId);
+    return row ? { squares: row.squares as string, ms: row.ms as number } : null;
+}
+
+// The days somebody played, the newest first
+export function getDailyDays(playerId: string): string[] {
+    return listDailyDays.all(playerId).map((row) => row.day as string);
+}
+
+// How many people played that day, and how many of them did worse than this
+export function rankDaily(day: string, won: number, ms: number): { players: number; worse: number } {
+    const row = compareDaily.get(won, ms, day)!;
+    return { players: row.players as number, worse: row.worse as number };
+}

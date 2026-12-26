@@ -7,8 +7,10 @@ import { extname, join, normalize, sep } from "node:path";
 import { pipeline } from "node:stream";
 import { gzipSync } from "node:zlib";
 import { WebSocketServer, type WebSocket } from "ws";
+import { DailyFloor, dailyTiming } from "./daily.ts";
 import {
-    changeBotLevel, findOrCreatePlayer, getBotLevel, getLeaderboard, getSeen, loadTraffic, saveDuel, saveGame, saveSeen, saveTraffic,
+    changeBotLevel, findOrCreatePlayer, getBotLevel, getDaily, getDailyDays, getLeaderboard, getSeen, loadTraffic, rankDaily, saveDaily, saveDuel, saveGame,
+    saveSeen, saveTraffic,
 } from "./database.ts";
 import { isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
 import { Lobby } from "./lobby.ts";
@@ -219,7 +221,8 @@ function mayConnect(request: IncomingMessage): boolean {
 }
 
 // GAME_SPEED=10 makes everything ten times faster, for tests
-const timing = timingAtSpeed(Number(process.env.GAME_SPEED ?? 1));
+const speed = Number(process.env.GAME_SPEED ?? 1);
+const timing = timingAtSpeed(speed);
 
 // These also run from timers inside a game, where an error would stop the whole server
 const lobby = new Lobby({
@@ -232,6 +235,14 @@ const lobby = new Lobby({
     getBotLevel: (playerId, easy) => orElse(0, () => getBotLevel(playerId, easy)),
     changeBotLevel: (playerId, easy, change) => orElse(undefined, () => changeBotLevel(playerId, easy, change)),
 }, timing);
+const daily = new DailyFloor({
+    send: send,
+    questionShown: (playerIds, questionKey) => orElse(undefined, () => saveSeen(playerIds, questionKey)),
+    saveDaily: (day, playerId, squares, ms) => orElse(undefined, () => saveDaily(day, playerId, squares, ms)),
+    getDaily: (day, playerId) => orElse(null, () => getDaily(day, playerId)),
+    getDailyDays: (playerId) => orElse([], () => getDailyDays(playerId)),
+    rankDaily: (day, won, ms) => orElse({ players: 0, worse: 0 }, () => rankDaily(day, won, ms)),
+}, { clock: dailyTiming.clock / speed, countdown: dailyTiming.countdown / speed });
 const webSockets = new WebSocketServer({
     server: server, path: "/ws", maxPayload: 4096, verifyClient: (info: { req: IncomingMessage }) => mayConnect(info.req),
 });
@@ -256,6 +267,7 @@ function sayHello(socket: WebSocket, visitor: string, message: ClientMessage): S
 
     send(player.id, { type: "welcome", playerId: player.id, token: player.token, name: player.name, categories: listCategories() });
     lobby.connected(player.id);
+    if (!lobby.roomOfPlayer.has(player.id)) daily.connected(player.id);
     return { playerId: player.id, name: player.name };
 }
 
@@ -305,7 +317,9 @@ webSockets.on("connection", (socket: WebSocket, request: IncomingMessage) => {
 
         try {
             if (!session) session = sayHello(socket, visitor, message);
-            else lobby.handle(session.playerId, session.name, message, visitor);
+            else if (lobby.roomOfPlayer.has(session.playerId) || !daily.handle(session.playerId, message)) {
+                lobby.handle(session.playerId, session.name, message, visitor);
+            }
         } catch (error) {
             logProblem("Problem handling a message:", error);       // one bad message must not stop everyone's game
         }

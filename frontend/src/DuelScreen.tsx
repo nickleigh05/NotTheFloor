@@ -1,35 +1,21 @@
 // Two people at the podium: whose turn it is, both clocks and the box to answer in. The question is on the giant screen.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
+import { AnswerForm } from "./AnswerForm.tsx";
 import { send, type Game } from "./connection.ts";
-import { answerPlaceholder, duelFeedback, duelTitle, isDuelist, type Flash } from "./duelTexts.ts";
+import { answerPlaceholder, duelFeedback, duelTitle, isDuelist } from "./duelTexts.ts";
 import { PlayAlong } from "./PlayAlong.tsx";
 import { Question } from "./Question.tsx";
 import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
 import { StickFigure } from "./StickFigure.tsx";
-import { useSpaceToTalk, useSpokenAnswers } from "./useSpokenAnswers.ts";
+import { useFlash } from "./useFlash.ts";
 import { VoiceButton } from "./VoiceButton.tsx";
-import { holdToTalk, letGo, useVoice } from "./voice.ts";
+import { useVoice } from "./voice.ts";
 import { findPlayer, formatClock, useElapsed } from "./helpers.ts";
 import type { DuelistView, DuelView, RoomView } from "../../shared/protocol.ts";
 
 const hurryMs = 10000;          // the last ten seconds of a clock
-
-// Your own guess: a sound, and for a moment the screen flashes red or green
-function useFlash(game: Game): Flash {
-    const guess = game.lastGuess;
-    const [flash, setFlash] = useState<Flash>("");
-    useEffect(() => {
-        if (!guess || guess.playerId !== game.playerId) return setFlash("");
-        playSound(guess.result === "correct" ? "correct" : "wrong");
-        setFlash(guess.result);
-        const timer = setTimeout(() => setFlash(""), 1500);
-        return () => clearTimeout(timer);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- count goes up with every guess, also for the same text twice
-    }, [guess?.count]);
-    return flash;
-}
 
 type SideProps = { game: Game; room: RoomView; duelist: DuelistView; place: "left" | "right"; isActive: boolean; msLeft: number };
 
@@ -55,8 +41,6 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     const elapsed = useElapsed(game.receivedAt);
     const voice = useVoice();
     const flash = useFlash(game);
-    const [text, setText] = useState("");
-    const input = useRef<HTMLInputElement>(null);
 
     const { question, challenger, defender } = duel;
     const { lastGuess: guess, reveal } = game;
@@ -78,30 +62,8 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
         if (tick > 0) playSound("tick");
     }, [tick]);
 
-    const listen = inDuel && voice.on;
-    const canTalk = listen && canAnswer;
-    useSpokenAnswers(listen, canAnswer ? question.id : null, question?.id, myTurn);
-    useSpaceToTalk(canTalk, input);
-
-    // a new question means a fresh box, and your turn means the cursor is already in it
-    useEffect(() => { setText(""); }, [question?.id, myTurn]);
-    useEffect(() => {
-        // on a phone the cursor opens the keyboard, which only gets in the way when you talk
-        const talkingOnPhone = voice.on && window.matchMedia("(pointer: coarse)").matches;
-        if (inDuel && !talkingOnPhone) input.current?.focus();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- turning the microphone on should not move the cursor
-    }, [myTurn, question?.id, inDuel]);
-
-    function submit(): void {
-        if (!canAnswer || text.trim() === "") return;
-        send({ type: "guess", guesses: [text.trim()] });
-        setText("");
-    }
-
     const { title, detail } = duelTitle({ game: game, room: room, duel: duel, flash: flash, elapsed: elapsed }, hurry);
     const feedback = duelFeedback(game, room, duel);
-    let placeholder = answerPlaceholder(game, room, duel);
-    if (canTalk) placeholder = !voice.listening ? "Microphone is starting" : voice.heard !== "" ? voice.heard : voice.holding ? "Listening" : "Say it or type it";
 
     let screenClass = "hud duel";
     if (myTurn || (!running && iGoFirst)) screenClass += " mine";
@@ -129,19 +91,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                 <Side game={game} room={room} duelist={challenger} place="left" isActive={isActive(challenger)} msLeft={msLeft(challenger)} />
                 <Side game={game} room={room} duelist={defender} place="right" isActive={isActive(defender)} msLeft={msLeft(defender)} />
                 {inDuel ? (
-                    <form className={"answer" + (canAnswer ? " open" : "") + (listen ? " talking" : "")} onSubmit={(event) => { event.preventDefault(); submit(); }}>
-                        <label className="visually-hidden" htmlFor="answer">Your answer</label>
-                        <input id="answer" ref={input} value={text} maxLength={80} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
-                            placeholder={placeholder}
-                            onChange={(event) => { if (myTurn) setText(event.target.value); }} />
-                        {listen && <button className={"button talk" + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="Or hold the space bar"
-                            onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
-                            onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>{voice.holding ? "Let go to answer" : "Hold to talk"}</button>}
-                        {/* preventDefault keeps the keyboard of a phone open */}
-                        <button className="button yellow" disabled={!canAnswer} onMouseDown={(event) => event.preventDefault()}>Send</button>
-                        <button className="button" type="button" disabled={!canAnswer}
-                            onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
-                    </form>
+                    <AnswerForm questionId={question?.id} myTurn={myTurn} placeholder={answerPlaceholder(game, room, duel)} />
                 ) : <PlayAlong game={game} room={room} question={running ? question : null} />}
             </div>
 

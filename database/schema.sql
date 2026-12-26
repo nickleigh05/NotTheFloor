@@ -38,3 +38,14 @@ CREATE TABLE IF NOT EXISTS games (
     winner_id     TEXT REFERENCES players(id),      -- NULL when a bot won
     finished_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- The Daily Floor: one row for everybody who played it that day
+CREATE TABLE IF NOT EXISTS daily_results (
+    day           TEXT NOT NULL,                    -- 2026-12-26, in New York
+    player_id     TEXT NOT NULL REFERENCES players(id),
+    squares       TEXT NOT NULL,                    -- 110111011, 1 = won
+    won           INTEGER NOT NULL,                 -- how many of those are 1
+    ms            INTEGER NOT NULL,                 -- time used
+    PRIMARY KEY (day, player_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS daily_results_of_player ON daily_results (player_id, day);

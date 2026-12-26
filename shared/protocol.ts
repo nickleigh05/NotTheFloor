@@ -37,7 +37,9 @@ export type ClientMessage =
     | { type: "pass" }                                          // phase "duel"
     | { type: "decide"; choice: "continue" | "return" }         // phase "decision", last winner only
     | { type: "chooseFinalCategory"; categoryId: string }       // phase "finalPick"
-    | { type: "playAgain" };                                    // phase "gameOver", host only
+    | { type: "playAgain" }                                     // phase "gameOver", host only
+    | { type: "openDaily" }                                     // not in a room. Shows the Daily Floor: ready, still running, or your result
+    | { type: "startDaily" };                                   // starts your one try of today. Then answer with guess, speech and pass
 
 
 // ===================================== server -> browser =====================================
@@ -45,6 +47,7 @@ export type ClientMessage =
 export type ServerMessage =
     | { type: "welcome"; playerId: string; token: string; name: string; categories: CategoryInfo[] }
     | { type: "state"; room: RoomView }                         // the full picture, sent after every change
+    | { type: "daily"; daily: DailyView }                       // the Daily Floor, sent after every change
     | { type: "guessed"; playerId: string; text: string; result: "correct" | "close" | "wrong" }
     | { type: "playedAlong"; questionId: number; text: string; result: "correct" | "close" | "wrong"; points: number }
                                                                 // your own answer from the audience. Nobody else gets to see it
@@ -106,6 +109,26 @@ export type DuelView = {
 export type FinalView = {
     round: number;              // 1, 2 or 3
     wins: Record<string, number>;       // player id -> rounds won. First to 2 wins
+};
+
+export type DailySquare = {
+    categoryId: string;
+    result: "open" | "won" | "missed";
+    answer: string | null;              // only once the square is over
+};
+
+// The Daily Floor: nine questions, the same ones for everybody, one try a day
+export type DailyView = {
+    phase: "ready" | "countdown" | "running" | "done";
+    number: number;                     // 1 = the first one ever
+    clockMs: number;                    // the time you get for all squares together
+    msLeft: number;                     // countdown: until it starts. running: on your clock. done: what was left
+    squares: DailySquare[];             // empty until you start, so nobody can prepare
+    question: QuestionView | null;
+    streak: number;                     // days in a row, today included once you played
+    players: number;                    // how many people played today
+    betterThan: number | null;          // percent of them, null = not done or too few to say
+    nextInMs: number;                   // until there is a new one
 };
 
 // One line of the top 20, from GET /api/leaderboard

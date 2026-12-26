@@ -4,7 +4,7 @@ import type { Game } from "./connection.ts";
 import { biggestBlock, litPlayer, lookOf } from "./floorLayout.ts";
 import { categoryName, findPlayer, isMyMove } from "./helpers.ts";
 import { hasHumanDuel, type Show } from "./useShow.ts";
-import { figureColors, type PlayerView, type RoomView } from "../../shared/protocol.ts";
+import { figureColors, type DailyView, type PlayerView, type RoomView } from "../../shared/protocol.ts";
 import type { Label, Mood, Person, ScreenContent, ShotName, StudioPicture } from "./studio/types.ts";
 
 // The home screen shows a floor with people on it, so you see at once what the game is
@@ -24,6 +24,30 @@ export function homePicture(name: string, color: number): StudioPicture {
             ownerId: owner, category: demoCategories[i], player: "", isMe: false, look: "blue", block: { row: Math.floor(i / 3), column: i % 3, width: 1, height: 1 },
         })),
         active: null, activeIsMe: false, myMove: false, screen: { type: "logo" },
+    };
+}
+
+// The Daily Floor: you alone at the podium, and afterwards the floor with the squares you won
+export function dailyPicture(game: Game, daily: DailyView, color: number): StudioPicture {
+    const done = daily.phase === "done";
+    const owners = daily.squares.map((square) => square.categoryId);
+    const looks = daily.squares.map((square) => square.result === "missed" ? "faded" as const : "blue" as const);
+    const won = daily.squares.filter((square) => square.result === "won").length;
+    let screen: ScreenContent = { type: "title", small: "Daily Floor " + daily.number, big: "Get ready", note: "Nine squares, " + daily.clockMs / 1000 + " seconds", emoji: false };
+    if (done) screen = { type: "title", small: "Daily Floor " + daily.number, big: won + " of 9", note: "squares are yours", emoji: false };
+    if (daily.question) {
+        const isAlbum = daily.squares.find((square) => square.result === "open")!.categoryId === "album-covers";
+        screen = { type: "question", question: daily.question, isAlbum: isAlbum };
+    }
+    return {
+        roomCode: "daily", owners: owners, looks: looks, flipDelay: 0,
+        labels: owners.map((owner, i) => ({
+            ownerId: owner, category: categoryName(game, owner), player: "", isMe: false, look: looks[i], block: { row: Math.floor(i / 3), column: i % 3, width: 1, height: 1 },
+        })),
+        people: [{
+            id: "me", color: figureColors[color], tag: "", place: done ? "hero" : "left", ownerId: "", mood: !done ? "ready" : won >= 5 ? "cheer" : "idle",
+        }],
+        shot: done ? "home" : "duel", focus: [], active: done ? null : "left", activeIsMe: !done, myMove: daily.phase === "running", screen: screen,
     };
 }
 

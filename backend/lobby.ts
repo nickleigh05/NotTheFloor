@@ -1,5 +1,6 @@
 // Keeps track of all rooms and of which player is in which room. Every browser message ends up here.
 
+import { cleanTexts } from "./cleanTexts.ts";
 import { Room, type RoomEvents } from "./room.ts";
 import { categories } from "./questions.ts";
 import { limits, maxRoomsPerVisitor } from "./limits.ts";
@@ -187,16 +188,14 @@ export class Lobby {
                 return room.useBoost(playerId);
             case "guess": {
                 if (!Array.isArray(message.guesses)) return this.fail(playerId, "guesses must be a list");
-                const guesses = message.guesses.filter((guess) => typeof guess === "string" && guess.trim() !== "")
-                    .slice(0, 5).map((guess) => guess.slice(0, 80));
+                const guesses = cleanTexts(message.guesses, "start");
                 if (guesses.length === 0) return;
                 return room.guess(playerId, guesses);
             }
             case "speech": {
                 if (!Array.isArray(message.heard)) return this.fail(playerId, "heard must be a list");
                 // the end of a long sentence matters most, so keep that part
-                const heard = message.heard.filter((text) => typeof text === "string" && text.trim() !== "")
-                    .slice(0, 5).map((text) => text.slice(-80));
+                const heard = cleanTexts(message.heard, "end");
                 if (heard.length === 0) return;
                 return room.speak(playerId, message.questionId, heard, message.isFinal === true);
             }
