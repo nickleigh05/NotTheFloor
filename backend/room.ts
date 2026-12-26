@@ -9,6 +9,7 @@
 import { createDuel, getWinner, isLocked, otherSide, pass, switchTurn, tickDown, unlock, type Side } from "./gameLogic.ts";
 import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
 import { botAnswer, nextBot, slowestAnswerMs, thinkingMs } from "./bots.ts";
+import { isRude } from "./names.ts";
 import { categories, otherAnswers, type Question } from "./questions.ts";
 import { QuestionDeck } from "./questionDeck.ts";
 import { createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
@@ -409,7 +410,9 @@ export class Room {
 
     finishGuess(playerId: string, text: string, result: GuessResult): void {
         if (this.isInAudience(playerId)) return this.playAlong(playerId, text, result);
-        this.broadcast({ type: "guessed", playerId: playerId, text: text, result: result });
+        // everybody in the room reads this. A right or close answer is never hidden, some answers only look rude
+        const shown = result === "wrong" && isRude(text) ? "****" : text;
+        this.broadcast({ type: "guessed", playerId: playerId, text: shown, result: result });
         if (result !== "correct") return;
 
         const duel = this.duel!;

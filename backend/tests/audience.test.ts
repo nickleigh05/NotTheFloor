@@ -69,3 +69,12 @@ test("whoever waits for their turn at the podium is not in the audience", () => 
     assert.equal(pointsOf("Bob"), 0);
     assert.deepEqual(sent, []);
 });
+
+test("a rude wrong guess is hidden from the others", () => {
+    const shown = () => sent.flatMap((entry) => entry.message.type === "guessed" ? [entry.message.text] : []);
+    room.guess("Ann", ["what the sh1t"]);
+    assert.ok(shown().length > 0 && shown().every((text) => text === "****"));
+    sent = [];
+    room.guess("Ann", ["certainly not this"]);
+    assert.ok(shown().every((text) => text === "certainly not this"));
+});
