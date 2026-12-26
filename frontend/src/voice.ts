@@ -1,7 +1,7 @@
 // Answering out loud. The browser turns speech into text (Chrome, Edge and Safari can, Firefox cannot).
 // We listen for the whole duel, because starting the microphone takes a moment you don't have on your turn.
 
-import { useSyncExternalStore } from "react";
+import { createStore } from "./store.ts";
 
 // TypeScript does not know this browser feature yet, so this describes the parts we use
 type Alternative = { transcript: string };
@@ -26,7 +26,7 @@ const browser = window as unknown as Browser;
 const SpeechRecognizer = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
 export const voiceSupported = SpeechRecognizer !== undefined;
 
-export type Voice = {
+type Voice = {
     on: boolean;                // the player wants to use the microphone
     listening: boolean;         // it is really hearing us right now
     heard: string;              // what you are saying right now
@@ -34,22 +34,11 @@ export type Voice = {
     problem: string;
 };
 
-let voice: Voice = { on: voiceSupported && localStorage.getItem("voice") === "on", listening: false, heard: "", holding: false, problem: "" };
-const listeners = new Set<() => void>();
+const store = createStore<Voice>({
+    on: voiceSupported && localStorage.getItem("voice") === "on", listening: false, heard: "", holding: false, problem: "",
+});
 
-function update(changes: Partial<Voice>): void {
-    voice = Object.assign({}, voice, changes);
-    for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-}
-
-export function useVoice(): Voice {
-    return useSyncExternalStore(subscribe, () => voice);
-}
+export const useVoice = store.use;
 
 type OnHeard = (heard: string[], isFinal: boolean) => void;
 
@@ -62,7 +51,6 @@ const quietMs = 700;            // the text didn't change for this long: you sto
 let latest: SpeechEvent["results"] | null = null;
 let oldWords: string[] = [];        // said before this question
 let judgedWords: string[] = [];     // already sent as a finished guess, so don't send them again
-let holding = false;                // the talk button is down
 let quietTimer = 0;
 let startedAt = 0;
 
@@ -103,7 +91,7 @@ function finishSentence(): void {
     const fresh = wordsAfter(words, judgedWords);
     judgedWords = words;
     if (fresh.length === 0) return;
-    update({ heard: "" });
+    store.set({ heard: "" });
     if (onHeard) onHeard([fresh.join(" ")].concat(otherGuesses()), true);
 }
 
@@ -132,7 +120,7 @@ function start(): void {
     current.maxAlternatives = 5;
 
     current.onstart = () => {
-        if (onHeard) update({ listening: true, problem: "" });
+        if (onHeard) store.set({ listening: true, problem: "" });
         else current.stop();        // it was only started to ask for permission
     };
     current.onresult = (event) => {
@@ -141,27 +129,27 @@ function start(): void {
         const words = allWords();
         const fresh = wordsAfter(words, judgedWords);
         if (fresh.length === 0) return;
-        update({ heard: fresh.join(" ") });
+        store.set({ heard: fresh.join(" ") });
 
         // a right answer counts at once, even in the middle of a sentence
         const sinceQuestion = wordsAfter(words, oldWords).join(" ");
         if (onHeard) onHeard([sinceQuestion].concat(otherGuesses()), false);
 
         clearTimeout(quietTimer);
-        if (holding) return;        // the button decides when you are done
+        if (store.get().holding) return;        // the button decides when you are done
         if (event.results[event.results.length - 1].isFinal) finishSentence();
         else quietTimer = window.setTimeout(finishSentence, quietMs);
     };
     current.onerror = (event) => {
         const problem = problemText(event.error);
-        if (problem !== "") update({ on: false, problem: problem });
+        if (problem !== "") store.set({ on: false, problem: problem });
     };
     // Browsers stop by themselves after a silence. Start again right away, because until then we are deaf
     current.onend = () => {
         finishSentence();
         recognizer = null;
-        update({ listening: false });
-        if (!voice.on || !onHeard) return;
+        store.set({ listening: false });
+        if (!store.get().on || !onHeard) return;
         const brokeAtOnce = performance.now() - startedAt < 300;
         if (brokeAtOnce) restartTimer = window.setTimeout(start, 500);
         else start();
@@ -171,19 +159,19 @@ function start(): void {
 
 export function turnVoiceOn(): void {
     localStorage.setItem("voice", "on");
-    update({ on: true, problem: "" });
+    store.set({ on: true, problem: "" });
     start();        // makes the browser ask for permission now, not in the middle of a duel
 }
 
 export function turnVoiceOff(): void {
     localStorage.setItem("voice", "off");
-    update({ on: false, heard: "", problem: "" });
+    store.set({ on: false, heard: "", problem: "" });
     if (recognizer) recognizer.abort();
 }
 
 export function startListening(callback: OnHeard): void {
     onHeard = callback;
-    if (recognizer) update({ listening: true });
+    if (recognizer) store.set({ listening: true });
     else start();
 }
 
@@ -191,8 +179,7 @@ export function stopListening(): void {
     onHeard = null;
     clearTimeout(restartTimer);
     clearTimeout(quietTimer);
-    holding = false;
-    update({ listening: false, heard: "", holding: false });
+    store.set({ listening: false, heard: "", holding: false });
     if (recognizer) recognizer.abort();
 }
 
@@ -201,7 +188,7 @@ export function forgetHeard(): void {
     clearTimeout(quietTimer);
     oldWords = allWords();
     judgedWords = oldWords;
-    if (voice.heard !== "") update({ heard: "" });
+    if (store.get().heard !== "") store.set({ heard: "" });
 }
 
 // Your turn is over: throw the old words away and be ready with a clean start for your next one
@@ -215,14 +202,12 @@ export function startFresh(): void {
 // Pressing the talk button starts a clean answer, without what you mumbled before
 export function holdToTalk(): void {
     forgetHeard();
-    holding = true;
-    update({ holding: true });
+    store.set({ holding: true });
 }
 
 // Letting go means "that was my answer". Stopping makes the browser give its last words now instead of after a silence
 export function letGo(): void {
-    if (!holding) return;
-    holding = false;
-    update({ holding: false });
+    if (!store.get().holding) return;
+    store.set({ holding: false });
     if (recognizer) recognizer.stop();
 }

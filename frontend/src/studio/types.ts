@@ -1,9 +1,7 @@
-// What Studio.tsx tells the 3D studio. The studio knows nothing about the rules, it only shows this.
+// What StudioView.tsx tells the 3D studio. The studio knows nothing about the rules, it only shows this.
 
-import type { Block } from "../FloorBoard.tsx";
+import type { Block, SquareLook } from "../floorLayout.ts";
 import type { QuestionView } from "../../../shared/protocol.ts";
-
-export type SquareLook = "blue" | "selected" | "lit" | "pickable" | "option" | "faded";
 
 export type Label = { ownerId: string; category: string; player: string; isMe: boolean; look: SquareLook; block: Block };
 

@@ -1,11 +1,11 @@
 // Talks to the server and remembers the latest thing it said.
 // Components read it with useGame() and redraw whenever something new arrives.
 
-import { useSyncExternalStore } from "react";
+import { createStore } from "./store.ts";
 import type { CategoryInfo, ClientMessage, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
-export type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null };
-export type LastGuess = { playerId: string; text: string; result: "correct" | "close" | "wrong"; count: number };
+type Reveal = { answer: string; reason: "correct" | "pass" | "timeout"; credit: string | null };
+type LastGuess = { playerId: string; text: string; result: "correct" | "close" | "wrong"; count: number };
 
 export type Game = {
     status: "idle" | "connecting" | "online" | "replaced";      // replaced = opened in another tab
@@ -18,24 +18,11 @@ export type Game = {
     error: string | null;
 };
 
-let game: Game = {
+const store = createStore<Game>({
     status: "idle", playerId: "", categories: [], room: null, receivedAt: 0, reveal: null, lastGuess: null, error: null,
-};
-const listeners = new Set<() => void>();
+});
 
-function update(changes: Partial<Game>): void {
-    game = Object.assign({}, game, changes);
-    for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-}
-
-export function useGame(): Game {
-    return useSyncExternalStore(subscribe, () => game);
-}
+export const useGame = store.use;
 
 
 // ======================================= the socket =======================================
@@ -58,7 +45,7 @@ function open(name: string): void {
         socket.close();
     }
     connectedName = name;
-    update({ status: "connecting" });
+    store.set({ status: "connecting" });
 
     const scheme = location.protocol === "https:" ? "wss://" : "ws://";
     const current = new WebSocket(scheme + location.host + "/ws");
@@ -71,11 +58,11 @@ function open(name: string): void {
     current.onmessage = (event) => receive(JSON.parse(event.data));
     current.onclose = (event) => {
         if (event.code === 4000) {
-            update({ status: "replaced" });
+            store.set({ status: "replaced" });
             return;
         }
         failedTries++;
-        update({ status: "connecting" });
+        store.set({ status: "connecting" });
         retryTimer = window.setTimeout(() => open(name), Math.min(500 * failedTries, 4000));
     };
 }
@@ -88,9 +75,10 @@ document.addEventListener("visibilitychange", () => {
         hiddenAt = performance.now();
         return;
     }
-    if (game.status !== "online" && game.status !== "connecting") return;
+    const status = store.get().status;
+    if (status !== "online" && status !== "connecting") return;
     const lost = !socket || socket.readyState > WebSocket.OPEN;
-    if (lost || (game.status === "online" && performance.now() - hiddenAt > awayMs)) open(connectedName);
+    if (lost || (status === "online" && performance.now() - hiddenAt > awayMs)) open(connectedName);
 });
 
 // Coming back to the page puts you back in your game
@@ -108,7 +96,7 @@ export function reconnect(): void {
 export function enter(name: string, color: number, message: ClientMessage): void {
     localStorage.setItem("name", name);
     waiting = [{ type: "chooseColor", color: color }, message];
-    if (game.status === "online" && name === connectedName) {
+    if (store.get().status === "online" && name === connectedName) {
         sendWaiting();
         return;
     }
@@ -128,8 +116,8 @@ export function send(message: ClientMessage): void {
 
 function showError(message: string): void {
     clearTimeout(errorTimer);
-    update({ error: message });
-    errorTimer = window.setTimeout(() => update({ error: null }), 4000);
+    store.set({ error: message });
+    errorTimer = window.setTimeout(() => store.set({ error: null }), 4000);
 }
 
 function receive(message: ServerMessage): void {
@@ -138,32 +126,32 @@ function receive(message: ServerMessage): void {
             failedTries = 0;
             localStorage.setItem("token", message.token);
             // if we are still in a game, its state follows right after this
-            update({ status: "online", playerId: message.playerId, categories: message.categories, room: null });
+            store.set({ status: "online", playerId: message.playerId, categories: message.categories, room: null });
             sendWaiting();
             break;
         case "state": {
             const newDuel = message.room.phase === "intro";
-            update({
+            store.set({
                 room: message.room,
                 receivedAt: performance.now(),
-                reveal: newDuel ? null : game.reveal,
-                lastGuess: newDuel ? null : game.lastGuess,
+                reveal: newDuel ? null : store.get().reveal,
+                lastGuess: newDuel ? null : store.get().lastGuess,
             });
             break;
         }
         case "guessed": {
-            const count = (game.lastGuess?.count ?? 0) + 1;
-            update({ lastGuess: { playerId: message.playerId, text: message.text, result: message.result, count: count } });
+            const count = (store.get().lastGuess?.count ?? 0) + 1;
+            store.set({ lastGuess: { playerId: message.playerId, text: message.text, result: message.result, count: count } });
             break;
         }
         case "answer":
-            update({
+            store.set({
                 reveal: { answer: message.answer, reason: message.reason, credit: message.credit },
-                lastGuess: message.reason === "correct" ? game.lastGuess : null,       // a wrong guess belongs to the old question
+                lastGuess: message.reason === "correct" ? store.get().lastGuess : null,       // a wrong guess belongs to the old question
             });
             break;
         case "leftRoom":
-            update({ room: null });
+            store.set({ room: null });
             break;
         case "error":
             showError(message.message);

@@ -174,7 +174,7 @@ function paintRecord(pen: Pen, clue: string, id: number): void {
     paintText(pen, clue.slice(0, cut), x + 50, y + size - 132, size - 100, 110, { most: 62, weight: 700, color: letters, align: "left", spacing: 0 });
 }
 
-export type GiantScreen = {
+type GiantScreen = {
     texture: CanvasTexture;
     show: (content: ScreenContent) => void;
     repaint: () => void;        // when a font has arrived

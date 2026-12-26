@@ -2,7 +2,8 @@
 
 import { BoxGeometry, CanvasTexture, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, Vector4, type Camera } from "three";
 import { floorDepth, floorWidth } from "./set.ts";
-import type { Label, SquareLook, StudioPicture } from "./types.ts";
+import type { SquareLook } from "../floorLayout.ts";
+import type { Label, StudioPicture } from "./types.ts";
 
 const thickness = 0.3;
 const flipMs = 700;
@@ -132,7 +133,7 @@ function drawText(label: Label, width: number, height: number, showName: boolean
     return new CanvasTexture(canvas);
 }
 
-export type Tiles = {
+type Tiles = {
     show: (picture: StudioPicture) => void;
     redrawText: () => void;
     update: (now: number, passed: number) => void;

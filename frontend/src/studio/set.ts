@@ -83,7 +83,7 @@ function crescentGeometry(): BufferGeometry {
 
 // ======================================= building it =======================================
 
-export type StudioSet = {
+type StudioSet = {
     update: (now: number, passed: number) => void;
     setMood: (myMove: boolean, active: "left" | "right" | null, activeIsMe: boolean) => void;
 };

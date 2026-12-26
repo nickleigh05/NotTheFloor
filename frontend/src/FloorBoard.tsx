@@ -1,53 +1,22 @@
-// The flat floor, for browsers that can't draw the 3D one: blue lit squares with a white line around every territory. Taking a square moves the line,
-// and the category name is written across the biggest open part of the slab.
+// The flat floor, for browsers that can't draw the 3D one: blue lit squares with a white line around every territory.
+// Taking a square moves the line, and the category name is written across the biggest open part of the territory.
 
 import type { CSSProperties } from "react";
 import type { Game } from "./connection.ts";
+import { biggestBlock, lookOf } from "./floorLayout.ts";
 import { categoryName, findPlayer } from "./helpers.ts";
-import type { SquareLook } from "./studio/types.ts";
 import type { RoomView } from "../../shared/protocol.ts";
 
-export type FloorProps = {
+type Props = {
     game: Game;
     room: RoomView;
-    lit: string | null;                 // this player is selected: yellow if it is you, white for others
-    options: string[];                  // when choosing: only these slabs stay bright
+    lit: string | null;                 // see Lighting in floorLayout.ts
+    options: string[];
     onPick: ((playerId: string) => void) | null;
 };
 
-export type Block = { row: number; column: number; width: number; height: number };
-
-// The biggest rectangle inside a slab, so the name sits in the middle of it. Of two equal ones the wider wins.
-export function biggestBlock(owners: string[], size: number, playerId: string): Block {
-    let best: Block = { row: 0, column: 0, width: 0, height: 0 };
-    for (let start = 0; start < owners.length; start++) {
-        const row = Math.floor(start / size);
-        const column = start % size;
-        let width = size - column;
-        for (let height = 1; row + height <= size; height++) {
-            let free = 0;
-            while (free < width && owners[(row + height - 1) * size + column + free] === playerId) free++;
-            width = free;       // each extra row can only make the rectangle narrower
-            if (width === 0) break;
-            const area = width * height;
-            const bestArea = best.width * best.height;
-            if (area > bestArea || (area === bestArea && width > best.width)) {
-                best = { row: row, column: column, width: width, height: height };
-            }
-        }
-    }
-    return best;
-}
-
-export function lookOf(playerId: string, { game, lit, options, onPick }: FloorProps): SquareLook {
-    if (lit === playerId) return playerId === game.playerId ? "selected" : "lit";
-    if (options.length === 0) return "blue";
-    if (options.includes(playerId)) return onPick ? "pickable" : "option";
-    return onPick ? "faded" : "blue";      // only dim the rest when it is you who has to choose
-}
-
-export function FloorBoard(props: FloorProps) {
-    const { game, room, options, onPick } = props;
+export function FloorBoard({ game, room, lit, options, onPick }: Props) {
+    const lighting = { myId: game.playerId, lit: lit, options: options, iChoose: onPick !== null };
     const owners = room.owners;
     const width = Math.sqrt(owners.length);
 
@@ -62,7 +31,7 @@ export function FloorBoard(props: FloorProps) {
             borderTop: lineTop ? "var(--line-width) solid var(--line)" : undefined,
         };
         const canPick = onPick !== null && options.includes(owner);
-        return <div key={square} className={"square " + lookOf(owner, props)} style={style} onClick={canPick ? () => onPick(owner) : undefined} />;
+        return <div key={square} className={"square " + lookOf(owner, lighting)} style={style} onClick={canPick ? () => onPick(owner) : undefined} />;
     });
 
     const labels = Array.from(new Set(owners)).map((owner) => {
@@ -80,7 +49,7 @@ export function FloorBoard(props: FloorProps) {
                 <span className={owner === game.playerId ? "label-player me" : "label-player"}>{name}</span>
             </>
         );
-        const names = "label on-" + lookOf(owner, props);
+        const names = "label on-" + lookOf(owner, lighting);
         if (onPick && options.includes(owner)) {
             return <button key={owner} className={names} style={style} onClick={() => onPick(owner)}>{text}</button>;
         }

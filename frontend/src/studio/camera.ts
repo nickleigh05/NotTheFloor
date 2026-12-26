@@ -19,7 +19,7 @@ type Shot = {
 
 type Placement = { position: Vector3; target: Vector3; shiftX: number; shiftY: number; fov: number };
 
-export type View = { left: number; top: number; width: number; height: number };
+type View = { left: number; top: number; width: number; height: number };
 
 function box(x: number, y: number, z: number, sizeX: number, sizeY: number, sizeZ: number): Vector3[] {
     const points: Vector3[] = [];
@@ -80,7 +80,7 @@ function planShot(picture: StudioPicture, figures: Figures, tall: boolean): Shot
     }
 }
 
-export type CameraOperator = {
+type CameraOperator = {
     camera: PerspectiveCamera;
     direct: (picture: StudioPicture) => void;
     update: (now: number, width: number, height: number, view: View) => void;

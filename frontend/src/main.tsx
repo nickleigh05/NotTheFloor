@@ -24,7 +24,7 @@ window.addEventListener("scroll", measureScreen);
 window.addEventListener("orientationchange", measureScreen);
 
 // Phones only allow sound that was started by a tap
-window.addEventListener("pointerup", unlockSound);
+window.addEventListener("pointerup", () => { unlockSound(); });
 
 resumeSession();
 createRoot(document.getElementById("root")!).render(<App />);

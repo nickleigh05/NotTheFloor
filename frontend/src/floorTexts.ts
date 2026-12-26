@@ -1,0 +1,98 @@
+// The line at the top of the floor screen: what is happening, and what you can do about it.
+
+import type { Game } from "./connection.ts";
+import { categoryName, findPlayer, isMyMove, ordinal } from "./helpers.ts";
+import type { Show } from "./useShow.ts";
+import type { DuelView, RoomView } from "../../shared/protocol.ts";
+
+export type FloorText = {
+    title: string;
+    detail: string;
+    celebrate: boolean;         // yellow screen for good news that needs no answer
+};
+
+export function floorText(game: Game, room: RoomView, show: Show): FloorText {
+    const me = findPlayer(room, game.playerId)!;
+    const myMove = isMyMove(room, game.playerId);
+    const iAmPicked = room.challengerId === game.playerId;
+    const challengerName = findPlayer(room, room.challengerId)?.name ?? "";
+    const nameOf = (playerId: string | null) => playerId === game.playerId ? "You" : findPlayer(room, playerId)?.name ?? "";
+
+    switch (room.phase) {
+        case "randomizer":
+            if (show.spot) return { title: "Who plays next?", detail: "The floor is choosing a challenger.", celebrate: false };
+            return iAmPicked
+                ? { title: "You're up!", detail: "Get ready to pick a rival.", celebrate: true }
+                : { title: challengerName + " is up", detail: "They pick a neighbor to duel.", celebrate: false };
+        case "challenge":
+            if (myMove) return { title: "Your turn! Pick a rival", detail: "Tap a flashing square, or a name below. You'll play in their category.", celebrate: false };
+            return {
+                title: challengerName + " is picking a rival",
+                detail: room.options.includes(game.playerId) ? "You're a neighbor, so it could be you." : "You're not next to them, so you're safe for now.",
+                celebrate: false,
+            };
+        case "intro":
+            return {
+                title: nameOf(room.duel!.challenger.playerId) + " vs " + nameOf(room.duel!.defender.playerId),
+                detail: "A quick bot duel in " + categoryName(game, room.duel!.categoryId) + ".",
+                celebrate: false,
+            };
+        case "duelOver":
+            return duelOverText(game, room, room.duel!, nameOf);
+        case "decision":
+            if (!myMove) return { title: challengerName + " decides whether to keep going", detail: "They can duel again or let the floor choose someone else.", celebrate: false };
+            return { title: "Your turn! Keep going?", detail: boostText(me.hasBoost, 3 - me.streak), celebrate: false };
+        case "finalPick":
+            return {
+                title: myMove ? "Your turn! Pick the first category" : "The final. " + challengerName + " picks the first category",
+                detail: "Two players left, best of three rounds. If it's tied, a mystery category decides.",
+                celebrate: false,
+            };
+        case "gameOver": {
+            const iWon = room.winnerId === game.playerId;
+            const result = me.place === null ? "" : "You finished " + ordinal(me.place) + " of " + room.size + " and won "
+                + me.duelsWon + (me.duelsWon === 1 ? " duel. " : " duels. ");
+            return {
+                title: iWon ? "The whole floor is yours!" : nameOf(room.winnerId) + " takes the whole floor",
+                detail: result + (room.hostId === game.playerId
+                    ? "Play again to go back to the room and pick new categories." : findPlayer(room, room.hostId)?.name + " can start a new game."),
+                celebrate: iWon,
+            };
+        }
+        default:
+            return { title: "", detail: "", celebrate: false };     // the lobby and duels have their own screens
+    }
+}
+
+function duelOverText(game: Game, room: RoomView, duel: DuelView, nameOf: (playerId: string | null) => string): FloorText {
+    const loserId = duel.winnerId === duel.challenger.playerId ? duel.defender.playerId : duel.challenger.playerId;
+    const iWon = duel.winnerId === game.playerId;
+    const iLost = loserId === game.playerId;
+    const winner = nameOf(duel.winnerId);
+    const me = findPlayer(room, game.playerId)!;
+
+    let detail = winner + " now holds " + findPlayer(room, duel.winnerId)!.squares + " squares.";
+    if (iWon) {
+        detail = "You hold " + me.squares + " squares and defend " + categoryName(game, me.categoryId) + "."
+            + (me.hasBoost ? " You have a 5 second time boost to use before a duel." : "");
+    }
+    if (iLost) detail = "Your clock ran out, so you're off the floor in " + ordinal(me.place ?? 0) + " place.";
+    if (room.final) {
+        const wins = room.final.wins;
+        detail = "Round " + room.final.round + " of the final. It stands at " + wins[duel.winnerId!] + " to " + wins[loserId] + ".";
+    }
+    // the duel ended on this question, so tell everybody what it was
+    if (game.reveal?.reason === "timeout") detail = "The answer was " + game.reveal.answer + ". " + detail;
+
+    return {
+        title: iWon ? "You beat " + nameOf(loserId) + "!" : iLost ? winner + " beat you" : winner + " beats " + nameOf(loserId),
+        detail: detail,
+        celebrate: iWon,
+    };
+}
+
+function boostText(hasBoost: boolean, winsNeeded: number): string {
+    if (hasBoost) return "You already hold a time boost for a later duel.";
+    if (winsNeeded === 3) return "Win three duels without stopping and you earn a 5 second time boost.";
+    return winsNeeded + (winsNeeded === 1 ? " more win" : " more wins") + " without stopping and you earn a 5 second time boost.";
+}
