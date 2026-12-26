@@ -143,7 +143,7 @@ export function LobbyScreen({ game, room }: { game: Game; room: RoomView }) {
                         <strong>{voice.on ? "Microphone on. Just say your answers" : "Answer out loud, like on the show"}</strong>
                         <small>
                             {voice.problem !== "" ? voice.problem : voiceSupported
-                                ? "In a noisy room, hold the talk button or the space bar while you answer. Say \"skip\" if you don't know it. Your browser may use an online service to turn speech into text."
+                                ? "In a noisy room, hold the talk button or the space bar while you answer. Say \"pass\" if you don't know it. Your browser may use an online service to turn speech into text."
                                 : "This browser can't listen. Use Chrome, Edge or Safari to talk, or type here."}
                         </small>
                     </p>

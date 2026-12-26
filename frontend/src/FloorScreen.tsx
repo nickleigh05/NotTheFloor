@@ -59,7 +59,7 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
             detail = "You hold " + me.squares + " squares and defend " + categoryName(game, me.categoryId) + "."
                 + (me.hasBoost ? " You have a 5 second time boost to use before a duel." : "");
         } else if (iLost) {
-            detail = "You're off the floor in " + ordinal(me.place ?? 0) + " place.";
+            detail = "Your clock ran out, so you're off the floor in " + ordinal(me.place ?? 0) + " place.";
         } else {
             detail = winner + " now holds " + findPlayer(room, duel.winnerId)!.squares + " squares.";
         }
@@ -110,6 +110,8 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
     }
 
     const picking = room.phase === "challenge" && myMove;
+    // this screen can appear while you are still tapping Pass, so a button that ends your game has to wait
+    const justLost = room.phase === "duelOver" && (room.duel?.challenger.playerId === game.playerId || room.duel?.defender.playerId === game.playerId);
     const pick = (playerId: string) => send({ type: "challenge", opponentId: playerId });
     const standing = room.players.filter((player) => !player.eliminated).sort((a, b) => b.squares - a.squares);
 
@@ -152,7 +154,7 @@ export function FloorScreen({ game, room, show, flat }: { game: Game; room: Room
                         {me.eliminated
                             ? <p><strong>You're out</strong><small>{ordinal(me.place ?? 0)} of {room.size}. Watch the rest, or play again.</small></p>
                             : <p><strong>{categoryName(game, me.categoryId) || me.name}</strong><small>{me.squares} {me.squares === 1 ? "square" : "squares"}{me.hasBoost ? ", 5 second boost ready" : ""}</small></p>}
-                        {me.eliminated && room.phase !== "gameOver" && <button className="button yellow" onClick={() => send({ type: "quickPlay" })}>Play a new game</button>}
+                        {me.eliminated && !justLost && room.phase !== "gameOver" && <button className="button yellow" onClick={() => send({ type: "quickPlay" })}>Play a new game</button>}
                     </div>
                     <ol className="standings" aria-label={standing.length + " players left"}>
                         {standing.slice(0, 5).map((player) => (

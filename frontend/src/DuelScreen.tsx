@@ -133,23 +133,23 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
     }, [tick]);
 
     // the big line above the question always says who has to answer
-    let turn = active.name + (question ? " is answering" : " skipped");
-    if (myTurn) turn = !question ? "You skipped" : hurry ? "Your turn! Hurry!" : "Your turn!";
+    let turn = active.name + (question ? " is answering" : " passed");
+    if (myTurn) turn = !question ? "You passed" : hurry ? "Your turn! Hurry!" : "Your turn!";
 
     let feedback = "";
     if (running && inDuel && !myTurn && guess?.result === "correct" && guess.playerId === game.playerId) feedback = "Correct! " + active.name + " is up.";
     if (guess && guess.result !== "correct" && guess.playerId === duel.activePlayerId) {
         if (!myTurn) feedback = active.name + " guessed \"" + guess.text + "\"";
-        else feedback = guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\". Try again, or skip";
+        else feedback = guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\". Try again, or pass";
     }
-    if (!running && inDuel) feedback = "Type or say the answer, then tap Send. Don't know it? Tap Skip.";
+    if (!running && inDuel) feedback = "Type or say the answer, then tap Send. Don't know it? Tap Pass.";
 
     let title = turn;
     let detail = question ? question.prompt : reveal?.reason === "pass" ? "The answer was " + reveal.answer : "The clock is still running";
     if (gotItRight) title = "Correct!";
     if (gotItRight) detail = "Now " + active.name + " has to answer";
     if (gotItWrong) title = flash === "close" ? "So close!" : "Wrong!";
-    if (gotItWrong) detail = flash === "close" ? "Check your spelling" : "Still your turn. Try again or skip";
+    if (gotItWrong) detail = flash === "close" ? "Check your spelling" : "Still your turn. Try again or pass";
     if (!running) {
         title = iGoFirst ? "You go first" : inDuel ? challengerName + " goes first, then you" : challengerName + " goes first";
         detail = category + (room.phaseMsLeft === null ? "" : " starts in " + Math.max(1, Math.ceil((room.phaseMsLeft - elapsed) / 1000)));
@@ -186,7 +186,7 @@ export function DuelScreen({ game, room, duel, flat }: Props) {
                         {/* preventDefault keeps the keyboard of a phone open */}
                         <button className="button yellow" disabled={!myTurn || !question} onMouseDown={(event) => event.preventDefault()}>Send</button>
                         <button className="button" type="button" disabled={!myTurn || !question}
-                            onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Skip</button>
+                            onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
                     </form>
                 ) : (
                     <div className="answer watching">
