@@ -236,7 +236,8 @@ const lobby = new Lobby({
     changeBotLevel: (playerId, easy, change) => orElse(undefined, () => changeBotLevel(playerId, easy, change)),
 }, timing);
 const daily = new DailyFloor({
-    send: send,
+    // the clock keeps running when you walk into a room, but the game there should not notice
+    send: (playerId, message) => { if (!lobby.roomOfPlayer.has(playerId)) send(playerId, message); },
     questionShown: (playerIds, questionKey) => orElse(undefined, () => saveSeen(playerIds, questionKey)),
     saveDaily: (day, playerId, squares, ms) => orElse(undefined, () => saveDaily(day, playerId, squares, ms)),
     getDaily: (day, playerId) => orElse(null, () => getDaily(day, playerId)),
@@ -267,7 +268,7 @@ function sayHello(socket: WebSocket, visitor: string, message: ClientMessage): S
 
     send(player.id, { type: "welcome", playerId: player.id, token: player.token, name: player.name, categories: listCategories() });
     lobby.connected(player.id);
-    if (!lobby.roomOfPlayer.has(player.id)) daily.connected(player.id);
+    daily.connected(player.id);
     return { playerId: player.id, name: player.name };
 }
 

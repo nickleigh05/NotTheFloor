@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
 import { categories } from "../questions.ts";
-import type { ClientMessage, PublicRoom, RoomView, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, DailyView, PublicRoom, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
 const port = 20000 + process.pid % 10000;       // a different one every time, so two runs don't get in each other's way
 const folder = mkdtempSync(join(tmpdir(), "notthefloor-"));
@@ -40,6 +40,7 @@ class TestPlayer {
     id = "";
     token = "";
     room: RoomView | null = null;
+    daily: DailyView | null = null;
     errors: string[] = [];
     guesses = 0;
     reveals: string[] = [];
@@ -66,6 +67,7 @@ class TestPlayer {
         if (message.type === "error") this.errors.push(message.message);
         if (message.type === "guessed" && message.playerId === this.id) this.guesses++;
         if (message.type === "answer") this.reveals.push(message.reason);
+        if (message.type === "daily") this.daily = message.daily;
         if (message.type === "state") {
             this.room = message.room;
             this.phases.add(message.room.phase);
@@ -120,6 +122,22 @@ function checkFinished(room: RoomView): void {
 }
 
 test("whole games", { concurrency: true }, async (t) => {
+
+    t.test("a Daily Floor you walked away from doesn't disturb your next game", async () => {
+        const eve = await connect("Eve");
+        eve.send({ type: "startDaily" });
+        await until(() => eve.daily?.phase === "running", "the Daily Floor to start");
+        eve.send({ type: "createRoom", size: 4, isPublic: false });
+        await until(() => eve.room, "room");
+        const lastSeen = eve.daily;
+        await new Promise((resolve) => setTimeout(resolve, 1500));      // the daily clock runs out in the meantime
+        assert.equal(eve.daily, lastSeen, "no Daily Floor inside a room");
+        assert.deepEqual(eve.reveals, []);
+
+        eve.send({ type: "leaveRoom" });
+        eve.send({ type: "openDaily" });
+        await until(() => eve.daily?.phase === "done", "the saved result");
+    });
 
     for (const size of [4, 9, 16, 25]) {
         t.test("two people and bots, " + size + " squares", async () => {
