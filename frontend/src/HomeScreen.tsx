@@ -77,7 +77,10 @@ export function HomeScreen({ game }: { game: Game }) {
                             <Swatches chosen={me.color} taken={[]} onChoose={(color) => setMe(me.name, color)} />
                         </div>
                         <button className="button yellow big" disabled={busy}>{busy ? "Connecting" : first.button}</button>
-                        {!cameForDaily && <button type="button" className="button big" disabled={busy} onClick={() => go({ type: "openDaily" })}>Daily Floor <small>one try a day</small></button>}
+                        <div className="button-pair">
+                            <button type="button" className="button big" disabled={busy} onClick={() => go({ type: "quickDuel" })}>1 on 1 <small>one quick duel</small></button>
+                            {!cameForDaily && <button type="button" className="button big" disabled={busy} onClick={() => go({ type: "openDaily" })}>Daily Floor <small>one try a day</small></button>}
+                        </div>
                         <button type="button" className="button big" disabled={busy} onClick={() => openPage("rooms")}>
                             Public rooms{rooms.length > 0 && <small> {rooms.length} open</small>}
                         </button>

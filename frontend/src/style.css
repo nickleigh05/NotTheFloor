@@ -65,6 +65,9 @@ button:disabled { cursor: default; }
 .button.dark { background: var(--ink); color: var(--chalk); }
 .button.quiet { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 .button.big { font-size: 1.25rem; padding: 0.7em 1.3em; }
+.button-pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.button-pair .button { padding-inline: 0.4em; }
+.button-pair small { display: block; }
 .button:hover:not(:disabled) { filter: brightness(1.12); }
 .button:active:not(:disabled) { transform: translateY(2px); }
 .button:disabled { opacity: 0.45; }
@@ -96,7 +99,7 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .code-input::placeholder { color: #a5b0cc; }
 
 .sizes legend { padding: 0; margin-bottom: 10px; }
-.size-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.size-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .size { display: grid; gap: 2px; font-size: 0.9375rem; line-height: 1.2; cursor: pointer; }
 .size small { color: var(--soft); }
 .size input { position: absolute; opacity: 0; }

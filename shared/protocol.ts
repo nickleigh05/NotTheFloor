@@ -7,6 +7,7 @@ export type QuestionKind = "picture" | "closeup" | "blank" | "clue" | "emoji" | 
 export type CategoryInfo = { id: string; name: string; kind: QuestionKind | "mixed" };
 
 export const boardSizes = [4, 9, 16, 25];
+export const duelSize = 2;             // 1 against 1: no floor to cross, one duel decides
 
 // Every player is a neon figure in their own color, a room never has the same one twice.
 // No yellow: that color means "you are selected".
@@ -21,9 +22,10 @@ export const figureColors = [
 
 export type ClientMessage =
     | { type: "hello"; name: string; token?: string }           // must be first. Send the saved token to come back as the same player
-    | { type: "createRoom"; size: number; isPublic: boolean }
+    | { type: "createRoom"; size: number; isPublic: boolean }   // one of boardSizes, or duelSize when it is not public
     | { type: "joinRoom"; code: string }
     | { type: "quickPlay" }                                     // join any open public room, or make one
+    | { type: "quickDuel" }                                     // 1 against 1 with whoever is waiting, or with a bot if nobody comes
     | { type: "leaveRoom" }
     | { type: "chooseColor"; color: number }                    // place in figureColors. Before joining a room, or in the lobby
     | { type: "chooseCategory"; categoryId: string }            // lobby
@@ -37,7 +39,7 @@ export type ClientMessage =
     | { type: "pass" }                                          // phase "duel"
     | { type: "decide"; choice: "continue" | "return" }         // phase "decision", last winner only
     | { type: "chooseFinalCategory"; categoryId: string }       // phase "finalPick"
-    | { type: "playAgain" }                                     // phase "gameOver", host only
+    | { type: "playAgain" }                                     // phase "gameOver", host only. In a duel room both have to ask
     | { type: "openDaily" }                                     // not in a room. Shows the Daily Floor: ready, still running, or your result
     | { type: "startDaily" };                                   // starts your one try of today. Then answer with guess, speech and pass
 
@@ -80,6 +82,7 @@ export type PlayerView = {
     duelsWon: number;
     place: number | null;       // 1 = winner, null while still on the floor
     crowdPoints: number;        // right answers from the audience, during duels of others
+    wantsRematch: boolean;      // duel room, phase "gameOver"
 };
 
 export type QuestionView = {

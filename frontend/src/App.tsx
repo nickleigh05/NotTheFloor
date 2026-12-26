@@ -6,9 +6,11 @@ import { FloorScreen } from "./FloorScreen.tsx";
 import { HomeScreen } from "./HomeScreen.tsx";
 import { LobbyScreen } from "./LobbyScreen.tsx";
 import { StudioView } from "./StudioView.tsx";
+import { WaitingScreen } from "./WaitingScreen.tsx";
 import { hasHumanDuel, useShow } from "./useShow.ts";
 import { isMyMove } from "./helpers.ts";
 import { playSound } from "./sound.ts";
+import { duelSize } from "../../shared/protocol.ts";
 
 export function App() {
     const game = useGame();
@@ -37,7 +39,7 @@ export function App() {
     let screen = game.daily ? <DailyScreen game={game} daily={game.daily} flat={flat} /> : <HomeScreen game={game} />;
     if (room) {
         if (room.phase === "lobby") {
-            screen = <LobbyScreen game={game} room={room} />;
+            screen = room.isPublic && room.size === duelSize ? <WaitingScreen game={game} room={room} /> : <LobbyScreen game={game} room={room} />;
         } else if ((room.phase === "intro" || room.phase === "duel") && hasHumanDuel(room)) {
             screen = <DuelScreen game={game} room={room} duel={room.duel!} flat={flat} />;
         } else {

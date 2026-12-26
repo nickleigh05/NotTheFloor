@@ -4,7 +4,7 @@ import type { Game } from "./connection.ts";
 import { biggestBlock, litPlayer, lookOf } from "./floorLayout.ts";
 import { categoryName, findPlayer, isMyMove } from "./helpers.ts";
 import { hasHumanDuel, type Show } from "./useShow.ts";
-import { figureColors, type DailyView, type PlayerView, type RoomView } from "../../shared/protocol.ts";
+import { duelSize, figureColors, type DailyView, type PlayerView, type RoomView } from "../../shared/protocol.ts";
 import type { Label, Mood, Person, ScreenContent, ShotName, StudioPicture } from "./studio/types.ts";
 
 // The home screen shows a floor with people on it, so you see at once what the game is
@@ -53,6 +53,10 @@ export function dailyPicture(game: Game, daily: DailyView, color: number): Studi
 
 // In the lobby nobody owns a square yet: the first player stands in the middle, the others around them
 function lobbyOwners(room: RoomView): string[] {
+    if (room.size === duelSize) {
+        const [first, second] = [room.players[0].id, room.players[1]?.id ?? ""];
+        return [first, second, first, second];
+    }
     const across = Math.sqrt(room.size);
     const middle = (across - 1) / 2;
     const order = Array.from({ length: room.size }, (_, i) => i).sort((a, b) => {
@@ -129,6 +133,7 @@ export function gamePicture(game: Game, room: RoomView, show: Show): StudioPictu
     const isMe = (id: string | null) => id === game.playerId;
     const inLobby = room.phase === "lobby";
     const owners = inLobby ? lobbyOwners(room) : room.owners;
+    const choosing = inLobby && !(room.isPublic && room.size === duelSize);     // against a stranger the floor picks the category
     const size = Math.sqrt(owners.length);
     const myMove = isMyMove(room, game.playerId);
     const picking = room.phase === "challenge" && myMove;
@@ -139,7 +144,7 @@ export function gamePicture(game: Game, room: RoomView, show: Show): StudioPictu
     const labels: Label[] = Array.from(new Set(owners)).filter((owner) => owner !== "").map((owner) => {
         const player = findPlayer(room, owner)!;
         return {
-            ownerId: owner, category: categoryName(game, player.categoryId) || (inLobby ? "Choosing" : ""), player: isMe(owner) ? "You" : player.name,
+            ownerId: owner, category: categoryName(game, player.categoryId) || (choosing ? "Choosing" : ""), player: isMe(owner) ? "You" : player.name,
             isMe: isMe(owner), look: look(owner), block: biggestBlock(owners, size, owner),
         };
     });
@@ -158,7 +163,7 @@ export function gamePicture(game: Game, room: RoomView, show: Show): StudioPictu
     if (duel && activeId) active = activeId === duel.challenger.playerId ? "left" : "right";
 
     return {
-        roomCode: room.code, owners: owners, looks: owners.map(look), labels: labels, flipDelay: bigDuel ? 4200 : 400,
+        roomCode: room.code, owners: owners, looks: owners.map(look), labels: labels, flipDelay: bigDuel && room.phase === "duelOver" ? 4200 : 400,
         people: people, shot: shot, focus: focus, active: active, activeIsMe: isMe(activeId),
         myMove: myMove || (isMe(lit) && !inLobby && (room.phase === "duelOver" || room.phase === "gameOver" || (room.phase === "randomizer" && !show.spot))),
         screen: screenContent(game, room, bigDuel),

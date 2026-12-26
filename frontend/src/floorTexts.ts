@@ -3,7 +3,7 @@
 import type { Game } from "./connection.ts";
 import { categoryName, findPlayer, isMyMove, ordinal } from "./helpers.ts";
 import type { Show } from "./useShow.ts";
-import type { DuelView, RoomView } from "../../shared/protocol.ts";
+import { duelSize, type DuelView, type RoomView } from "../../shared/protocol.ts";
 
 export type FloorText = {
     title: string;
@@ -49,6 +49,7 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
                 celebrate: false,
             };
         case "gameOver": {
+            if (room.size === duelSize) return quickDuelText(game, room);
             const iWon = room.winnerId === game.playerId;
             const best = room.players.slice().sort((a, b) => b.crowdPoints - a.crowdPoints)[0];
             const audience = best.crowdPoints === 0 ? "" : "Best in the audience: " + nameOf(best.id) + " with "
@@ -65,6 +66,23 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
         default:
             return { title: "", detail: "", celebrate: false };     // the lobby and duels have their own screens
     }
+}
+
+// 1 against 1: who won, how it stands and if there is a rematch
+function quickDuelText(game: Game, room: RoomView): FloorText {
+    const me = findPlayer(room, game.playerId)!;
+    const rival = room.players.find((player) => player.id !== game.playerId)!;
+    const iWon = room.winnerId === game.playerId;
+    const answer = game.reveal?.reason === "timeout" ? "The answer was " + game.reveal.answer + ". " : "";
+    let next = "";
+    if (!rival.connected) next = rival.name + " left.";
+    else if (rival.wantsRematch) next = rival.name + " wants a rematch!";
+    else if (me.wantsRematch) next = "Waiting for " + rival.name + ".";
+    return {
+        title: iWon ? "You beat " + rival.name + "!" : rival.name + " beat you",
+        detail: answer + "It stands at " + me.duelsWon + " to " + rival.duelsWon + ". " + next,
+        celebrate: iWon,
+    };
 }
 
 function duelOverText(game: Game, room: RoomView, duel: DuelView, nameOf: (playerId: string | null) => string): FloorText {

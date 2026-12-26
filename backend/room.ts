@@ -5,6 +5,7 @@
 //   lobby -> randomizer -> challenge -> intro -> duel -> duelOver -> decision -> challenge ...   (continue)
 //                                                                             -> randomizer ...  (return)
 //   when two players are left:  finalPick -> intro -> duel -> duelOver -> intro ... -> gameOver
+//   1 against 1 (quickDuel.ts):  lobby -> intro -> duel -> gameOver
 
 import { createDuel, getWinner, isLocked, otherSide, pass, switchTurn, tickDown, unlock, type Side } from "./gameLogic.ts";
 import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
@@ -12,11 +13,12 @@ import { botAnswer, nextBot, slowestAnswerMs, thinkingMs } from "./bots.ts";
 import { isRude } from "./names.ts";
 import { categories, otherAnswers, type Question } from "./questions.ts";
 import { QuestionDeck } from "./questionDeck.ts";
+import { finishQuickDuel, giveUp, startQuickDuel } from "./quickDuel.ts";
 import { createFloor, getNeighbors, takeTerritory, type Floor } from "./floor.ts";
 import { phaseMsLeft, viewRoom, type Duel, type Final, type Player } from "./roomState.ts";
 import { pickRandom, shuffle } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
-import { figureColors, type Phase, type ServerMessage } from "../shared/protocol.ts";
+import { duelSize, figureColors, type Phase, type ServerMessage } from "../shared/protocol.ts";
 
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForBoost = 3;         // three duels in a row without returning to the floor
@@ -37,7 +39,7 @@ function newPlayer(id: string, name: string, isBot: boolean, color: number): Pla
     return {
         id: id, name: name, color: color, isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
         eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
-        crowdPoints: 0, crowdQuestionId: 0,
+        crowdPoints: 0, crowdQuestionId: 0, wantsRematch: false,
     };
 }
 
@@ -158,7 +160,9 @@ export class Room {
         if (isBot) {
             return;
         }
-        if (this.isPublic && this.players.length === this.size) {
+        if (this.isPublic && this.size === duelSize && this.players.length === duelSize) {
+            this.startGame();
+        } else if (this.isPublic && this.players.length === this.size) {
             this.setPhase("lobby", Math.min(fullLobbyMs, this.timing.publicLobby), () => this.startGame());
         } else if (this.isPublic && this.phaseEndsMs === null) {
             this.openLobby();
@@ -170,7 +174,8 @@ export class Room {
     // Public rooms start by themselves, private rooms wait for the host
     openLobby(): void {
         const waits = !this.isPublic || (this.waitsForPeople && this.players.length < 2);
-        this.setPhase("lobby", waits ? null : this.timing.publicLobby, () => this.startGame());
+        const wait = this.size === duelSize ? this.timing.rival : this.timing.publicLobby;
+        this.setPhase("lobby", waits ? null : wait, () => this.startGame());
     }
 
     chooseColor(playerId: string, color: number): void {
@@ -204,6 +209,7 @@ export class Room {
             }
         }
 
+        if (this.size === duelSize) return startQuickDuel(this);
         this.floor = createFloor(shuffle(this.players.map((player) => player.id)));
         this.runRandomizer();
     }
@@ -211,12 +217,27 @@ export class Room {
     playAgain(): void {
         this.players = this.players.filter((player) => !player.isBot && player.connected)
             .map((player) => newPlayer(player.id, player.name, false, player.color));
+        this.clearGame();
+        this.openLobby();
+    }
+
+    // 1 against 1: the same two again in new categories, and the score goes on
+    rematch(): void {
+        this.players = this.players.map((player) => {
+            const again = newPlayer(player.id, player.name, player.isBot, player.color);
+            again.duelsWon = player.duelsWon;
+            return again;
+        });
+        this.clearGame();
+        this.startGame();
+    }
+
+    clearGame(): void {
         this.floor = null;
         this.challengerId = null;
         this.duel = null;
         this.final = null;
         this.winnerId = null;
-        this.openLobby();
     }
 
 
@@ -458,6 +479,7 @@ export class Room {
         if (loser.isBot && !winner.isBot && winner.connected) this.events.changeBotLevel(winner.id, easy, 1);
         if (winner.isBot && !loser.isBot && loser.connected) this.events.changeBotLevel(loser.id, easy, -1);
 
+        if (this.size === duelSize) return finishQuickDuel(this, winner, loser);
         if (this.final) {
             this.finishFinalRound(winner, loser);
             return;
@@ -595,6 +617,7 @@ export class Room {
             }
         } else {
             this.getPlayer(playerId)!.connected = false;
+            if (this.size === duelSize) giveUp(this, playerId);
         }
         this.passHostOn(playerId);
         this.sendState();

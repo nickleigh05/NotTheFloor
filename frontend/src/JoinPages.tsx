@@ -1,22 +1,22 @@
 // The two ways to pick your own room: one of the public rooms, or one with friends.
 
 import { useState } from "react";
-import { boardSizes, type ClientMessage, type PublicRoom } from "../../shared/protocol.ts";
+import { boardSizes, duelSize, type ClientMessage, type PublicRoom } from "../../shared/protocol.ts";
 
 const codeLength = 4;
-const sizeNotes: Record<number, string> = { 4: "Quick", 9: "Normal", 16: "Long", 25: "Epic" };
+const sizeNotes: Record<number, string> = { [duelSize]: "One duel", 4: "Quick", 9: "Normal", 16: "Long", 25: "Epic" };
 
-type SizePickerProps = { question: string; size: number; onSize: (size: number) => void };
+type SizePickerProps = { question: string; sizes: number[]; size: number; onSize: (size: number) => void };
 
-function SizePicker({ question, size, onSize }: SizePickerProps) {
+function SizePicker({ question, sizes, size, onSize }: SizePickerProps) {
     return (
         <fieldset className="field sizes">
             <legend>{question}</legend>
             <div className="size-row">
-                {boardSizes.map((option) => (
+                {sizes.map((option) => (
                     <label key={option} className="size">
                         <input type="radio" name="size" checked={size === option} onChange={() => onSize(option)} />
-                        <span className="size-grid" style={{ gridTemplateColumns: "repeat(" + Math.sqrt(option) + ", 1fr)" }}>
+                        <span className="size-grid" style={{ gridTemplateColumns: "repeat(" + Math.ceil(Math.sqrt(option)) + ", 1fr)" }}>
                             {Array.from({ length: option }, (_, square) => <i key={square} />)}
                         </span>
                         <span>{option} players</span>
@@ -36,7 +36,8 @@ type PageProps = {
     onBack: () => void;
 };
 
-export function RoomsPage({ rooms, busy, size, onSize, onGo, onBack }: PageProps & { rooms: PublicRoom[] }) {
+export function RoomsPage({ rooms, busy, size: chosen, onSize, onGo, onBack }: PageProps & { rooms: PublicRoom[] }) {
+    const size = boardSizes.includes(chosen) ? chosen : 9;      // a duel is only for friends here, strangers have their own button
     return (
         <div className="panel-page">
             <button type="button" className="back" onClick={onBack}>Back</button>
@@ -56,7 +57,7 @@ export function RoomsPage({ rooms, busy, size, onSize, onGo, onBack }: PageProps
                         </li>
                     ))}
                 </ul>}
-            <SizePicker question="Open your own. How big is the floor?" size={size} onSize={onSize} />
+            <SizePicker question="Open your own. How big is the floor?" sizes={boardSizes} size={size} onSize={onSize} />
             <button className="button yellow big" disabled={busy} onClick={() => onGo({ type: "createRoom", size: size, isPublic: true })}>
                 {busy ? "Connecting" : "Open a public room"}
             </button>
@@ -80,7 +81,7 @@ export function FriendsPage({ busy, size, onSize, onGo, onBack }: PageProps) {
                     <button className={"button" + (isComplete ? " yellow" : "")} disabled={busy || !isComplete}>Join</button>
                 </div>
             </form>
-            <SizePicker question="Or make a room. How big is the floor?" size={size} onSize={onSize} />
+            <SizePicker question="Or make a room. How big is the floor?" sizes={[duelSize].concat(boardSizes)} size={size} onSize={onSize} />
             <button className="button yellow big" disabled={busy} onClick={() => onGo({ type: "createRoom", size: size, isPublic: false })}>
                 {busy ? "Connecting" : "Make a room"}
             </button>

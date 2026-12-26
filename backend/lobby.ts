@@ -1,12 +1,13 @@
 // Keeps track of all rooms and of which player is in which room. Every browser message ends up here.
 
 import { cleanTexts } from "./cleanTexts.ts";
+import { askRematch } from "./quickDuel.ts";
 import { Room, type RoomEvents } from "./room.ts";
 import { categories } from "./questions.ts";
 import { limits, maxRoomsPerVisitor } from "./limits.ts";
 import { pickRandom } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
-import { boardSizes, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
+import { boardSizes, duelSize, figureColors, type ClientMessage, type PublicRoom, type ServerMessage } from "../shared/protocol.ts";
 
 const maxRooms = 2000;          // somebody alone with bots also needs a whole room
 const maxListed = 30;           // public rooms shown on the home screen
@@ -43,10 +44,15 @@ export class Lobby {
         }
     }
 
-    // The rooms anybody can walk into, the fullest first
+    // Where strangers can walk in, for a game on the floor or for 1 against 1
+    openRooms(forDuel: boolean): Room[] {
+        return Array.from(this.rooms.values()).filter((room) => room.isPublic && room.canJoin() && (room.size === duelSize) === forDuel);
+    }
+
+    // The rooms on the home screen, the fullest first
     publicRooms(): PublicRoom[] {
-        return Array.from(this.rooms.values())
-            .filter((room) => room.isPublic && room.canJoin() && room.hasConnectedHumans())
+        return this.openRooms(false)
+            .filter((room) => room.hasConnectedHumans())
             .map((room) => ({
                 code: room.code, hostName: room.getPlayer(room.hostId)?.name ?? "", players: room.players.length, size: room.size, startsInMs: room.msLeft(),
             }))
@@ -139,7 +145,8 @@ export class Lobby {
                 return;
             }
             case "createRoom": {
-                if (!boardSizes.includes(message.size)) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
+                const isFriendDuel = message.size === duelSize && message.isPublic !== true;
+                if (!boardSizes.includes(message.size) && !isFriendDuel) return this.fail(playerId, "Board size must be 4, 9, 16 or 25");
                 // everyone needs their own category, plus one spare for the mystery round
                 if (message.size >= categories.size) return this.fail(playerId, "Not enough categories for that board. Run: npm run images");
                 const room = this.createRoom(message.size, message.isPublic === true, true, visitor);
@@ -161,8 +168,15 @@ export class Lobby {
             case "quickPlay": {
                 const current = this.roomOfPlayer.get(playerId);
                 if (current && current.isPublic && current.phase === "lobby") return current.sendStateTo(playerId);
-                const open = Array.from(this.rooms.values()).find((room) => room.isPublic && room.canJoin());
-                const room = open ?? this.createRoom(9, true, false, visitor);
+                const room = this.openRooms(false)[0] ?? this.createRoom(9, true, false, visitor);
+                if (!room) return this.fail(playerId, "The server is full, try again later");
+                return this.join(playerId, name, room);
+            }
+            case "quickDuel": {
+                const waiting = this.openRooms(true).filter((room) => room.hasConnectedHumans());
+                const current = this.roomOfPlayer.get(playerId);
+                if (current && waiting.includes(current)) return current.sendStateTo(playerId);
+                const room = waiting[0] ?? this.createRoom(duelSize, true, false, visitor);
                 if (!room) return this.fail(playerId, "The server is full, try again later");
                 return this.join(playerId, name, room);
             }
@@ -206,6 +220,7 @@ export class Lobby {
             case "chooseFinalCategory":
                 return room.chooseFinalCategory(playerId, message.categoryId);
             case "playAgain":
+                if (room.size === duelSize) return askRematch(room, playerId);
                 if (room.phase !== "gameOver" || room.hostId !== playerId) return this.fail(playerId, "Only the host can start a new game");
                 for (const player of room.players) {
                     if (!player.connected && this.roomOfPlayer.get(player.id) === room) {
