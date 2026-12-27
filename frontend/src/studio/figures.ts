@@ -156,6 +156,8 @@ export function buildFigures(scene: Scene, calm: boolean, tileHeight: (ownerId: 
             } else if (figure.spotKey !== spotKey) {
                 sendTo(figure, person, target.spot);
                 figure.spotKey = spotKey;
+            } else if (figure.path.length === 0) {
+                figure.position.y = target.spot.y;      // back while still sinking through the floor
             }
             figure.person = person;
             figure.color.set(person.color);
