@@ -49,7 +49,7 @@ Answering out loud works in Chrome, Edge and Safari. In Firefox you can type.
 **On the same wifi:** share the "On your own network" address that `npm start` prints. You can only type there,
 because browsers don't allow the microphone without `https`.
 
-**Over the internet:** until the game has its own address, a free [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+**Over the internet, for a test:** until the game has its own address, a free [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
 gives it a temporary one with `https`, so the microphone works too. Install `cloudflared`, then use two terminals, both in the project folder.
 
 Terminal 1, the game:
@@ -72,6 +72,7 @@ Leave that running too. It prints a `https://....trycloudflare.com` address, tha
 - **Wait about 30 seconds before you open the address.** Too early, and your browser may remember for a few minutes that it doesn't exist. A private window helps then.
 - Next time you only need the last command of terminal 1, and terminal 2. The first three are for the first time and after an update.
 - You get a new address every time you start the tunnel, and the old one stops working.
+- It is made for testing and stops at 200 connections. To show the game to the world, see [Putting the game online](docs/HOSTING.md).
 - Restarting only the game keeps the address, but ends the games that are being played.
 
 To play on the same wifi as well, leave out `HOST=127.0.0.1`.
@@ -107,5 +108,6 @@ While working on the page, run `npm run dev` and `npm run dev:web` in two termin
 
 Built with TypeScript, React, three.js, WebSockets and SQLite.
 
+- [Putting the game online](docs/HOSTING.md)
 - [How the backend works](docs/ARCHITECTURE.md)
 - [Building the frontend](docs/FRONTEND.md)

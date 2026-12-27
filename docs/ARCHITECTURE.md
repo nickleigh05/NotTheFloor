@@ -30,6 +30,9 @@ browser  --WebSocket /ws-->  server.ts  -->  lobby.ts  -->  room.ts  -->  gameLo
 | `backend/questionDeck.ts` | Deals the questions of a duel |
 | `backend/content/` | The questions, the photos, and the photo downloader |
 | `backend/database.ts` | Players, results, leaderboard |
+| `backend/limits.ts` | How much one visitor may do, and how much may be sent per day |
+| `backend/problems.ts` | Keeps one broken game from stopping the others |
+| `backend/names.ts` | Makes names safe to show to strangers |
 
 ## The page
 
@@ -71,6 +74,9 @@ around the board all turn yellow. A selected rival turns white, never yellow.
 - **1 on 1 doesn't count as a floor won** on the leaderboard, only as a duel won. Nobody there after 15 seconds? Then you play a bot. Leaving means losing.
 - **A rude wrong guess is shown to the others as `****`.** Right and close answers are never hidden.
 - **Results don't wait for the disk** (`synchronous = NORMAL`). A power cut can lose the last few results, but a full server never freezes.
+- **Nobody can cause a bill.** Every byte is counted. One visitor over a limit gets no more answers, and after `DAILY_TRAFFIC_GB` the whole game pauses until midnight UTC. With IPv6 one person can have thousands of addresses, so blocks of them have a limit too.
+- **A timer uses `later()`, never `setTimeout`.** An error in a plain timer stops the server, and with it every game.
+- **Players who never did anything are forgotten after a week**, so nobody can fill the database with names.
 - **Photos have random file names**, so the address does not give the answer away.
 
 ## Rules, from the US show
