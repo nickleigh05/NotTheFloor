@@ -1,6 +1,7 @@
 // Talks to the server and remembers the latest thing it said.
 // Components read it with useGame() and redraw whenever something new arrives.
 
+import { load, save } from "./saved.ts";
 import { createStore } from "./store.ts";
 import type { CategoryInfo, ClientMessage, DailyView, RoomView, ServerMessage } from "../../shared/protocol.ts";
 
@@ -10,6 +11,7 @@ type LastGuess = { playerId: string; text: string; result: "correct" | "close" |
 
 export type Game = {
     status: "idle" | "connecting" | "online" | "replaced";      // replaced = opened in another tab
+    unreachable: boolean;           // connecting failed a few times in a row, we keep trying
     playerId: string;
     categories: CategoryInfo[];
     room: RoomView | null;
@@ -22,7 +24,7 @@ export type Game = {
 };
 
 const store = createStore<Game>({
-    status: "idle", playerId: "", categories: [], room: null, daily: null, receivedAt: 0, reveal: null, lastGuess: null, along: null, error: null,
+    status: "idle", unreachable: false, playerId: "", categories: [], room: null, daily: null, receivedAt: 0, reveal: null, lastGuess: null, along: null, error: null,
 });
 
 export const useGame = store.use;
@@ -38,7 +40,7 @@ let retryTimer = 0;
 let failedTries = 0;
 
 function savedName(): string {
-    return localStorage.getItem("name") ?? "";
+    return load("name") ?? "";
 }
 
 function open(name: string): void {
@@ -55,7 +57,7 @@ function open(name: string): void {
     socket = current;
 
     current.onopen = () => {
-        const token = localStorage.getItem("token") ?? undefined;
+        const token = load("token") ?? undefined;
         current.send(JSON.stringify({ type: "hello", name: name, token: token }));
     };
     current.onmessage = (event) => receive(JSON.parse(event.data));
@@ -65,7 +67,7 @@ function open(name: string): void {
             return;
         }
         failedTries++;
-        store.set({ status: "connecting" });
+        store.set({ status: "connecting", unreachable: failedTries >= 3 });
         retryTimer = window.setTimeout(() => open(name), Math.min(500 * failedTries, 4000));
     };
 }
@@ -86,7 +88,7 @@ document.addEventListener("visibilitychange", () => {
 
 // Coming back to the page puts you back in your game
 export function resumeSession(): void {
-    if (savedName() !== "" && localStorage.getItem("token")) {
+    if (savedName() !== "" && load("token")) {
         open(savedName());
     }
 }
@@ -97,7 +99,7 @@ export function reconnect(): void {
 
 // Used on the home screen, where the name can still change
 export function enter(name: string, color: number, message: ClientMessage): void {
-    localStorage.setItem("name", name);
+    save("name", name);
     waiting = [{ type: "chooseColor", color: color }, message];
     if (store.get().status === "online" && name === connectedName) {
         sendWaiting();
@@ -132,11 +134,11 @@ function receive(message: ServerMessage): void {
     switch (message.type) {
         case "welcome": {
             failedTries = 0;
-            localStorage.setItem("token", message.token);
+            save("token", message.token);
             // if we are still in a game or on the Daily Floor, that follows right after this
             const daily = store.get().daily;
             const wasPlaying = daily !== null && (daily.phase === "countdown" || daily.phase === "running");
-            store.set({ status: "online", playerId: message.playerId, categories: message.categories, room: null, daily: wasPlaying ? null : daily });
+            store.set({ status: "online", unreachable: false, playerId: message.playerId, categories: message.categories, room: null, daily: wasPlaying ? null : daily });
             sendWaiting();
             break;
         }

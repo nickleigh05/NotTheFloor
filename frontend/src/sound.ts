@@ -1,8 +1,9 @@
 // Small beeps made in the browser, no sound files needed. The crowd, the music and the announcer are in ShowSounds.tsx.
 
+import { load, save } from "./saved.ts";
 import { createStore } from "./store.ts";
 
-const store = createStore({ muted: localStorage.getItem("muted") === "yes" });
+const store = createStore({ muted: load("muted") === "yes" });
 
 export const useMuted = () => store.use().muted;
 
@@ -13,7 +14,7 @@ export function isMuted(): boolean {
 }
 
 export function setMuted(muted: boolean): void {
-    localStorage.setItem("muted", muted ? "yes" : "no");
+    save("muted", muted ? "yes" : "no");
     store.set({ muted: muted });
 }
 

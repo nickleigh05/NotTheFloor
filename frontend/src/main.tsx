@@ -4,6 +4,7 @@ import "./style.css";
 import { unlockAnnouncer } from "./announcer.ts";
 import { App } from "./App.tsx";
 import { resumeSession } from "./connection.ts";
+import { ErrorPage } from "./ErrorPage.tsx";
 import { isMuted, unlockSound } from "./sound.ts";
 
 // The part of the page you can really see. When the keyboard opens an iPhone does not make the page smaller:
@@ -31,4 +32,4 @@ window.addEventListener("pointerup", () => {
 });
 
 resumeSession();
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<ErrorPage><App /></ErrorPage>);

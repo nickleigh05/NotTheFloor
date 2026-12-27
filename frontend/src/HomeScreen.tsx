@@ -12,7 +12,8 @@ import type { ClientMessage, PublicRoom } from "../../shared/protocol.ts";
 type Page = "start" | "rooms" | "friends" | "rules" | "tv";
 
 const address = new URLSearchParams(location.search);
-const invitedTo = (address.get("room") ?? "").toUpperCase();
+const roomInLink = (address.get("room") ?? "").toUpperCase();
+const invitedTo = /^[A-HJ-NP-Z]{4}$/.test(roomInLink) ? roomInLink : "";      // anybody can make a link with any text in it. Codes have no I and O
 const cameForDaily = address.has("daily");       // from a result somebody shared
 
 // The open rooms change all the time, so keep asking while somebody is looking
@@ -21,7 +22,9 @@ function usePublicRooms(): PublicRoom[] {
     useEffect(() => {
         function load(): void {
             if (document.hidden) return;
-            fetch("/api/rooms").then((response) => response.json()).then(setRooms).catch(() => {});
+            fetch("/api/rooms").then(async (response) => {
+                if (response.ok) setRooms(await response.json());       // a busy server sends an error instead of a list
+            }).catch(() => {});
         }
         load();
         const timer = setInterval(load, 2500);

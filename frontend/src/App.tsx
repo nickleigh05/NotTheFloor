@@ -32,12 +32,16 @@ export function App() {
     }, [myMove]);
 
     if (game.status === "replaced") {
+        // the studio stays, but rests. Closing it would leave it drawing in the background, next to a second one when you come back
         return (
-            <main className="notice">
-                <h1>You opened the game in another tab</h1>
-                <p>It can only run in one tab at a time.</p>
-                <button className="button" onClick={reconnect}>Play here instead</button>
-            </main>
+            <>
+                {!flat && <StudioView game={game} show={show} resting={true} onFlat={() => setFlat(true)} />}
+                <main className="notice">
+                    <h1>You opened the game in another tab</h1>
+                    <p>It can only run in one tab at a time.</p>
+                    <button className="button" onClick={reconnect}>Play here instead</button>
+                </main>
+            </>
         );
     }
 
@@ -64,6 +68,7 @@ export function App() {
             <div className="toasts" role="status">
                 {game.error && <p className="toast">{game.error}</p>}
                 {(room || game.daily) && game.status === "connecting" && <p className="toast">Connection lost. Getting you back in.</p>}
+                {!room && !game.daily && game.status === "connecting" && game.unreachable && <p className="toast">The game is very busy or offline. We keep trying.</p>}
             </div>
         </>
     );

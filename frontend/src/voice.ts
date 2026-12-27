@@ -1,6 +1,7 @@
 // Answering out loud. The browser turns speech into text (Chrome, Edge and Safari can, Firefox cannot).
 // We listen for the whole duel, because starting the microphone takes a moment you don't have on your turn.
 
+import { load, save } from "./saved.ts";
 import { createStore } from "./store.ts";
 
 // TypeScript does not know this browser feature yet, so this describes the parts we use
@@ -35,7 +36,7 @@ type Voice = {
 };
 
 const store = createStore<Voice>({
-    on: voiceSupported && localStorage.getItem("voice") === "on", listening: false, heard: "", holding: false, problem: "",
+    on: voiceSupported && load("voice") === "on", listening: false, heard: "", holding: false, problem: "",
 });
 
 export const useVoice = store.use;
@@ -159,13 +160,13 @@ function start(): void {
 }
 
 export function turnVoiceOn(): void {
-    localStorage.setItem("voice", "on");
+    save("voice", "on");
     store.set({ on: true, problem: "" });
     start();        // makes the browser ask for permission now, not in the middle of a duel
 }
 
 export function turnVoiceOff(): void {
-    localStorage.setItem("voice", "off");
+    save("voice", "off");
     store.set({ on: false, heard: "", problem: "" });
     if (recognizer) recognizer.abort();
 }
