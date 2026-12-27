@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS games (
     winner_id     TEXT REFERENCES players(id),      -- NULL when a bot won
     finished_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX IF NOT EXISTS games_of_winner ON games (winner_id);        -- or forgetting a player reads all games
 
 -- The Daily Floor: one row for everybody who played it that day
 CREATE TABLE IF NOT EXISTS daily_results (

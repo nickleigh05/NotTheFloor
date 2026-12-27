@@ -139,8 +139,33 @@ export function changeBotLevel(playerId: string, easy: boolean, change: number):
     (easy ? easyLevel : normalLevel).write.run(playerId, level);
 }
 
+// Looking through all players takes a while when there are many, and every game has to wait for it
+const leaderboardMs = 10000;
+let leaderboard: LeaderboardRow[] = [];
+let leaderboardUntil = 0;
+
 export function getLeaderboard(): LeaderboardRow[] {
-    return bestPlayers.all() as LeaderboardRow[];
+    if (performance.now() >= leaderboardUntil) {
+        leaderboard = bestPlayers.all() as LeaderboardRow[];
+        leaderboardUntil = performance.now() + leaderboardMs;
+    }
+    return leaderboard;
+}
+
+// People who typed a name a week ago and never did anything. If one comes back they are simply new again.
+// Not all at once, everybody's game waits for this
+const deleteUnused = db.prepare(`
+    DELETE FROM players WHERE id IN (
+        SELECT id FROM players
+        WHERE created_at < datetime('now', '-7 days') AND duels_won = 0 AND duels_lost = 0 AND games_played = 0
+            AND NOT EXISTS (SELECT 1 FROM seen_questions WHERE player_id = players.id)
+            AND NOT EXISTS (SELECT 1 FROM daily_results WHERE player_id = players.id)
+        LIMIT 2000
+    )
+`);
+
+export function forgetUnusedPlayers(): void {
+    deleteUnused.run();
 }
 
 
