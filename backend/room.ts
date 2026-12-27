@@ -160,12 +160,10 @@ export class Room {
 
     addPlayer(id: string, name: string, isBot: boolean, wantedColor: number = -1): void {
         this.players.push(newPlayer(id, name, isBot, this.pickColor(wantedColor)));
-        if (!this.getPlayer(this.hostId)) {     // the first one, or everybody before them left
-            this.hostId = id;
-        }
         if (isBot) {
             return;
         }
+        this.replaceLostHost(id);
         if (this.isPublic && this.size === duelSize && this.players.length === duelSize) {
             this.startGame();
         } else if (this.isPublic && this.players.length === this.size) {
@@ -637,6 +635,8 @@ export class Room {
         this.getPlayer(playerId)!.connected = connected;
         if (!connected) {
             this.passHostOn(playerId);
+        } else {
+            this.replaceLostHost(playerId);
         }
         this.sendState();
     }
@@ -655,6 +655,12 @@ export class Room {
         }
         this.passHostOn(playerId);
         this.sendState();
+    }
+
+    // The first one in, or the host went away while nobody else was there to take over
+    replaceLostHost(playerId: string): void {
+        const host = this.getPlayer(this.hostId);
+        if (!host || !host.connected) this.hostId = playerId;
     }
 
     passHostOn(playerId: string): void {

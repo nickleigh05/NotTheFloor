@@ -84,3 +84,29 @@ test("joining the room you are already in shows it again, only to you", () => {
     lobby.handle("Bob", "Bob", { type: "joinRoom", code: code });
     assert.deepEqual(sent.map((one) => [one.to, one.message.type]), [["Bob", "state"]]);
 });
+
+test("the host leaves while the only other player is reconnecting: that player becomes the host", () => {
+    const code = openRoom("Ann", "Bob");
+    lobby.disconnected("Bob");
+    lobby.handle("Ann", "Ann", { type: "leaveRoom" });
+    lobby.connected("Bob");
+    assert.equal(lobby.rooms.get(code)!.hostId, "Bob");
+});
+
+test("who joins while the host is offline becomes the host, and a bot never does", () => {
+    const code = openRoom("Ann");
+    const room = lobby.rooms.get(code)!;
+    lobby.disconnected("Ann");
+    room.addPlayer("bot", "Bot", true);
+    assert.equal(room.hostId, "Ann");
+    lobby.handle("Bob", "Bob", { type: "joinRoom", code: code });
+    assert.equal(room.hostId, "Bob");
+});
+
+test("when joining fails after you left your old room, the page hears that you left", () => {
+    lobby.handle("tv", "TV", { type: "openTv", size: 4 });
+    const code = Array.from(lobby.rooms.keys())[0];
+    lobby.handle("tv", "TV", { type: "joinRoom", code: code });
+    assert.equal(lobby.rooms.size, 0);
+    assert.ok(sent.some((entry) => entry.to === "tv" && entry.message.type === "leftRoom"));
+});

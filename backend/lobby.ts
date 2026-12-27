@@ -37,6 +37,12 @@ export class Lobby {
         this.events.send(playerId, { type: "error", message: message });
     }
 
+    // You already left your old room, so the page has to know that too
+    failOutside(playerId: string, message: string): void {
+        this.events.send(playerId, { type: "leftRoom" });
+        this.fail(playerId, message);
+    }
+
     makeCode(): string {
         const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ".split("");       // no I and O, they look like 1 and 0
         while (true) {
@@ -76,7 +82,7 @@ export class Lobby {
 
     join(playerId: string, name: string, room: Room): void {
         this.leave(playerId);
-        if (this.rooms.get(room.code) !== room) return this.fail(playerId, "That room is closed");      // you were its TV, and nobody else was there
+        if (this.rooms.get(room.code) !== room) return this.failOutside(playerId, "That room is closed");       // you were its TV, and nobody else was there
         this.roomOfPlayer.set(playerId, room);
         room.addPlayer(playerId, name, false, this.colorOfPlayer.get(playerId));
     }
@@ -84,8 +90,8 @@ export class Lobby {
     // The room may just have closed, when you were the last player in it yourself
     showOnTv(playerId: string, room: Room): void {
         if (this.tvs.roomOfTv.get(playerId) !== room) this.leave(playerId);
-        if (this.rooms.get(room.code) !== room) return this.fail(playerId, "That room is closed");
-        if (!this.tvs.show(playerId, room)) return this.fail(playerId, "That room is on enough TVs already");
+        if (this.rooms.get(room.code) !== room) return this.failOutside(playerId, "That room is closed");
+        if (!this.tvs.show(playerId, room)) return this.failOutside(playerId, "That room is on enough TVs already");
         this.closeLaterIfEmpty(room);
     }
 
