@@ -14,6 +14,17 @@ export function logProblem(what: string, error: unknown): void {
     if (thisMinute <= maxPerMinute) console.error(what, error);
 }
 
+// setTimeout for the games. An error inside a normal one stops the whole server, and with it everybody's game
+export function later(work: () => void, ms: number): NodeJS.Timeout {
+    return setTimeout(() => {
+        try {
+            work();
+        } catch (error) {
+            logProblem("Problem in a timer:", error);
+        }
+    }, ms);
+}
+
 // Does the work, or gives back `fallback` when it fails.
 // A database that is full or locked may cost us a saved result, but never a running game.
 export function orElse<T>(fallback: T, work: () => T): T {

@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
 import { cleanTexts } from "./cleanTexts.ts";
+import { later } from "./problems.ts";
 import { categories, otherAnswers, type Question } from "./questions.ts";
 import { viewQuestion } from "./roomState.ts";
 import { pickRandom, shuffle } from "./shuffle.ts";
@@ -128,7 +129,7 @@ export class DailyFloor {
         if (this.runs.has(playerId) || this.events.getDaily(day, playerId)) return this.sendView(playerId);
         this.runs.set(playerId, {
             day: day, squares: floorOf(day, this.secret), results: [], startsAtMs: performance.now() + this.timing.countdown,
-            timer: setTimeout(() => this.begin(playerId), this.timing.countdown),
+            timer: later(() => this.begin(playerId), this.timing.countdown),
         });
         this.sendView(playerId);
     }
@@ -136,7 +137,7 @@ export class DailyFloor {
     begin(playerId: string): void {
         const run = this.runs.get(playerId)!;
         run.startsAtMs = performance.now();
-        run.timer = setTimeout(() => this.timeIsUp(playerId), this.timing.clock);
+        run.timer = later(() => this.timeIsUp(playerId), this.timing.clock);
         this.showQuestion(playerId);
     }
 

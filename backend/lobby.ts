@@ -5,6 +5,7 @@ import { askRematch } from "./quickDuel.ts";
 import { Room, type RoomEvents } from "./room.ts";
 import { categories } from "./questions.ts";
 import { limits, maxRoomsPerVisitor } from "./limits.ts";
+import { later } from "./problems.ts";
 import { pickRandom } from "./shuffle.ts";
 import { normalTiming, type Timing } from "./timing.ts";
 import { Tvs } from "./tv.ts";
@@ -118,7 +119,7 @@ export class Lobby {
     // Counts from the last time somebody went away
     closeLaterIfEmpty(room: Room): void {
         clearTimeout(this.emptyTimers.get(room.code));
-        this.emptyTimers.set(room.code, setTimeout(() => {
+        this.emptyTimers.set(room.code, later(() => {
             this.emptyTimers.delete(room.code);
             if (!room.hasConnectedHumans()) this.close(room);
         }, this.isWaitingOnTv(room) ? tvWaitsMs : emptyRoomMs).unref());
@@ -152,7 +153,7 @@ export class Lobby {
         if (!room) return;
         room.setConnected(playerId, false);
 
-        this.graceTimers.set(playerId, setTimeout(() => {
+        this.graceTimers.set(playerId, later(() => {
             this.graceTimers.delete(playerId);
             if (this.roomOfPlayer.get(playerId) === room && room.phase === "lobby") this.leave(playerId);
         }, lobbyGraceMs).unref());

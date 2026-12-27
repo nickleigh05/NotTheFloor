@@ -12,6 +12,7 @@ import { createDuel, getWinner, isLocked, otherSide, pass, switchTurn, tickDown,
 import { checkGuesses, checkSpeech, saidPass, type GuessResult } from "./answers.ts";
 import { botAnswer, nextBot, slowestAnswerMs, thinkingMs } from "./bots.ts";
 import { isRude } from "./names.ts";
+import { later } from "./problems.ts";
 import { categories, otherAnswers, type Question } from "./questions.ts";
 import { QuestionDeck } from "./questionDeck.ts";
 import { finishQuickDuel, giveUp, startQuickDuel } from "./quickDuel.ts";
@@ -130,7 +131,7 @@ export class Room {
         this.phase = phase;
         this.phaseEndsMs = ms === null ? null : performance.now() + ms;
         if (ms !== null) {
-            this.phaseTimer = setTimeout(next, ms);
+            this.phaseTimer = later(next, ms);
         }
         this.sendState();
     }
@@ -365,13 +366,13 @@ export class Room {
         clearTimeout(this.duelTimer);
         clearTimeout(this.botTimer);
         const msLeft = duel.state.remainingMs[duel.state.activeSide];
-        this.duelTimer = setTimeout(() => {
+        this.duelTimer = later(() => {
             if (!this.advanceClock()) this.scheduleDuelTimers();    // the timer fired a hair early
         }, Math.ceil(msLeft));
 
         const active = this.getPlayer(duel.ids[duel.state.activeSide])!;
         if (active.isBot && duel.question) {
-            this.botTimer = setTimeout(() => this.botMove(active), thinkingMs(duel.slowestBotMs, active.botSkill));
+            this.botTimer = later(() => this.botMove(active), thinkingMs(duel.slowestBotMs, active.botSkill));
         }
     }
 
@@ -466,7 +467,7 @@ export class Room {
         duel.question = null;
         duel.state = pass(duel.state, performance.now());
         this.scheduleDuelTimers();
-        this.unlockTimer = setTimeout(() => {
+        this.unlockTimer = later(() => {
             if (this.advanceClock()) return;
             duel.state = unlock(duel.state);
             duel.question = this.nextQuestion();

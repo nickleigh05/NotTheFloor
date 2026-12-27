@@ -1,6 +1,7 @@
 // A TV shows a room with friends, while the phones are the controllers. It gets everything the players get,
 // but it is not a player: it has no square, can't answer and never becomes the host.
 
+import { later } from "./problems.ts";
 import type { Room } from "./room.ts";
 
 const maxTvs = 2;               // per room
@@ -39,7 +40,7 @@ export class Tvs {
         const room = this.roomOfTv.get(tvId);
         if (!room) return;
         clearTimeout(this.goneTimers.get(tvId));
-        this.goneTimers.set(tvId, setTimeout(() => {
+        this.goneTimers.set(tvId, later(() => {
             this.goneTimers.delete(tvId);
             this.takeAway(tvId, room);
             this.onGone(room);
