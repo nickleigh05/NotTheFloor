@@ -9,10 +9,10 @@ import { gzipSync } from "node:zlib";
 import { WebSocketServer, type WebSocket } from "ws";
 import { DailyFloor, dailyTiming } from "./daily.ts";
 import {
-    changeBotLevel, findOrCreatePlayer, getBotLevel, getDaily, getDailyDays, getDailySecret, getLeaderboard, getSeen, loadTraffic, rankDaily, saveDaily, saveDuel, saveGame,
+    changeBotLevel, findOrCreatePlayer, forgetUnusedPlayers, getBotLevel, getDaily, getDailyDays, getDailySecret, getLeaderboard, getSeen, loadTraffic, rankDaily, saveDaily, saveDuel, saveGame,
     saveSeen, saveTraffic,
 } from "./database.ts";
-import { isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
+import { headerBytes, isThisComputer, limits, maxConnections, networkOf, TrafficMeter, visitorOf } from "./limits.ts";
 import { Lobby } from "./lobby.ts";
 import { cleanName } from "./names.ts";
 import { logProblem, orElse } from "./problems.ts";
@@ -48,13 +48,26 @@ const safetyHeaders: Record<string, string> = {
     "Cross-Origin-Resource-Policy": "same-origin",
     "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
     "Referrer-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000",        // always https from now on. Browsers ignore it on http://localhost
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
 };
 
-function sendJson(response: ServerResponse, status: number, body: unknown): void {
+function sendJson(request: IncomingMessage, response: ServerResponse, status: number, body: unknown): void {
+    const text = JSON.stringify(body);
+    limits.traffic.add(visitorOf(request), text.length);
     response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    response.end(JSON.stringify(body));
+    response.end(text);
+}
+
+// For somebody who is over a limit. Saying no costs traffic too, so whoever keeps asking gets no answer at all
+function refuse(request: IncomingMessage, response: ServerResponse, status: number, text: string): void {
+    if (!limits.refusals.add(visitorOf(request)) || meter.isFarOver()) {
+        request.socket.destroy();
+        return;
+    }
+    response.writeHead(status, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "3600" });
+    response.end(text);
 }
 
 const compressible = [".html", ".js", ".css", ".svg", ".json"];
@@ -102,41 +115,36 @@ function sendFile(request: IncomingMessage, response: ServerResponse, folder: st
 }
 
 function handleRequest(request: IncomingMessage, response: ServerResponse): void {
-    if (meter.isUsedUp()) {
-        response.writeHead(503, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "3600" });
-        response.end("Not the Floor is taking a break. Come back tomorrow!");
-        return;
-    }
+    if (meter.isUsedUp()) return refuse(request, response, 503, "Not the Floor is taking a break. Come back tomorrow!");
     const visitor = visitorOf(request);
-    if (!limits.requests.add(visitor) || limits.traffic.isOver(visitor)) {
-        return sendJson(response, 429, { error: "Too many requests, try again later" });
-    }
-    if (request.method !== "GET" && request.method !== "HEAD") return sendJson(response, 405, { error: "Only GET" });
+    limits.traffic.add(visitor, headerBytes);
+    if (!limits.requests.add(visitor) || limits.traffic.isOver(visitor)) return refuse(request, response, 429, "Too many requests, try again later");
+    if (request.method !== "GET" && request.method !== "HEAD") return sendJson(request, response, 405, { error: "Only GET" });
 
     let path: string;
     try {
         path = decodeURIComponent((request.url ?? "/").split("?")[0]);
     } catch {
-        return sendJson(response, 400, { error: "Bad address" });
+        return sendJson(request, response, 400, { error: "Bad address" });
     }
-    if (path.includes("\0")) return sendJson(response, 400, { error: "Bad address" });
+    if (path.includes("\0")) return sendJson(request, response, 400, { error: "Bad address" });
 
-    if (path === "/api/health") return sendJson(response, 200, { ok: true });
-    if (path === "/api/categories") return sendJson(response, 200, listCategories());
-    if (path === "/api/rooms") return sendJson(response, 200, lobby.publicRooms());
-    if (path === "/api/leaderboard") return sendJson(response, 200, orElse([], () => getLeaderboard()));
+    if (path === "/api/health") return sendJson(request, response, 200, { ok: true });
+    if (path === "/api/categories") return sendJson(request, response, 200, listCategories());
+    if (path === "/api/rooms") return sendJson(request, response, 200, lobby.publicRooms());
+    if (path === "/api/leaderboard") return sendJson(request, response, 200, orElse([], () => getLeaderboard()));
 
     // Only the exact address. To Cloudflare photo.jpg?1 and photo.jpg?2 are different files, so its copy would never be used
     const isImage = path.startsWith("/images/");
     const isExact = request.url === path && normalize(path) === path;
-    if ((isImage || path.startsWith("/assets/")) && !isExact) return sendJson(response, 404, { error: "Not found" });
+    if ((isImage || path.startsWith("/assets/")) && !isExact) return sendJson(request, response, 404, { error: "Not found" });
 
     if (isImage) {
-        if (!sendFile(request, response, imageFolder, path.slice("/images/".length))) sendJson(response, 404, { error: "Not found" });
+        if (!sendFile(request, response, imageFolder, path.slice("/images/".length))) sendJson(request, response, 404, { error: "Not found" });
         return;
     }
     if (sendFile(request, response, frontendFolder, path === "/" ? "index.html" : path)) return;
-    sendJson(response, 404, { error: "Not found" });
+    sendJson(request, response, 404, { error: "Not found" });
 }
 
 const server = createServer((request, response) => {
@@ -146,7 +154,7 @@ const server = createServer((request, response) => {
     } catch (error) {
         logProblem("Problem answering a request:", error);
         if (response.headersSent) response.destroy();
-        else sendJson(response, 500, { error: "Something went wrong" });
+        else sendJson(request, response, 500, { error: "Something went wrong" });
     }
 });
 
@@ -188,6 +196,9 @@ setInterval(() => {
     }
     paused = meter.isUsedUp();
 }, 1000).unref();
+
+// Or a stranger could slowly fill the database with players who never play
+setInterval(() => orElse(undefined, forgetUnusedPlayers), 10 * 60000).unref();
 
 
 // ======================================= websocket =======================================
@@ -255,12 +266,16 @@ function sayHello(socket: WebSocket, visitor: string, message: ClientMessage): S
         return null;
     }
     const token = typeof message.token === "string" ? message.token : undefined;
-    const player = orElse(null, () => findOrCreatePlayer(token, name, !limits.newPlayers.isOver(visitor)));
+    const mayCreate = !limits.newPlayers.isOver(visitor) && !limits.allNewPlayers.isOver("everybody");
+    const player = orElse(null, () => findOrCreatePlayer(token, name, mayCreate));
     if (!player) {
         socket.send(JSON.stringify({ type: "error", message: "The server can't add new players right now, try again later" }));
         return null;
     }
-    if (player.token !== token) limits.newPlayers.add(visitor);
+    if (player.token !== token) {
+        limits.newPlayers.add(visitor);
+        limits.allNewPlayers.add("everybody");
+    }
 
     const old = connections.get(player.id);
     connections.set(player.id, { socket: socket, visitor: visitor });
@@ -296,6 +311,12 @@ webSockets.on("connection", (socket: WebSocket, request: IncomingMessage) => {
     }, 10000);
     socket.on("pong", () => { isAlive = true; });
     socket.on("error", () => socket.terminate());
+
+    // Browsers never send a ping, and every one of them is answered
+    socket.on("ping", () => {
+        messagesThisSecond++;
+        if (messagesThisSecond > maxMessagesPerSecond) socket.terminate();
+    });
 
     socket.on("message", (data) => {
         messagesThisSecond++;

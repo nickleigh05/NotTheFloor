@@ -18,9 +18,18 @@ const gigabyte = 1000 * megabyte;
 // Reaching this pauses the game until midnight UTC. 50 GB is thousands of games
 const dailyTraffic = Number(process.env.DAILY_TRAFFIC_GB ?? 50) * gigabyte;
 if (!(dailyTraffic > 0)) throw new Error("DAILY_TRAFFIC_GB must be a number above 0");
+export const headerBytes = 700;     // sent with every answer, however short it is
 
 
 // ======================================= per visitor =======================================
+
+// IPv6 gives every home its own network, but one person can also get 65,536 of them at once. So a whole block of networks
+// has limits too: ten times those of one home. null = IPv4, nobody gets thousands of those addresses for free
+const homesPerBlock = 10;
+
+function blockOf(visitor: string): string | null {
+    return visitor.includes(":") ? "block " + visitor.split(":").slice(0, 3).join(":") : null;
+}
 
 // Counts something per visitor and starts again from zero every `ms`
 class Limit {
@@ -35,12 +44,19 @@ class Limit {
 
     // Returns false once it is too much
     add(visitor: string, amount: number = 1): boolean {
-        this.counts.set(visitor, (this.counts.get(visitor) ?? 0) + amount);
+        const block = blockOf(visitor);
+        this.counts.set(visitor, this.count(visitor) + amount);
+        if (block) this.counts.set(block, this.count(block) + amount);
         return !this.isOver(visitor);
     }
 
+    count(who: string): number {
+        return this.counts.get(who) ?? 0;
+    }
+
     isOver(visitor: string): boolean {
-        return (this.counts.get(visitor) ?? 0) > this.max;
+        const block = blockOf(visitor);
+        return this.count(visitor) > this.max || (block !== null && this.count(block) > this.max * homesPerBlock);
     }
 }
 
@@ -55,17 +71,29 @@ class OpenCount {
     }
 
     isFull(visitor: string): boolean {
-        return (this.counts.get(visitor) ?? 0) >= this.max;
+        const block = blockOf(visitor);
+        return this.count(visitor) >= this.max || (block !== null && this.count(block) >= this.max * homesPerBlock);
+    }
+
+    count(who: string): number {
+        return this.counts.get(who) ?? 0;
     }
 
     open(visitor: string): void {
-        this.counts.set(visitor, (this.counts.get(visitor) ?? 0) + 1);
+        this.change(visitor, 1);
     }
 
     close(visitor: string): void {
-        const left = (this.counts.get(visitor) ?? 0) - 1;
-        if (left > 0) this.counts.set(visitor, left);
-        else this.counts.delete(visitor);
+        this.change(visitor, -1);
+    }
+
+    change(visitor: string, by: number): void {
+        for (const who of [visitor, blockOf(visitor)]) {
+            if (who === null) continue;
+            const now = this.count(who) + by;
+            if (now > 0) this.counts.set(who, now);
+            else this.counts.delete(who);
+        }
     }
 }
 
@@ -73,8 +101,10 @@ export const limits = {
     requests: new Limit(3000, minute),              // pages, photos, the list of rooms
     newConnections: new Limit(120, minute),
     newPlayers: new Limit(100, hour),
+    allNewPlayers: new Limit(10000, hour),          // everybody together, or the database could be filled from many addresses
+    refusals: new Limit(60, minute),                // answers to somebody who is over a limit, after that we just hang up
     wrongCodes: new Limit(20, 10 * minute),         // or private rooms could be found by trying every code
-    traffic: new Limit(500 * megabyte, hour),
+    traffic: new Limit(Math.min(500 * megabyte, dailyTraffic / 10), hour),
     openGames: new OpenCount(30),                   // browsers connected to /ws
     openSockets: new OpenCount(200),                // everything, a browser opens about 7
 };
@@ -148,5 +178,10 @@ export class TrafficMeter {
 
     isUsedUp(): boolean {
         return this.sent >= dailyTraffic;
+    }
+
+    // Even the message that the game is paused costs traffic, so at some point that stops as well
+    isFarOver(): boolean {
+        return this.sent >= dailyTraffic * 1.02;
     }
 }
