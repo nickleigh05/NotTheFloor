@@ -30,7 +30,7 @@ const floodPerSecond = 100;             // and this many gets you disconnected
 const maxClicks = 20 * Math.max(1, Number(process.env.GAME_SPEED ?? 1));    // at once, and after that 2 per second
 const answerTypes = ["guess", "speech", "pass"];                            // everything else is a click
 const helloMs = 10000;                  // time to say hello after connecting
-const maxWaitingBytes = 1000000;        // for somebody who doesn't read what we send
+const maxWaitingBytes = 200000;         // for somebody who doesn't read what we send. All 2000 together have to fit in memory
 
 const fileTypes: Record<string, string> = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
