@@ -142,7 +142,16 @@ In the Cloudflare dashboard, for your domain:
 
 - Open the address on a phone with wifi off, play a 1 on 1 and a Daily Floor, and use the microphone.
 - Open it in a private window on a computer and join the same room with the phone.
-- Paste the address in the [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) to see what your post will look like.
+- Give your post a picture. Add these lines to `frontend/index.html` below the other `og:` lines, with your own address, and build again:
+
+  ```
+  <meta property="og:url" content="https://play.YOUR-DOMAIN.com/">
+  <meta property="og:image" content="https://play.YOUR-DOMAIN.com/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  ```
+
+- Paste the address in the [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) to see what your post will look like. Do this before you post, LinkedIn remembers the first version for days.
 - Let a free uptime monitor look at `/api/health` every few minutes, so you hear it when something is wrong.
 
 ## Later
