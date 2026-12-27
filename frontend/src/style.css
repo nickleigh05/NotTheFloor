@@ -45,7 +45,7 @@ button:disabled { cursor: default; }
 .hint { color: var(--soft); font-size: 0.9375rem; }
 .problem { color: var(--yellow); font-weight: 650; }
 
-/* for computers without emojis of their own. Only downloaded when an emoji is on screen */
+/* for computers without emojis of their own, see emoji.ts */
 @font-face { font-family: "Game Emoji"; src: local("Noto Color Emoji"), url("@fontsource/noto-color-emoji/files/noto-color-emoji-emoji-400-normal.woff2") format("woff2"); }
 
 .studio { position: fixed; inset: 0; transform: translateY(var(--slid, 0)); opacity: 0; transition: opacity 0.8s; }
@@ -339,7 +339,7 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .photo.closeup { animation: zoom-out 8s linear both; }
 @keyframes zoom-out { from { transform: scale(6); } to { transform: scale(1); } }
 .clue { font-weight: 850; font-size: clamp(1.5rem, 1rem + 3vw, 3rem); line-height: 1.2; text-wrap: balance; }
-.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Game Emoji", sans-serif; font-weight: 400; font-size: min(7rem, 13cqw, 60cqh); line-height: 1.3; white-space: nowrap; }
+.emoji { font-weight: 400; font-size: min(7rem, 13cqw, 60cqh); line-height: 1.3; white-space: nowrap; }
 .blank { display: inline-block; width: 2.6em; height: 0.95em; margin: 0 0.12em; vertical-align: -0.14em; background: var(--floor); }
 
 .floor-frame { container-type: size; width: 100%; height: 100%; display: grid; place-items: center; }

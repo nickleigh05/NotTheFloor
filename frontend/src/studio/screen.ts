@@ -1,6 +1,7 @@
 // What is on the giant screen: the logo, the category, and every kind of question. Painted on a canvas that becomes a texture.
 
 import { CanvasTexture } from "three";
+import { emojiFont } from "../emoji.ts";
 import type { ScreenContent } from "./types.ts";
 
 const width = 1600;
@@ -9,7 +10,6 @@ const zoomMs = 8000;            // a close-up needs this long to pull back
 const zoomFrom = 6;
 const ink = "#03060f";
 const textFont = '"Archivo Variable", Arial, sans-serif';
-const emojiFont = '"Apple Color Emoji", "Segoe UI Emoji", "Game Emoji", sans-serif';
 
 type Pen = CanvasRenderingContext2D;
 
@@ -130,11 +130,12 @@ const emojiSize = 160;          // some browsers cut off emojis that are drawn m
 function paintEmoji(pen: Pen, text: string, centerY: number, most: number): void {
     const small = document.createElement("canvas");
     const smallPen = small.getContext("2d")!;
-    smallPen.font = emojiSize + "px " + emojiFont;
+    const font = emojiSize + "px " + emojiFont(text);
+    smallPen.font = font;
     const textWidth = smallPen.measureText(text).width;
     small.width = Math.ceil(textWidth + emojiSize);
     small.height = emojiSize * 2;
-    smallPen.font = emojiSize + "px " + emojiFont;     // a canvas forgets its font when its size changes
+    smallPen.font = font;      // a canvas forgets its font when its size changes
     smallPen.textAlign = "center";
     smallPen.textBaseline = "middle";
     smallPen.fillStyle = ink;
@@ -267,6 +268,8 @@ export function createGiantScreen(anisotropy: number, calm: boolean): GiantScree
                     update(performance.now());
                     paint();
                 };
+                // the clock runs, so a photo that got lost on a bad connection is asked for again
+                loading.onerror = () => window.setTimeout(() => { if (photo === loading) loading.src = url; }, 1000);
                 loading.src = url;
             }
         }

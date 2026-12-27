@@ -2,6 +2,7 @@
 // There is one studio for the whole visit. Going from the lobby to a duel is only a camera move.
 
 import { Color, ColorManagement, DoubleSide, InstancedMesh, LinearSRGBColorSpace, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, Vector3, WebGLRenderer, Euler } from "three";
+import { needsOurEmojis } from "../emoji.ts";
 import { createCamera } from "./camera.ts";
 import { buildFigures } from "./figures.ts";
 import { createGiantScreen } from "./screen.ts";
@@ -63,8 +64,10 @@ export function createStudio(holder: HTMLElement): Studio {
     let emojiReady = false;
     function loadEmoji(next: StudioPicture): void {
         const screen = next.screen;
-        const needed = (screen.type === "title" && screen.emoji) || (screen.type === "question" && screen.question.kind === "emoji");
-        if (!needed || emojiReady) return;
+        let emojis = "";
+        if (screen.type === "title" && screen.emoji) emojis = "🤔";
+        if (screen.type === "question" && screen.question.kind === "emoji") emojis = screen.question.clue ?? "";
+        if (emojis === "" || emojiReady || !needsOurEmojis(emojis)) return;
         emojiReady = true;
         document.fonts.load('40px "Game Emoji"', "🤔").then(() => giant.repaint(), () => {});
     }
