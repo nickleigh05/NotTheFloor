@@ -31,7 +31,7 @@ The `trycloudflare.com` address from the README is only for testing. It stops at
 On the server, as a normal user that can use `sudo`:
 
 ```
-sudo apt update && sudo apt install -y curl git ufw sqlite3
+sudo apt update && sudo apt install -y curl git rsync ufw sqlite3
 curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh
 sudo -E bash nodesource_setup.sh
 sudo apt install -y nodejs
@@ -46,7 +46,14 @@ sudo -u floor npm run build
 Copy the photos from your own computer, there they are small already. Run this in the project folder **on your computer**:
 
 ```
-rsync -a --rsync-path="sudo -u floor rsync" backend/content/images backend/content/images.json YOU@YOUR-SERVER:/opt/notthefloor/game/backend/content/
+rsync -a backend/content/images backend/content/images.json YOU@YOUR-SERVER:photos/
+```
+
+And then on the server, to put them in the right place:
+
+```
+sudo cp -r ~/photos/. /opt/notthefloor/game/backend/content/
+sudo chown -R floor:floor /opt/notthefloor/game/backend/content
 ```
 
 ## 2. Keep it running
@@ -110,7 +117,7 @@ credentials-file: /home/YOU/.cloudflared/THE-ID.json
 
 ingress:
   - hostname: play.YOUR-DOMAIN.com
-    service: http://localhost:3000
+    service: http://127.0.0.1:3000
   - service: http_status:404
 ```
 
@@ -142,7 +149,7 @@ In the Cloudflare dashboard, for your domain:
 
 - Open the address on a phone with wifi off, play a 1 on 1 and a Daily Floor, and use the microphone.
 - Open it in a private window on a computer and join the same room with the phone.
-- Give your post a picture. Add these lines to `frontend/index.html` below the other `og:` lines, with your own address, and build again:
+- Give your post a picture. Add these lines to `frontend/index.html` below the other `og:` lines, with your own address. Do it on your own computer, push it, and then follow "Update" below:
 
   ```
   <meta property="og:url" content="https://play.YOUR-DOMAIN.com/">
@@ -166,7 +173,7 @@ sudo -u floor npm run build
 sudo systemctl restart notthefloor
 ```
 
-New photo questions? Run `npm run images` on your own computer and copy the photos again.
+New photo questions? Run `npm run images` on your own computer and copy the photos again, then restart the game.
 
 **Backup.** Players and results are in one file. This makes a copy while the game goes on:
 
