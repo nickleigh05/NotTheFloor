@@ -38,5 +38,6 @@ export function botAnswer(question: Question, allQuestions: Question[], easy: bo
     if (Math.random() >= (easy ? easyMissChance : missChance)) return question.answers[0];
     if (Math.random() < 0.5) return null;
     const wrong = allQuestions.map((other) => other.answers[0]).filter((answer) => answer !== question.answers[0]);
+    if (wrong.length === 0) return null;        // a category with only one photo
     return pickRandom(wrong);
 }
