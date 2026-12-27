@@ -12,15 +12,19 @@ const mostSpokenWords = 20;     // the last ones count
 // "It's a Golden-Retriever!" -> "golden retriever"
 export function normalize(text: string): string {
 
-    let result = text
+    return dropFiller(text
         .toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")    // é -> e
         .replace(/&/g, " and ")
         .replace(/['’.]/g, "")
         .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+        .trim());
+}
 
-    // drop filler from the front, more than once if needed ("um is it a lion")
+// From the front, more than once if needed ("um is it a lion")
+function dropFiller(text: string): string {
+
+    let result = text;
     const filler = /^(um|uh|is it|its|it is|i think|thats|that is|a|an|the) /;
     while (filler.test(result)) {
         result = result.replace(filler, "");
@@ -79,12 +83,29 @@ function numbersToDigits(text: string): string {
 
 // Form used for comparing: no spaces and no plural s, so "kitkats" equals "Kit Kat"
 export function toKey(text: string): string {
+    return joinWords(normalize(text));
+}
 
-    const joined = normalize(text).replace(/ /g, "");
+function joinWords(normalized: string): string {
+
+    const joined = normalized.replace(/ /g, "");
     if (joined.length >= 4 && joined.endsWith("s")) {
         return joined.slice(0, -1);
     }
     return joined;
+}
+
+// Our own answers are compared thousands of times, so remember their key and words. Never use this for a guess,
+// strangers could fill the memory with those
+type Prepared = { key: string; wordKeys: string[] };
+const prepared = new Map<string, Prepared>();
+
+function prepare(answer: string): Prepared {
+    const known = prepared.get(answer);
+    if (known) return known;
+    const fresh = { key: toKey(answer), wordKeys: bigWords(answer).map(toKey) };
+    prepared.set(answer, fresh);
+    return fresh;
 }
 
 // How many typos separate two words. Adding, removing, changing or swapping letters each count as one.
@@ -129,20 +150,20 @@ export function bigWords(text: string): string[] {
     return normalize(text).split(" ").filter((word) => word !== "" && !smallWords.has(word));
 }
 
-function isSameWord(guess: string, word: string): boolean {
-    const guessKey = toKey(guess);
-    const wordKey = toKey(word);
+function isSameWord(guessKey: string, wordKey: string): boolean {
     if (guessKey === wordKey) return true;
     if (wordKey.length <= 5 && guessKey[0] !== wordKey[0]) return false;
-    return !notTypos.includes(guessKey) && countTypos(guessKey, wordKey) <= allowedTypos(wordKey);
+    const allowed = allowedTypos(wordKey);
+    if (Math.abs(guessKey.length - wordKey.length) > allowed) return false;     // every letter too many is a typo already
+    return !notTypos.includes(guessKey) && countTypos(guessKey, wordKey) <= allowed;
 }
 
 // Two or more words of a longer answer, in any order: "chocolate cookie" for "Chocolate chip cookie".
 // Every word has to be in the answer, or "New York Jets" would count for "New York Giants".
-function isPartOf(guess: string[], answer: string): boolean {
-    if (guess.length < 2) return false;
-    const left = bigWords(answer);
-    for (const word of guess) {
+function isPartOf(guessKeys: string[], answer: string): boolean {
+    const left = prepare(answer).wordKeys.slice();
+    if (guessKeys.length < 2 || guessKeys.length > left.length) return false;
+    for (const word of guessKeys) {
         const found = left.findIndex((candidate) => isSameWord(word, candidate));
         if (found === -1) return false;
         left.splice(found, 1);
@@ -164,7 +185,7 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
     let isClose = false;
 
     for (const answer of accepted) {
-        const answerKey = toKey(answer);
+        const answerKey = prepare(answer).key;
         if (guessKey === answerKey) {
             return "correct";
         }
@@ -188,15 +209,17 @@ export function checkGuess(guess: string, accepted: string[], otherAnswers: stri
     }
 
     // "blood cells" fits both the red and the white ones, so that isn't enough
-    const guessWords = bigWords(guess);
+    const guessWords = bigWords(guess).map(toKey);
     if (accepted.some((answer) => isPartOf(guessWords, answer))) {
-        const acceptedKeys = accepted.map(toKey);
-        const fitsAnother = otherAnswers.some((other) => !acceptedKeys.includes(toKey(other)) && isPartOf(guessWords, other));
+        const acceptedKeys = accepted.map((answer) => prepare(answer).key);
+        const fitsAnother = otherAnswers.some((other) => !acceptedKeys.includes(prepare(other).key) && isPartOf(guessWords, other));
         return fitsAnother ? "wrong" : "correct";
     }
 
+    if (!isTypo && !isClose) return "wrong";        // far off, so no need to compare it with the whole category
+
     for (const other of otherAnswers) {
-        const otherKey = toKey(other);
+        const otherKey = prepare(other).key;
         // every letter too many is a typo already, so this one can't be better
         if (Math.abs(guessKey.length - otherKey.length) >= bestTypos) continue;
         if (countTypos(guessKey, otherKey) < bestTypos) {
@@ -226,9 +249,12 @@ export type SpeechResult = { result: GuessResult; text: string };
 // group of words in it. Those must match exactly, or "I've got it" would count as a typo of "goat".
 export function checkSpeech(heard: string[], accepted: string[], otherAnswers: string[]): SpeechResult {
 
-    const acceptedKeys = accepted.map(toKey);
+    const acceptedKeys = accepted.map((answer) => prepare(answer).key);
+    let best: GuessResult = "wrong";
     for (const sentence of heard) {
-        if (checkGuess(sentence, accepted, otherAnswers) === "correct") {
+        const result = checkGuess(sentence, accepted, otherAnswers);
+        if (result === "close") best = "close";
+        if (result === "correct") {
             return { result: "correct", text: sentence };
         }
         // for a number, "twenty four" has to become 24 first, or it would also count as 4
@@ -237,13 +263,13 @@ export function checkSpeech(heard: string[], accepted: string[], otherAnswers: s
         for (let start = 0; start < words.length; start++) {
             for (let end = start + 1; end <= words.length; end++) {
                 const part = words.slice(start, end).join(" ");
-                if (acceptedKeys.includes(toKey(part))) {
+                if (acceptedKeys.includes(joinWords(dropFiller(part)))) {     // toKey, without cleaning the same words 200 times
                     return { result: "correct", text: part };
                 }
             }
         }
     }
-    return { result: checkGuesses(heard, accepted, otherAnswers), text: heard[0] };
+    return { result: best, text: heard[0] };
 }
 
 export function saidPass(heard: string[]): boolean {
