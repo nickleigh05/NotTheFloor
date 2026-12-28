@@ -13,6 +13,15 @@ export function MicIcon({ off = false }: { off?: boolean }) {
     );
 }
 
+export function KeyboardIcon() {
+    return (
+        <svg className="icon" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="2" y="7" width="28" height="18" rx="3" />
+            <path d="M8 13h.1M13.3 13h.1M18.6 13h.1M24 13h.1M10 19.5h12" />
+        </svg>
+    );
+}
+
 function SoundIcon({ off }: { off: boolean }) {
     return (
         <svg className="icon" viewBox="0 0 32 32" aria-hidden="true">

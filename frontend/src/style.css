@@ -315,8 +315,14 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 /* nothing to press while the other one answers, only a gray line that says so */
 .answer:not(.open, .along) { grid-template-columns: 1fr; border-color: var(--plate); }
 .answer:not(.open, .along) .button { display: none; }
-/* the box stays there unseen, because taking it away would close the keyboard of a phone */
-.answer.talking:not(.open) input { position: absolute; opacity: 0; pointer-events: none; }
+/* the box stays there unseen: on a phone the keyboard button opens it */
+.answer.no-box input, .answer.talking:not(.open) input { position: absolute; opacity: 0; pointer-events: none; }
+.answer.no-box { grid-template-columns: 1fr auto auto; }
+.type-button { display: grid; place-items: center; background: var(--plate); }
+.answer.mic-in-box input { padding-left: 46px; }
+.answer.mic-in-box > .icon { position: absolute; left: 20px; color: var(--soft); pointer-events: none; }
+.answer.mic-in-box.open > .icon { color: var(--floor); }
+.answer.mic-in-box.open input { animation: neon 0.8s infinite alternate ease-in-out; }
 
 /* the box you have to tap, and later the button you have to press, glow like a neon tube */
 .answer.tap-me input, .answer .pointed { animation: neon 0.8s infinite alternate ease-in-out; }
@@ -528,11 +534,8 @@ button.label { pointer-events: auto; }
     .right .side-clock { grid-column: 3 / 5; margin-left: 2px; clip-path: none; padding: 0; }
     .answer { grid-area: 3 / 1 / 4 / 5; min-height: 62px; }
     .answer .button { padding: 0.5em 1em; min-height: 50px; }
-    .answer.talking { grid-template-columns: 1fr auto auto; }
     .answer.talking:not(.open) { grid-template-columns: 1fr; }
-    .talk { grid-column: 1 / -1; min-height: 68px; }
-    .talk strong { font-size: 1.3125rem; }
-    .answer.talking:not(.open) .talk { min-height: 126px; justify-content: center; }        /* as high as on your turn, so nothing jumps */
+    .talk { min-height: 64px; padding-inline: 12px; gap: 10px; }
     .answer input { font-size: 1.125rem; min-height: 50px; }
     .under { padding: 4px 10px 8px 14px; flex-wrap: wrap; }
     .feedback { flex: 1 1 0; }
@@ -548,6 +551,7 @@ button.label { pointer-events: auto; }
 
 /* phone with the keyboard open: the giant screen gets every pixel we can find. main.tsx sets .short */
 .short .duel .under { display: none; }
+.short .duel:is(.wrong-guess, .right-guess)::after { border-width: 5px; }
 .short .topbar { min-height: 0; padding-block: 2px; }
 .short .topbar-text { font-size: 1.125rem; }
 .short .leave-button { min-height: 38px; padding-block: 0; }
@@ -555,25 +559,23 @@ button.label { pointer-events: auto; }
 .short .hint-line.for-box::before { bottom: auto; top: 100%; }
 .short .hint-line.for-box::before, .short .pointed::before { border: 13px solid transparent; border-bottom: 0; border-top: 14px solid var(--chalk); }
 .short .pointed::before { top: -10px; }
-.short .duel .turn { flex-wrap: nowrap; min-height: 52px; padding-block: 4px 6px; }
+.short .duel .turn { flex-wrap: nowrap; min-height: 36px; padding-block: 3px 5px; }
 .short .duel .turn-text { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .short .duel .turn h1 { font-size: 1.125rem; flex: none; max-width: 60%; }
 .short .versus { grid-template-rows: 32px minmax(58px, auto); }
 .short .answer { padding: 4px 9px; }
 .short .answer input { font-size: 1.125rem; }
 .short .answer .button { min-height: 44px; }
-.short .answer.talking { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) auto auto; }
-.short .answer.talking:not(.open) { grid-template-columns: 1fr; }
 .short .talk { padding: 2px 10px; gap: 8px; }
 .short .talk .icon { width: 24px; }
 .short .talk strong { font-size: 1rem; }
-.short .talk small { display: none; }
 @media (max-width: 560px) {
-    .short .versus { grid-template-rows: 42px 0 auto; }
+    .short .versus { grid-template-rows: 36px 0 auto; }
+    .short .answer { min-height: 0; padding: 5px 9px; }
+    .short .leave-button { min-height: 36px; }
+    .short .view > .your-turn { bottom: auto; top: 100%; font-size: 1.75rem; padding: 4px 0; }      /* over the clocks, not over the question */
     .short .side-name { justify-content: flex-start; padding: 0 10px; font-size: 0.875rem; }
-    .short .answer.talking.open { grid-template-columns: 1fr auto auto; }
-    .short .talk, .short .answer.talking:not(.open) .talk { min-height: 46px; }
-    .short .talk strong { font-size: 1.125rem; }
+    .short .talk { min-height: 46px; }
     .short .side-name small { display: none; }
     .short .left .side-name { padding-right: 76px; }
     .short .right .side-name { justify-content: flex-end; padding-left: 76px; }

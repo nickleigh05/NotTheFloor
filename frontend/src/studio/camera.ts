@@ -43,7 +43,7 @@ function squaresOf(picture: StudioPicture): Vector3[] {
     return points;
 }
 
-function planShot(picture: StudioPicture, figures: Figures, tall: boolean): Shot {
+function planShot(picture: StudioPicture, figures: Figures, tall: boolean, small: boolean): Shot {
     const wholeFloor = box(0, 0, 0, floorWidth + 0.4, 0.4, floorDepth + 0.4).concat(box(0, 0, -floorDepth / 2 + 1, floorWidth - 1, 1.9, 0));     // and the heads at the back
     const giantScreen = box(0, screenSize.bottom - 0.5, screenSize.z, screenSize.width + 2, screenSize.height + 1, 0);
     // a tall phone looks from higher up, so the squares stay big enough to tap
@@ -71,6 +71,8 @@ function planShot(picture: StudioPicture, figures: Figures, tall: boolean): Shot
         case "walk":        // follows them up the ramps: the whole crescent from the side
             return { turn: -0.55, rise: 0.3, points: box(0, 0, -4, 14, 4, 13), moveMs: 1500, drift: 0.12, fov: 38 };
         case "duel":
+            // on a phone the question is what counts, so there the giant screen fills the picture
+            if (small) return { turn: 0, rise: 0.012, points: box(0, screenSize.bottom - 0.4, screenSize.z, screenSize.width + 0.7, screenSize.height + 0.8, 0), moveMs: 1700, drift: 0, fov: 34 };
             return { turn: 0, rise: 0.012, points: giantScreen.concat(box(0, stageHeight - 0.1, podium.z, 5, 0.5, 0.5)), moveMs: 1700, drift: 0.022, fov: 34 };
         case "result": {
             const x = picture.active === "right" ? 2.05 : -2.05;
@@ -164,7 +166,7 @@ export function createCamera(figures: Figures, calm: boolean): CameraOperator {
             const newShot = plannedShot !== name;
             plannedShot = name;
             plannedSize = size;
-            shot = planShot(picture, figures, tall);
+            shot = planShot(picture, figures, tall, width <= 700 || height <= 520);
             from = current;
             to = place(shot, width, height, view);
             moveStart = now;

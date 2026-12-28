@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { send } from "./connection.ts";
-import { MicIcon } from "./ToolButtons.tsx";
+import { KeyboardIcon, MicIcon } from "./ToolButtons.tsx";
 import { useHints } from "./useHints.ts";
 import { useSpaceToTalk, useSpokenAnswers } from "./useSpokenAnswers.ts";
 import { holdToTalk, letGo, useVoice } from "./voice.ts";
@@ -42,10 +42,19 @@ export function AnswerForm({ questionId, myTurn, placeholder, rightText, passTex
         setText("");
     }
 
+    // A phone has no room for everything, so it shows one way to answer: the big line for talking, or the box once the keyboard is open.
+    // A computer shows both
+    const showTalk = voice.on && !(isTouch && (focused || text !== ""));
+    const showBox = !isTouch || !showTalk;
+    const micInBox = voice.on && !showTalk;
     const needsTap = isTouch && !focused && !voice.on;
+    const isSmall = isTouch && (focused || voice.on);           // no line for hints then
+    const missed = placeholder.startsWith("Not ");
     let boxText = placeholder;
+    if (canTalk && !missed) boxText = micInBox ? "Say it or type it" : "Or type it";
+    if (isSmall && hint === "pass" && !missed) boxText = "Don't know it? Pass";
+    if (micInBox && canTalk && voice.heard !== "") boxText = voice.heard;
     if (needsTap) boxText = canAnswer ? "Tap to answer" : "Tap here to get ready";
-    if (canTalk) boxText = "Or type it";
 
     // the big line for whoever answers by talking: what they say, or whether they can talk already
     const isLive = canTalk && voice.listening;
@@ -57,7 +66,10 @@ export function AnswerForm({ questionId, myTurn, placeholder, rightText, passTex
     }
     if (isLive) {
         talkText = voice.heard !== "" ? voice.heard : "Listening, say your answer";
-        talkDetail = voice.holding ? "Let go when you're done" : "Noisy room? Hold this while you talk";
+        talkDetail = isTouch ? "" : "Noisy room? Hold this while you talk";
+        if (isTouch && missed) talkDetail = placeholder;
+        else if (isTouch && hint === "pass") talkDetail = "Don't know it? Tap Pass";
+        if (voice.holding) talkDetail = "Let go when you're done";
     }
 
     let hintText = "";
@@ -65,15 +77,16 @@ export function AnswerForm({ questionId, myTurn, placeholder, rightText, passTex
     if (hint === "send") hintText = "Now send your answer";
     if (hint === "right") hintText = rightText;
     if (hint === "pass") hintText = passText;
+    if (isSmall) hintText = "";
 
-    let formClass = "answer" + (canAnswer ? " open" : "") + (voice.on ? " talking" : "");
+    let formClass = "answer" + (canAnswer ? " open" : "") + (showTalk ? " talking" : "") + (showBox ? "" : " no-box") + (micInBox ? " mic-in-box" : "");
     if (needsTap || (hint === "box" && !voice.on)) formClass += " tap-me";
 
     return (
         <form className={formClass} onSubmit={(event) => { event.preventDefault(); submit(); }}>
             {hintText !== "" && <p key={hint} className={"hint-line for-" + hint} role="status">{hintText}</p>}
             {/* the microphone is always open on your turn. Holding this is only an extra, and then you decide when you are done */}
-            {voice.on && <button className={"talk" + (isLive ? " live" : "") + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="You can also hold the space bar"
+            {showTalk && <button className={"talk" + (isLive ? " live" : "") + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="You can also hold the space bar"
                 onMouseDown={(event) => event.preventDefault()}
                 onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
                 onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>
@@ -84,8 +97,10 @@ export function AnswerForm({ questionId, myTurn, placeholder, rightText, passTex
             <input id="answer" ref={input} value={text} maxLength={80} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
                 placeholder={boxText} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                 onChange={(event) => { if (myTurn) setText(event.target.value); }} />
+            {micInBox && <MicIcon />}
+            {!showBox && <button className="button type-button" type="button" aria-label="Type your answer" onClick={() => input.current?.focus()}><KeyboardIcon /></button>}
             {/* preventDefault keeps the keyboard of a phone open */}
-            <button className={"button yellow" + (hint === "send" ? " pointed" : "")} disabled={!canAnswer} onMouseDown={(event) => event.preventDefault()}>Send</button>
+            {showBox && <button className={"button yellow" + (hint === "send" ? " pointed" : "")} disabled={!canAnswer} onMouseDown={(event) => event.preventDefault()}>Send</button>}
             <button className={"button" + (hint === "pass" ? " pointed" : "")} type="button" disabled={!canAnswer}
                 onMouseDown={(event) => event.preventDefault()} onClick={() => send({ type: "pass" })}>Pass</button>
         </form>

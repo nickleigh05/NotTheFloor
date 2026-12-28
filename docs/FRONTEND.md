@@ -140,6 +140,9 @@ The React screens only draw the TV graphics on top (`.hud`) and leave a hole cal
   its keyboard. Everything that is `position: fixed` has to use `--slid`, otherwise it ends up above the screen.
 - With less than 520 pixels of height, so with the keyboard open, the page has the class `short` and the question gets all the space.
 - The footer is hidden then, so anything a player must know also has to be in the line at the top.
+- The question gets the most space, so a phone shows one way to answer at a time: the line for talking with a keyboard button next to it, or,
+  with the keyboard open, only the text box. That box then also shows what you say, and hints go inside it. A computer shows both.
+- During a duel the camera of a phone frames only the giant screen, not the stage around it.
 
 ## Colors
 
