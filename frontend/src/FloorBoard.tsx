@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import type { Game } from "./connection.ts";
 import { biggestBlock, lookOf } from "./floorLayout.ts";
 import { categoryName, findPlayer } from "./helpers.ts";
-import type { RoomView } from "../../shared/protocol.ts";
+import { figureColors, type RoomView } from "../../shared/protocol.ts";
 
 type Props = {
     game: Game;
@@ -24,7 +24,17 @@ export function FloorBoard({ game, room, lit, options, onPick }: Props) {
         const column = square % width;
         const lineLeft = column > 0 && owners[square - 1] !== owner;
         const lineTop = square >= width && owners[square - width] !== owner;
+        // your own territory has a line in your color along its edges
+        const edges: string[] = [];
+        if (owner === game.playerId) {
+            const color = " 0 " + figureColors[findPlayer(room, owner)!.color];
+            if (column === 0 || lineLeft) edges.push("inset 5px 0" + color);
+            if (square < width || lineTop) edges.push("inset 0 5px" + color);
+            if (column === width - 1 || owners[square + 1] !== owner) edges.push("inset -5px 0" + color);
+            if (square + width >= owners.length || owners[square + width] !== owner) edges.push("inset 0 -5px" + color);
+        }
         const style: CSSProperties = {
+            boxShadow: edges.length > 0 ? edges.join(", ") : undefined,
             gridColumn: column + 1,
             gridRow: Math.floor(square / width) + 1,
             borderLeft: lineLeft ? "var(--line-width) solid var(--line)" : undefined,
@@ -43,10 +53,12 @@ export function FloorBoard({ game, room, lit, options, onPick }: Props) {
             gridColumn: block.column + 1 + " / span " + block.width,
             fontSize: "calc(var(--label) * " + (1 + (block.width - 1) * 0.35) + ")",
         };
+        const isMe = owner === game.playerId;
+        const color = figureColors[player.color];
         const text = (
             <>
                 <span className="label-category">{categoryName(game, player.categoryId)}</span>
-                <span className={owner === game.playerId ? "label-player me" : "label-player"}>{name}</span>
+                <span className={isMe ? "label-player me" : "label-player"} style={isMe ? { background: color } : { color: color }}>{name}</span>
             </>
         );
         const names = "label on-" + lookOf(owner, lighting);

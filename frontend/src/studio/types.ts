@@ -3,7 +3,7 @@
 import type { Block, SquareLook } from "../floorLayout.ts";
 import type { QuestionView } from "../../../shared/protocol.ts";
 
-export type Label = { ownerId: string; category: string; player: string; isMe: boolean; look: SquareLook; block: Block };
+export type Label = { ownerId: string; category: string; player: string; color: string; isMe: boolean; look: SquareLook; block: Block };
 
 export type Mood = "idle" | "ready" | "cheer" | "sad" | "dance";
 

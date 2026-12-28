@@ -51,6 +51,7 @@ React and Vite, in `frontend/src`. The server sends the full state after every c
 | `floorLayout.ts` | Which squares light up and where the names go |
 | `FloorBoard.tsx` | The flat floor, for browsers without 3D |
 | `sound.ts`, `SoundButton.tsx` | Chime when it is your turn, beeps for right and wrong |
+| `ToolButtons.tsx` | Sound and microphone on or off, always in the bottom right corner |
 | `ShowSounds.tsx` | Announcer, crowd and music. `showLines.ts` decides what you hear, `announcer.ts` speaks, `showAudio.ts` plays what `waves.ts` calculated |
 | `TvPage.tsx`, `TvScreen.tsx`, `LookAtTv.tsx`, `tv.ts` | The studio on a TV, and what the phones show meanwhile |
 | `style.css` | All styling, modeled on the show's set |

@@ -7,13 +7,11 @@ import { answerPlaceholder, duelFeedback, duelTitle, isDuelist } from "./duelTex
 import { LookAtTv } from "./LookAtTv.tsx";
 import { PlayAlong } from "./PlayAlong.tsx";
 import { Question } from "./Question.tsx";
-import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
 import { StickFigure } from "./StickFigure.tsx";
+import { ToolButtons } from "./ToolButtons.tsx";
 import { TopBar } from "./TopBar.tsx";
 import { useFlash } from "./useFlash.ts";
-import { VoiceButton } from "./VoiceButton.tsx";
-import { useVoice } from "./voice.ts";
 import { YourTurn } from "./YourTurn.tsx";
 import { categoryName, findPlayer, formatClock, useElapsed } from "./helpers.ts";
 import type { DuelistView, DuelView, RoomView } from "../../shared/protocol.ts";
@@ -43,7 +41,6 @@ type Props = { game: Game; room: RoomView; duel: DuelView; flat: boolean; contro
 
 export function DuelScreen({ game, room, duel, flat, controller }: Props) {
     const elapsed = useElapsed(game.receivedAt);
-    const voice = useVoice();
     const flash = useFlash(game);
 
     const { question, challenger, defender } = duel;
@@ -113,11 +110,7 @@ export function DuelScreen({ game, room, duel, flat, controller }: Props) {
                     {feedback}
                     {feedback === "" && reveal && <>Last answer: <strong>{reveal.answer}</strong>{reveal.credit && <small> Photo: {reveal.credit}</small>}</>}
                 </p>
-                <div className="small-actions">
-                    <VoiceButton className="link" />
-                    <SoundButton />
-                </div>
-                {voice.problem !== "" && <p className="hint" role="status">{voice.problem}</p>}
+                <ToolButtons />
             </footer>
         </main>
     );

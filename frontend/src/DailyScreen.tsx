@@ -6,9 +6,9 @@ import { closeDaily, send, type Game } from "./connection.ts";
 import { categoryName, formatClock, useElapsed } from "./helpers.ts";
 import { Question } from "./Question.tsx";
 import { canShare, shareText } from "./share.ts";
-import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
 import { StickFigure } from "./StickFigure.tsx";
+import { ToolButtons } from "./ToolButtons.tsx";
 import { TopBar } from "./TopBar.tsx";
 import { useMe } from "./me.ts";
 import { useFlash } from "./useFlash.ts";
@@ -116,10 +116,7 @@ function Playing({ game, daily, flat }: Props) {
                 <p className="feedback" role="status">
                     {reveal && <>Last answer: <strong>{reveal.answer}</strong>{reveal.credit && <small> Photo: {reveal.credit}</small>}</>}
                 </p>
-                <div className="small-actions">
-                    <VoiceButton className="link" />
-                    <SoundButton />
-                </div>
+                <ToolButtons />
             </footer>
         </main>
     );

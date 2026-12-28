@@ -18,6 +18,10 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
     const challengerName = findPlayer(room, room.challengerId)?.name ?? "";
     const nameOf = (playerId: string | null) => playerId === game.playerId ? "You" : findPlayer(room, playerId)?.name ?? "";
 
+    const playing = me !== undefined && !me.eliminated;
+    // while others decide. Whoever only watches never has anything to do, so they read what is going on instead
+    const waiting = (forWatchers: string) => playing ? "Nothing to do right now." : forWatchers;
+
     switch (room.phase) {
         case "randomizer":
             if (show.spot) return { title: "Who plays next?", detail: "The floor is choosing a challenger.", celebrate: false };
@@ -28,14 +32,14 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
             if (myMove) return { title: "Your turn! Pick a rival", detail: (room.hasTv ? "Tap a name below." : "Tap a flashing square, or a name below.") + " You'll play in their category.", celebrate: false };
             return {
                 title: challengerName + " is picking a rival",
-                detail: !me ? "It has to be a neighbor, and they play in the rival's category."
-                    : room.options.includes(game.playerId) ? "You're a neighbor, so it could be you." : "You're not next to them, so you're safe for now.",
+                detail: !playing ? "It has to be a neighbor, and they play in the rival's category."
+                    : room.options.includes(game.playerId) ? "It could be you, get ready!" : "You're safe, they can't reach you.",
                 celebrate: false,
             };
         case "intro":
             return {
                 title: nameOf(room.duel!.challenger.playerId) + " vs " + nameOf(room.duel!.defender.playerId),
-                detail: "A quick bot duel in " + categoryName(game, room.duel!.categoryId) + ".",
+                detail: "Two bots play " + categoryName(game, room.duel!.categoryId) + ".",
                 celebrate: false,
             };
         case "duelOver":
@@ -44,8 +48,8 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
             const why = room.duel!.isGolden ? "the Golden Square" : "three duels in a row";
             if (!myMove) {
                 return {
-                    title: challengerName + " won " + why, detail: room.options.includes(game.playerId)
-                        ? "They pick a prize now, and may swap categories with you." : "They pick a prize now, and may swap categories with somebody.", celebrate: false,
+                    title: challengerName + " picks a prize", detail: "For " + why + ". They may swap categories with "
+                        + (room.options.includes(game.playerId) ? "you." : "somebody."), celebrate: false,
                 };
             }
             return {
@@ -67,12 +71,12 @@ export function floorText(game: Game, room: RoomView, show: Show): FloorText {
             };
         }
         case "decision":
-            if (!myMove) return { title: challengerName + " decides whether to keep going", detail: "They can duel again or let the floor choose someone else.", celebrate: false };
+            if (!myMove) return { title: challengerName + " is deciding", detail: waiting("Duel again, or let the floor choose someone else?"), celebrate: false };
             return { title: "Your turn! Keep going?", detail: prizeText(room.size, 3 - me!.streak), celebrate: false };
         case "finalPick":
             return {
-                title: myMove ? "Your turn! Pick the first category" : "The final. " + challengerName + " picks the first category",
-                detail: "Two players left, best of three rounds. If it's tied, a mystery category decides.",
+                title: myMove ? "Your turn! Pick the first category" : "The final! " + challengerName + " picks first",
+                detail: "Best of three rounds. If it's tied, a mystery category decides.",
                 celebrate: false,
             };
         case "gameOver": {

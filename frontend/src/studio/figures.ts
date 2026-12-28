@@ -6,7 +6,7 @@ import {
     Sprite, SpriteMaterial, TorusGeometry, Vector3, type BufferGeometry, type Camera,
 } from "three";
 import { podiumSpot, rampPath } from "./set.ts";
-import { cellSize, standingSpot } from "./tiles.ts";
+import { figureSize, standingSpot } from "./tiles.ts";
 import { glowFragment, neonVertex, shadowFragment, shadowVertex, tubeFragment } from "./neon.ts";
 import { posture, type Pose } from "./poses.ts";
 import type { Person, StudioPicture } from "./types.ts";
@@ -96,7 +96,7 @@ export function buildFigures(scene: Scene, calm: boolean, tileHeight: (ownerId: 
         if (person.place === "right") return { spot: podiumSpot(1), size: 1.8, facing: -Math.PI / 2 };
         const label = picture!.labels.find((entry) => entry.ownerId === person.ownerId);
         const spot = label ? standingSpot(label, count) : new Vector3();
-        return { spot: spot, size: Math.min(1.7, cellSize(count).depth * 0.66), facing: 0 };
+        return { spot: spot, size: figureSize(count), facing: 0 };
     }
 
     function setTag(figure: Figure, text: string): void {

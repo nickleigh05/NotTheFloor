@@ -47,7 +47,8 @@ function planShot(picture: StudioPicture, figures: Figures, tall: boolean): Shot
     const wholeFloor = box(0, 0, 0, floorWidth + 0.4, 0.4, floorDepth + 0.4).concat(box(0, 0, -floorDepth / 2 + 1, floorWidth - 1, 1.9, 0));     // and the heads at the back
     const giantScreen = box(0, screenSize.bottom - 0.5, screenSize.z, screenSize.width + 2, screenSize.height + 1, 0);
     // a tall phone looks from higher up, so the squares stay big enough to tap
-    const floorRise = tall ? 1.05 : 0.78;
+    const floorRise = tall ? 1.12 : 0.78;
+    const floorFov = tall ? 24 : 34;           // from further away the back of the floor stays as wide as the front
 
     switch (picture.shot) {
         case "home":
@@ -58,10 +59,10 @@ function planShot(picture: StudioPicture, figures: Figures, tall: boolean): Shot
         case "lobby":
             return { turn: 0, rise: tall ? 0.8 : 0.52, points: wholeFloor.concat(box(0, 0, 0, floorWidth, 1.6, floorDepth)), moveMs: 1800, drift: 0.12, fov: 34 };
         case "floor":
-            return { turn: 0, rise: floorRise, points: wholeFloor, moveMs: 1700, drift: 0.05, fov: 34 };
+            return { turn: 0, rise: floorRise, points: wholeFloor, moveMs: 1700, drift: tall ? 0.02 : 0.05, fov: floorFov };
         case "pick": {
             const points = squaresOf(picture);
-            return { turn: 0, rise: floorRise, points: points.length > 0 ? points : wholeFloor, moveMs: 1300, drift: 0.015, fov: 34 };
+            return { turn: 0, rise: floorRise, points: points.length > 0 ? points : wholeFloor, moveMs: 1300, drift: 0.015, fov: floorFov };
         }
         case "spotlight": {
             const spot = figures.positionOf(picture.focus[0]) ?? new Vector3();

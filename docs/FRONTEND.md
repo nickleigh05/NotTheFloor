@@ -105,7 +105,8 @@ Always show `prompt` ("Name this animal").
   right answer counts at once.
 - A wrong answer or "pass" (or "skip") only counts when you stop talking (`isFinal`). We decide that after 0.7 seconds without new words
   (`quietMs`), because the browser itself takes longer.
-- Holding the talk button or the space bar starts a clean answer. Letting go sends it without waiting for a silence.
+- With the microphone on, the answer form gets one big line: "Listening, say your answer", with your words in it while you talk. Nobody has to press it.
+- Holding that line or the space bar is an extra for noisy rooms. It starts a clean answer, and letting go sends it without waiting for a silence.
 - Browsers stop listening after a silence, so it is started again right away.
 - The answer may be anywhere in the sentence: "um lion, no wait, tiger" is right for a tiger.
 - Browsers only allow the microphone on `localhost` or `https`. On `http://192.168...` people can still type.
@@ -143,7 +144,8 @@ The React screens only draw the TV graphics on top (`.hud`) and leave a hole cal
 ## Colors
 
 Every player has a `color`, a place in `figureColors`. Send `chooseColor` before joining, or in the lobby. If somebody already has it you get
-another one. Yellow is not in the list, because yellow means "you are selected".
+another one. Yellow is not in the list, because yellow means "you are selected". On the floor your name is in your color on a dark plate, and your own
+squares have a neon line in your color around them.
 
 ## Limits
 

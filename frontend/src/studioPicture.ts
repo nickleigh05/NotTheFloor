@@ -21,7 +21,7 @@ export function homePicture(name: string, color: number): StudioPicture {
     return {
         roomCode: "", owners: owners, looks: owners.map(() => "blue"), flipDelay: 0, people: people, shot: "home", focus: [],
         labels: owners.map((owner, i) => ({
-            ownerId: owner, category: demoCategories[i], player: "", isMe: false, look: "blue", block: { row: Math.floor(i / 3), column: i % 3, width: 1, height: 1 },
+            ownerId: owner, category: demoCategories[i], player: "", color: "", isMe: false, look: "blue", block: { row: Math.floor(i / 3), column: i % 3, width: 1, height: 1 },
         })),
         active: null, activeIsMe: false, myMove: false, screen: { type: "logo" },
     };
@@ -42,7 +42,7 @@ export function dailyPicture(game: Game, daily: DailyView, color: number): Studi
     return {
         roomCode: "daily", owners: owners, looks: looks, flipDelay: 0,
         labels: owners.map((owner, i) => ({
-            ownerId: owner, category: categoryName(game, owner), player: "", isMe: false, look: looks[i], block: { row: Math.floor(i / 3), column: i % 3, width: 1, height: 1 },
+            ownerId: owner, category: categoryName(game, owner), player: "", color: "", isMe: false, look: looks[i], block: { row: Math.floor(i / 3), column: i % 3, width: 1, height: 1 },
         })),
         people: [{
             id: "me", color: figureColors[color], tag: "", place: done ? "hero" : "left", ownerId: "", mood: !done ? "ready" : won >= 5 ? "cheer" : "idle",
@@ -101,7 +101,7 @@ function placePerson(game: Game, room: RoomView, show: Show, player: PlayerView,
     }
     if (room.phase === "lobby" && player.categoryId !== null && isMe) mood = "dance";
     return {
-        id: isMe ? "me" : player.id, color: figureColors[player.color], tag: isMe && !atPodium ? "You" : "",
+        id: isMe ? "me" : player.id, color: figureColors[player.color], tag: isMe && place === "winner" ? "You" : "",       // on the floor your square says it, and a tag would hide the name behind you
         place: place, ownerId: player.id, mood: mood,
     };
 }
@@ -149,7 +149,7 @@ export function gamePicture(game: Game, room: RoomView, show: Show): StudioPictu
         const player = findPlayer(room, owner)!;
         return {
             ownerId: owner, category: categoryName(game, player.categoryId) || (choosing ? "Choosing" : ""), player: isMe(owner) ? "You" : player.name,
-            isMe: isMe(owner), look: look(owner), block: biggestBlock(owners, size, owner),
+            color: figureColors[player.color], isMe: isMe(owner), look: look(owner), block: biggestBlock(owners, size, owner),
         };
     });
 

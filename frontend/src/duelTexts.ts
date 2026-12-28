@@ -54,7 +54,7 @@ export function answerPlaceholder(game: Game, room: RoomView, duel: DuelView): s
 // What happened to the last guess, "" = nothing to say
 export function duelFeedback(game: Game, room: RoomView, duel: DuelView): string {
     const inDuel = isDuelist(duel, game.playerId);
-    if (room.phase !== "duel") return inDuel ? "Type or say the answer, then tap Send. Don't know it? Tap Pass." : "";
+    if (room.phase !== "duel") return inDuel ? "Type or say the answer. Don't know it? Tap Pass." : "";
 
     const guess = game.lastGuess;
     if (!guess) return "";
@@ -63,5 +63,5 @@ export function duelFeedback(game: Game, room: RoomView, duel: DuelView): string
     if (guess.result === "correct") return inDuel && !myTurn && guess.playerId === game.playerId ? "Correct! " + active + " is up." : "";
     if (guess.playerId !== duel.activePlayerId) return "";
     if (!myTurn) return active + " guessed \"" + guess.text + "\"";
-    return guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\". Try again, or pass";
+    return guess.result === "close" ? "So close! Check the spelling of \"" + guess.text + "\"" : "Not \"" + guess.text + "\", try again";
 }

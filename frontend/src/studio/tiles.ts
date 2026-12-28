@@ -37,6 +37,7 @@ const squareProgram = `
     uniform vec4 lines;         // left, right, back, front: 1 = this edge has a white line
     uniform vec2 size;
     uniform float bright;
+    uniform vec4 mine;          // your own territory: your color, and 1 = switched on
     uniform float shine;        // where the band of light is that moves over a golden square, 0 = no band
     varying vec3 place;
     varying vec3 side;
@@ -56,7 +57,10 @@ const squareProgram = `
 
         vec4 away = distances + (1.0 - lines) * 100.0;
         float line = min(min(away.x, away.y), min(away.z, away.w));
-        float glow = 0.4 * exp(-line / 0.08);
+        float glow = 0.4 * exp(-line / 0.08) * (1.0 - mine.a);
+        float tube = smoothstep(0.03, 0.05, line) * (1.0 - smoothstep(0.15, 0.17, line)) * mine.a;       // a neon tube along the inside
+        color *= 1.0 - 0.65 * mine.a * exp(-max(line - 0.15, 0.0) / 0.12);         // darker around it, so every color stands out on the blue
+        color = mix(color, mine.rgb, tube);
         float solid = 1.0 - smoothstep(0.03, 0.045, line);
         gl_FragColor = vec4(mix(color, vec3(1.0), max(glow, solid)), 1.0);
     }
@@ -79,6 +83,10 @@ export function cellSize(count: number): { width: number; depth: number; across:
     return { width: floorWidth / across, depth: floorDepth / across, across: across };
 }
 
+export function figureSize(count: number): number {
+    return Math.min(1.5, cellSize(count).depth * 0.52);
+}
+
 function textDepth(label: Label, depth: number): number {
     return Math.min(label.block.height * depth * 0.5, depth * 0.8);
 }
@@ -86,7 +94,7 @@ function textDepth(label: Label, depth: number): number {
 export function standingSpot(label: Label, count: number): Vector3 {
     const cell = cellSize(count);
     const front = (label.block.row + label.block.height) * cell.depth - floorDepth / 2;
-    return new Vector3((label.block.column + label.block.width / 2) * cell.width - floorWidth / 2, 0, front - textDepth(label, cell.depth) - cell.depth * 0.1);
+    return new Vector3((label.block.column + label.block.width / 2) * cell.width - floorWidth / 2, 0, front - textDepth(label, cell.depth) - cell.depth * 0.06 - figureSize(count) * 0.3);
 }
 
 function drawText(label: Label, width: number, height: number, showName: boolean): CanvasTexture {
@@ -129,14 +137,13 @@ function drawText(label: Label, width: number, height: number, showName: boolean
         pen.fillText("★ Golden Square ★", width / 2, y, maxWidth);
     } else if (showName) {
         const nameSize = size * 0.72;
-        pen.font = (label.isMe ? "800 " : "500 ") + nameSize + 'px "Archivo Variable", Arial, sans-serif';
-        if (label.isMe) {
-            const boxWidth = pen.measureText(label.player).width + nameSize;
-            pen.fillStyle = dark ? "#03060f" : "#ffffff";
-            pen.fillRect((width - boxWidth) / 2, y - nameSize * 0.62, boxWidth, nameSize * 1.2);
-            pen.fillStyle = dark ? "#ffd400" : "#03060f";
-        }
-        pen.fillText(label.player, width / 2, y, maxWidth);
+        pen.font = (label.isMe ? "800 " : "650 ") + nameSize + 'px "Archivo Variable", Arial, sans-serif';
+        // in the color of the figure, on a dark plate so it can be read on blue, white and yellow. Yours is the other way around
+        const boxWidth = Math.min(width, pen.measureText(label.player).width + nameSize * 0.8);
+        pen.fillStyle = label.isMe ? label.color : "#03060f";
+        pen.fillRect((width - boxWidth) / 2, y - nameSize * 0.62, boxWidth, nameSize * 1.2);
+        pen.fillStyle = label.isMe ? "#03060f" : label.color;
+        pen.fillText(label.player, width / 2, y, boxWidth - nameSize * 0.4);
     }
     return new CanvasTexture(canvas);
 }
@@ -172,6 +179,7 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
                 uniforms: {
                     base: { value: new Color(styles.blue.base) }, lamp: { value: new Color(styles.blue.lamp) },
                     lines: { value: new Vector4() }, size: { value: new Vector2(cell.width, cell.depth) }, bright: { value: 1 }, shine: { value: 0 },
+                    mine: { value: new Vector4() },
                 },
             });
             const mesh = new Mesh(new BoxGeometry(cell.width, thickness, cell.depth), material);
@@ -216,6 +224,8 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
         const across = Math.sqrt(next.owners.length);
         const owners = next.owners;
         const now = performance.now();
+        const myLabel = next.labels.find((label) => label.isMe);
+        const myColor = new Color(myLabel?.color ?? "#ffffff");
         const justSwapped = before?.swapped?.length ? [] : next.swapped ?? [];
         let flips = 0;
         for (let i = 0; i < owners.length; i++) {
@@ -230,6 +240,8 @@ export function buildTiles(scene: Scene, calm: boolean, anisotropy: number): Til
                 i < across || owners[i - across] !== owners[i] || owners[i] === "" ? 1 : 0,
                 i >= owners.length - across || owners[i + across] !== owners[i] || owners[i] === "" ? 1 : 0,
             );
+            const isMine = myLabel !== undefined && myLabel.ownerId === owners[i];
+            square.mesh.material.uniforms.mine.value.set(myColor.r, myColor.g, myColor.b, isMine ? 1 : 0);
             if (!calm && !rebuilt && before.roomCode === next.roomCode && before.owners[i] !== "" && (before.owners[i] !== owners[i] || justSwapped.includes(owners[i]))) {
                 square.flipStart = now + next.flipDelay + flips * 110;       // one after the other
                 flips++;

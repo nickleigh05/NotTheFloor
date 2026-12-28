@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { send } from "./connection.ts";
+import { MicIcon } from "./ToolButtons.tsx";
 import { useHints } from "./useHints.ts";
 import { useSpaceToTalk, useSpokenAnswers } from "./useSpokenAnswers.ts";
 import { holdToTalk, letGo, useVoice } from "./voice.ts";
@@ -44,27 +45,45 @@ export function AnswerForm({ questionId, myTurn, placeholder, rightText, passTex
     const needsTap = isTouch && !focused && !voice.on;
     let boxText = placeholder;
     if (needsTap) boxText = canAnswer ? "Tap to answer" : "Tap here to get ready";
-    if (canTalk) boxText = !voice.listening ? "Microphone is starting" : voice.heard !== "" ? voice.heard : voice.holding ? "Listening" : "Say it or type it";
+    if (canTalk) boxText = "Or type it";
+
+    // the big line for whoever answers by talking: what they say, or whether they can talk already
+    const isLive = canTalk && voice.listening;
+    let talkText = placeholder;
+    let talkDetail = myTurn ? "" : "You can talk when it's your turn";
+    if (canTalk) {
+        talkText = "Microphone is starting";
+        talkDetail = "";
+    }
+    if (isLive) {
+        talkText = voice.heard !== "" ? voice.heard : "Listening, say your answer";
+        talkDetail = voice.holding ? "Let go when you're done" : "Noisy room? Hold this while you talk";
+    }
 
     let hintText = "";
-    if (hint === "box") hintText = voice.on ? "Say your answer out loud, or type it here" : isTouch ? "Tap this box and type your answer" : "Type your answer here";
+    if (hint === "box") hintText = voice.on ? "Just say your answer. You don't have to press anything" : isTouch ? "Tap this box and type your answer" : "Type your answer here";
     if (hint === "send") hintText = "Now send your answer";
     if (hint === "right") hintText = rightText;
     if (hint === "pass") hintText = passText;
 
     let formClass = "answer" + (canAnswer ? " open" : "") + (voice.on ? " talking" : "");
-    if (needsTap || hint === "box") formClass += " tap-me";
+    if (needsTap || (hint === "box" && !voice.on)) formClass += " tap-me";
 
     return (
         <form className={formClass} onSubmit={(event) => { event.preventDefault(); submit(); }}>
             {hintText !== "" && <p key={hint} className={"hint-line for-" + hint} role="status">{hintText}</p>}
+            {/* the microphone is always open on your turn. Holding this is only an extra, and then you decide when you are done */}
+            {voice.on && <button className={"talk" + (isLive ? " live" : "") + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="You can also hold the space bar"
+                onMouseDown={(event) => event.preventDefault()}
+                onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
+                onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>
+                <MicIcon />
+                <span><strong>{talkText}</strong>{talkDetail !== "" && <small>{talkDetail}</small>}</span>
+            </button>}
             <label className="visually-hidden" htmlFor="answer">Your answer</label>
             <input id="answer" ref={input} value={text} maxLength={80} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
                 placeholder={boxText} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                 onChange={(event) => { if (myTurn) setText(event.target.value); }} />
-            {voice.on && <button className={"button talk" + (voice.holding ? " held" : "")} type="button" disabled={!canTalk} title="Or hold the space bar"
-                onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdToTalk(); }}
-                onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(event) => event.preventDefault()}>{voice.holding ? "Let go to answer" : "Hold to talk"}</button>}
             {/* preventDefault keeps the keyboard of a phone open */}
             <button className={"button yellow" + (hint === "send" ? " pointed" : "")} disabled={!canAnswer} onMouseDown={(event) => event.preventDefault()}>Send</button>
             <button className={"button" + (hint === "pass" ? " pointed" : "")} type="button" disabled={!canAnswer}
