@@ -13,6 +13,7 @@ export type Player = {
     isBot: boolean;
     botSkill: number;           // 0 = slow, 1 = fast
     connected: boolean;
+    hasLeft: boolean;           // pressed leave, so unlike a lost connection they don't come back
     categoryId: string | null;
     eliminated: boolean;
     hasDueled: boolean;
@@ -52,6 +53,7 @@ export type RoomState = {
     tvs: string[];
     phase: Phase;
     phaseEndsMs: number | null;
+    canAddTime: () => boolean;
     players: Player[];
     floor: Floor | null;
     challengerId: string | null;
@@ -76,6 +78,7 @@ export function viewRoom(room: RoomState, nowMs: number): RoomView {
         hasTv: room.tvs.length > 0,
         phase: room.phase,
         phaseMsLeft: phaseMsLeft(room, nowMs),
+        canAddTime: room.canAddTime(),
         players: room.players.map((player) => viewPlayer(player, room.floor)),
         owners: room.floor ? room.floor.owners : [],
         challengerId: room.challengerId,

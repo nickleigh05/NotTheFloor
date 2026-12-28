@@ -24,7 +24,9 @@ export function finishQuickDuel(room: Room, winner: Player, loser: Player): void
 // Nobody should have to wait for the clock of somebody who pressed leave
 export function giveUp(room: Room, playerId: string): void {
     if (room.phase !== "intro" && room.phase !== "duel") return;
-    const side = room.duel!.ids.A === playerId ? "A" : "B";
+    const ids = room.duel!.ids;
+    if (ids.A !== playerId && ids.B !== playerId) return;
+    const side = ids.A === playerId ? "A" : "B";
     room.finishDuel(otherSide(side));
 }
 

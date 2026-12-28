@@ -31,6 +31,7 @@ export type ClientMessage =
     | { type: "leaveRoom" }
     | { type: "chooseColor"; color: number }                    // place in figureColors. Before joining a room, or in the lobby
     | { type: "chooseCategory"; categoryId: string }            // lobby
+    | { type: "addTime" }                                       // lobby of a public room, host only. 30 seconds more to pick a category
     | { type: "startGame" }                                     // lobby, host only. Empty squares become bots
     | { type: "challenge"; opponentId: string }                 // phase "challenge", challenger only
     | { type: "useBoost" }                                      // phase "intro", if you hold a time boost
@@ -170,6 +171,7 @@ export type RoomView = {
     hasTv: boolean;                     // somebody shows this room on a TV, so the phones are the controllers
     phase: Phase;
     phaseMsLeft: number | null;         // time until the server moves on by itself, null = no limit
+    canAddTime: boolean;                // the host may still send addTime
     players: PlayerView[];
     owners: string[];                   // owners[square] = player id, left to right, top to bottom. Empty in the lobby
     challengerId: string | null;        // whose move it is outside of duels

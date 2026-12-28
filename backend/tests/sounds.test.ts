@@ -18,7 +18,7 @@ function playerCalled(name: string, isBot: boolean): PlayerView {
 // Ann plays against Bob, "Max" and "Mia" are bots
 function moment(phase: Phase, changes: Partial<RoomView> = {}, rest: Partial<Moment> = {}): Moment {
     const room: RoomView = {
-        code: "TEST", isPublic: false, size: 4, hostId: "Ann", hasTv: false, phase: phase, phaseMsLeft: null, owners: [], challengerId: "Ann", options: [], swap: null, final: null,
+        code: "TEST", isPublic: false, size: 4, hostId: "Ann", hasTv: false, phase: phase, phaseMsLeft: null, canAddTime: false, owners: [], challengerId: "Ann", options: [], swap: null, final: null,
         players: [playerCalled("Ann", false), playerCalled("Bob", false), playerCalled("Max", true), playerCalled("Mia", true)],
         duel: duelOf("Ann", "Bob"), winnerId: null,
     };

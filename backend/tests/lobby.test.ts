@@ -3,6 +3,9 @@
 import test, { afterEach, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { Lobby } from "../lobby.ts";
+import { categories } from "../questions.ts";
+import type { Room } from "../room.ts";
+import { viewRoom } from "../roomState.ts";
 import type { ServerMessage } from "../../shared/protocol.ts";
 
 let lobby: Lobby;
@@ -109,4 +112,86 @@ test("when joining fails after you left your old room, the page hears that you l
     lobby.handle("tv", "TV", { type: "joinRoom", code: code });
     assert.equal(lobby.rooms.size, 0);
     assert.ok(sent.some((entry) => entry.to === "tv" && entry.message.type === "leftRoom"));
+});
+
+function openPublicRoom(...playerIds: string[]): Room {
+    lobby.handle(playerIds[0], playerIds[0], { type: "createRoom", size: 4, isPublic: true });
+    const room = lobby.roomOfPlayer.get(playerIds[0])!;
+    for (const id of playerIds.slice(1)) lobby.handle(id, id, { type: "joinRoom", code: room.code });
+    return room;
+}
+
+// how many seconds until the room starts by itself
+function secondsLeft(room: Room): number {
+    return Math.round(room.msLeft()! / 1000);
+}
+
+test("when a public room is full, everybody still gets 45 seconds to pick a category", () => {
+    const room = openPublicRoom("Ann", "Bob", "Cat", "Dan");
+    assert.equal(secondsLeft(room), 45);
+});
+
+test("a full public room starts soon after the last one picked", () => {
+    const room = openPublicRoom("Ann", "Bob", "Cat", "Dan");
+    const picks = ["dogs", "flags", "space", "riddles"].map((id, i) => categories.has(id) ? id : Array.from(categories.keys())[i]);
+    room.players.forEach((player, i) => {
+        assert.equal(secondsLeft(room), 45);
+        lobby.handle(player.id, player.name, { type: "chooseCategory", categoryId: picks[i] });
+    });
+    assert.equal(secondsLeft(room), 5);
+    mock.timers.tick(5100);
+    assert.notEqual(room.phase, "lobby");
+    room.clearTimers();
+});
+
+test("whoever joins a public room late still has 30 seconds to pick", () => {
+    const room = openPublicRoom("Ann", "Bob");
+    room.setCountdown(3000);
+    lobby.handle("Cat", "Cat", { type: "joinRoom", code: room.code });
+    assert.equal(secondsLeft(room), 30);
+});
+
+test("only the host can add time, and not forever", () => {
+    const room = openPublicRoom("Ann", "Bob");
+    lobby.handle("Bob", "Bob", { type: "addTime" });
+    assert.equal(secondsLeft(room), 45);
+    lobby.handle("Ann", "Ann", { type: "addTime" });
+    assert.equal(secondsLeft(room), 75);
+    for (let i = 0; i < 20; i++) lobby.handle("Ann", "Ann", { type: "addTime" });
+    assert.equal(secondsLeft(room), 240);
+    assert.equal(viewRoom(room, performance.now()).canAddTime, false);
+});
+
+test("people who join and leave again and again can't keep a public room waiting forever", () => {
+    const room = openPublicRoom("Ann", "Bob", "Cat");
+    room.countdownFromMs! -= 230000;       // as if it is nearly 4 minutes later
+    lobby.handle("Dan", "Dan", { type: "joinRoom", code: room.code });
+    assert.equal(secondsLeft(room), 10);
+});
+
+test("somebody who leaves in the middle of a duel loses it right away", () => {
+    const code = openRoom("Ann", "Bob");
+    const room = lobby.rooms.get(code)!;
+    room.startGame();
+    room.startIntro("Ann", "Bob");
+    room.startDuel();
+    lobby.handle("Ann", "Ann", { type: "leaveRoom" });
+    assert.equal(room.phase, "duelOver");
+    assert.equal(room.duel!.winnerId, "Bob");
+    room.clearTimers();
+});
+
+test("a duel against somebody who left is over before it starts, but one who lost the connection may come back", () => {
+    const code = openRoom("Ann", "Bob", "Cat");
+    const room = lobby.rooms.get(code)!;
+    room.startGame();
+    lobby.handle("Bob", "Bob", { type: "leaveRoom" });
+    lobby.disconnected("Cat");
+    room.startIntro("Ann", "Cat");
+    room.startDuel();
+    assert.equal(room.phase, "duel");
+    room.startIntro("Ann", "Bob");
+    room.startDuel();
+    assert.equal(room.duel!.winnerId, "Ann");
+    room.clearTimers();
 });

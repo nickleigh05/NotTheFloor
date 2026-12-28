@@ -236,6 +236,8 @@ export class Lobby {
         switch (message.type) {
             case "chooseCategory":
                 return room.chooseCategory(playerId, message.categoryId);
+            case "addTime":
+                return room.addTime(playerId);
             case "startGame":
                 if (room.phase !== "lobby" || room.hostId !== playerId) return this.fail(playerId, "Only the host can start the game");
                 return room.startGame();

@@ -25,7 +25,6 @@ import { duelSize, figureColors, type Phase, type ServerMessage, type SwapView }
 
 const boostMs = 5000;           // a time boost adds 5 seconds
 const winsForFinal = 2;         // the final is best of three
-const fullLobbyMs = 10000;      // a public room with no free squares doesn't have to wait any longer
 
 export type RoomEvents = {
     send: (playerId: string, message: ServerMessage) => void;
@@ -39,7 +38,7 @@ export type RoomEvents = {
 
 function newPlayer(id: string, name: string, isBot: boolean, color: number): Player {
     return {
-        id: id, name: name, color: color, isBot: isBot, botSkill: Math.random(), connected: true, categoryId: null,
+        id: id, name: name, color: color, isBot: isBot, botSkill: Math.random(), connected: true, hasLeft: false, categoryId: null,
         eliminated: false, hasDueled: false, streak: 0, hasBoost: false, duelsWon: 0, place: null,
         crowdPoints: 0, crowdQuestionId: 0, wantsRematch: false,
     };
@@ -69,6 +68,7 @@ export class Room {
 
     phaseTimer: NodeJS.Timeout | undefined;
     phaseEndsMs: number | null = null;
+    countdownFromMs: number | null = null;      // when the lobby of a public room began to count down
     duelTimer: NodeJS.Timeout | undefined;      // fires when the active clock hits zero
     unlockTimer: NodeJS.Timeout | undefined;    // fires 3 seconds after a pass
     botTimer: NodeJS.Timeout | undefined;
@@ -167,9 +167,11 @@ export class Room {
         if (this.isPublic && this.size === duelSize && this.players.length === duelSize) {
             this.startGame();
         } else if (this.isPublic && this.players.length === this.size) {
-            this.setPhase("lobby", Math.min(fullLobbyMs, this.timing.publicLobby), () => this.startGame());
+            this.setCountdown(this.timing.publicLobby);
         } else if (this.isPublic && this.phaseEndsMs === null) {
             this.openLobby();
+        } else if (this.isPublic && this.msLeft()! < this.timing.joinLobby) {
+            this.setCountdown(this.timing.joinLobby);
         } else {
             this.sendState();
         }
@@ -179,7 +181,35 @@ export class Room {
     openLobby(): void {
         const waits = !this.isPublic || (this.waitsForPeople && this.players.length < 2);
         const wait = this.size === duelSize ? this.timing.rival : this.timing.publicLobby;
+        this.countdownFromMs = waits ? null : performance.now();
         this.setPhase("lobby", waits ? null : wait, () => this.startGame());
+    }
+
+    // The most a public room can still count down, or people who join and leave could keep the others waiting forever
+    longestCountdown(): number {
+        const from = this.countdownFromMs ?? performance.now();
+        return Math.max(0, from + this.timing.longestLobby - performance.now());
+    }
+
+    setCountdown(ms: number): void {
+        this.countdownFromMs = this.countdownFromMs ?? performance.now();
+        this.setPhase("lobby", Math.min(ms, this.longestCountdown()), () => this.startGame());
+    }
+
+    canAddTime(): boolean {
+        if (this.phase !== "lobby" || !this.isPublic || this.size === duelSize || this.phaseEndsMs === null) return false;
+        return this.longestCountdown() - this.msLeft()! > 1000;
+    }
+
+    addTime(playerId: string): void {
+        if (this.hostId !== playerId) return this.fail(playerId, "Only the host can add time");
+        if (!this.canAddTime()) return this.fail(playerId, "There is no more time to add");
+        this.setCountdown(this.msLeft()! + this.timing.joinLobby);
+    }
+
+    // Nothing left to wait for in a public room: no free squares, and everybody picked
+    everybodyIsReady(): boolean {
+        return this.isPublic && this.players.length === this.size && this.players.every((player) => player.categoryId !== null);
     }
 
     chooseColor(playerId: string, color: number): void {
@@ -196,6 +226,7 @@ export class Room {
         const owner = this.players.find((player) => player.categoryId === categoryId);
         if (owner && owner.id !== playerId) return this.fail(playerId, "Someone already took that category");
         this.getPlayer(playerId)!.categoryId = categoryId;
+        if (this.everybodyIsReady() && this.msLeft()! > this.timing.allReady) return this.setCountdown(this.timing.allReady);
         this.sendState();
     }
 
@@ -327,6 +358,8 @@ export class Room {
 
     startDuel(): void {
         const duel = this.duel!;
+        if (this.getPlayer(duel.ids.A)!.hasLeft) return this.finishDuel("B");
+        if (this.getPlayer(duel.ids.B)!.hasLeft) return this.finishDuel("A");
         duel.lastTickMs = performance.now();
         duel.question = this.nextQuestion();
         this.setPhase("duel", null, () => {});
@@ -641,7 +674,7 @@ export class Room {
         this.sendState();
     }
 
-    // In the lobby you are removed. Mid-game you stay on the floor as "disconnected" and time out.
+    // In the lobby you are removed. Mid-game your squares stay on the floor, but you lose every duel at once.
     leave(playerId: string): void {
         if (this.phase === "lobby") {
             this.players = this.players.filter((player) => player.id !== playerId);
@@ -650,8 +683,10 @@ export class Room {
                 return this.openLobby();        // alone again, so stop the countdown
             }
         } else {
-            this.getPlayer(playerId)!.connected = false;
-            if (this.size === duelSize) giveUp(this, playerId);
+            const player = this.getPlayer(playerId)!;
+            player.connected = false;
+            player.hasLeft = true;
+            giveUp(this, playerId);
         }
         this.passHostOn(playerId);
         this.sendState();
