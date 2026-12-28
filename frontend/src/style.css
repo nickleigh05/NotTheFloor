@@ -178,6 +178,8 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .lobby-go p { display: grid; line-height: 1.25; }
 .lobby-go strong { font-size: 1.125rem; }
 .lobby-go span { color: var(--soft); }
+.lobby-go .more-time { margin-left: auto; }
+.lobby-go.hurry-up strong { color: var(--yellow); animation: beat 1s infinite; transform-origin: left; }
 
 
 /* ======================================= the line that tells you what is happening ======================================= */
@@ -198,6 +200,39 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .turn-clock b { display: block; font-size: 2.75rem; font-weight: 900; font-stretch: 120%; line-height: 1; min-width: 1.4em; font-variant-numeric: tabular-nums; }
 .turn-clock.urgent b { animation: beat 1s infinite; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+
+/* ======================================= the top: what this is about, and the way out ======================================= */
+
+.top { display: grid; justify-self: center; min-width: min(100%, 560px); max-width: 100%; z-index: 2; }
+.topbar-text { justify-self: center; padding: 7px 44px 5px; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%); font-size: 1.5rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.topbar-text small { color: var(--soft); font-size: 1rem; margin-right: 0.35em; }
+.topbar-text strong { font-weight: 850; font-stretch: 108%; }
+.floor-screen .topbar-text { display: none; }       /* the names at the bottom say it, except on a phone */
+
+.leave { position: absolute; top: 14px; right: 18px; z-index: 3; }
+.leave-button {
+    display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 4px 14px 4px 10px; border: 2px solid var(--line); border-radius: 4px;
+    background: var(--plate-dark); color: var(--chalk); font-weight: 750; box-shadow: 0 0 12px rgb(28 123 255 / 0.6), inset 0 0 10px rgb(28 123 255 / 0.35);
+}
+.leave-button:hover { background: var(--plate); }
+.leave-button:active { transform: translateY(2px); }
+.door { width: 40px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--floor-lit)); }
+.leave-question { position: absolute; top: calc(100% + 8px); right: 0; width: min(300px, 100vw - 24px); display: grid; gap: 12px; padding: 16px; border-radius: 4px; background: var(--chalk); color: var(--ink); line-height: 1.3; box-shadow: 0 0 0 3px var(--floor); }
+.leave-question strong { display: block; font-size: 1.1875rem; }
+.leave-yes { background: var(--wrong); }
+.lobby-bar .leave, .panel-page .leave { position: static; }
+.lobby-bar .leave { margin-left: auto; }
+.panel-page .leave { justify-self: start; }
+
+/* runs over the podium when it becomes your turn */
+.view { position: relative; }
+.view > .your-turn {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 0.08em 0 0.12em; text-align: center; pointer-events: none; opacity: 0; z-index: 1;
+    background: linear-gradient(90deg, transparent, var(--yellow) 22%, var(--yellow) 78%, transparent); color: var(--ink);
+    font-size: clamp(2.25rem, 8vw, 3.25rem); font-weight: 900; font-stretch: 120%; line-height: 1; animation: your-turn 1.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes your-turn { 0% { opacity: 0; transform: translateX(-30%); } 14%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(12%); } }
 
 
 /* ======================================= the floor ======================================= */
@@ -248,7 +283,7 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .urgent .digit, .urgent .point { animation: beat 1s infinite; }
 @keyframes beat { 0%, 30%, 100% { transform: scale(1); } 12% { transform: scale(1.12); } }
 
-.answer { grid-area: 2 / 2 / 3 / 4; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 9px; background: var(--plate-dark); border-block: 3px solid var(--floor); }
+.answer { position: relative; grid-area: 2 / 2 / 3 / 4; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 9px; background: var(--plate-dark); border-block: 3px solid var(--floor); }
 .answer input { font-size: 1.375rem; font-weight: 700; height: 100%; background: transparent; color: var(--chalk); }
 .answer input:focus-visible { outline: none; }
 .answer input::placeholder { color: var(--soft); font-weight: 550; opacity: 1; }
@@ -259,7 +294,28 @@ input:not([type="radio"]) { width: 100%; min-width: 0; border: 0; border-radius:
 .answer.open { border-color: var(--yellow); }
 .answer.open input { background: var(--chalk); color: var(--ink); }
 .answer.open input::placeholder { color: #55608a; }
-.answer:not(.open) .button { opacity: 0.35; }
+/* nothing to press while the other one answers, only a gray line that says so */
+.answer:not(.open, .along) { grid-template-columns: 1fr; border-color: var(--plate); }
+.answer:not(.open, .along) .button { display: none; }
+
+/* the box you have to tap, and later the button you have to press, glow like a neon tube */
+.answer.tap-me input, .answer .pointed { animation: neon 0.8s infinite alternate ease-in-out; }
+.answer.tap-me input { background: var(--chalk); color: var(--ink); }
+.answer.tap-me input::placeholder { color: var(--ink); font-weight: 800; }
+.answer.tap-me:not(.open) input { background: var(--plate); }
+.answer.tap-me:not(.open) input::placeholder { color: var(--chalk); }
+@keyframes neon { from { box-shadow: 0 0 0 3px var(--yellow), 0 0 8px 3px rgb(255 212 0 / 0.5); } to { box-shadow: 0 0 0 4px var(--yellow), 0 0 26px 10px rgb(255 212 0 / 0.75); } }
+
+/* one hint at a time, below the box, with an arrow that touches what it is about */
+.hint-line { position: absolute; top: calc(100% + 14px); left: 0; width: max-content; max-width: 100%; z-index: 2; padding: 8px 14px; border-radius: 4px; background: var(--chalk); color: var(--ink); font-size: 1.125rem; font-weight: 750; line-height: 1.2; animation: hint-in 0.25s; }
+.hint-line:is(.for-send, .for-pass) { left: auto; right: 0; text-align: right; }
+.duel:has(.hint-line) .under > * { visibility: hidden; }        /* or it sticks out from behind the hint */
+.hint-line.for-right { background: var(--right); color: var(--chalk); text-align: center; }
+.hint-line.for-box::before, .pointed::before { content: ""; position: absolute; border: 13px solid transparent; border-top: 0; border-bottom: 14px solid var(--chalk); }
+.hint-line.for-box::before { bottom: 100%; left: 40px; }
+.pointed { position: relative; }
+.pointed::before { top: calc(100% + 13px); left: calc(50% - 13px); z-index: 3; }
+@keyframes hint-in { from { opacity: 0; transform: translateY(8px); } }
 /* answering from the audience: white and blue, because yellow is only for whoever has to answer */
 .answer.along.ready { border-color: var(--chalk); }
 .answer.along.ready input { background: var(--chalk); color: var(--ink); }
@@ -381,7 +437,6 @@ button.label { pointer-events: auto; }
 
     .lobby { grid-template: auto calc(var(--screen, 100dvh) * 0.2) minmax(0, 1fr) / minmax(0, 1fr); }
     .lobby-bar { flex-wrap: nowrap; padding: 10px 16px; gap: 10px; }
-    .lobby-bar .link { margin-left: auto; }
     .lobby-bar .button { font-size: 0.9375rem; padding-inline: 0.9em; }
     .room-code span { display: none; }
     .room-code strong { font-size: 1.5rem; }
@@ -402,7 +457,23 @@ button.label { pointer-events: auto; }
     .picker-list { padding: 4px 16px 16px; }
     .categories { grid-template-columns: 1fr 1fr; }
     .lobby-voice { padding: 8px 16px; }
-    .lobby-go { padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
+    .lobby-go { flex-wrap: wrap; gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
+    .lobby-go p { flex: 1 0 100%; }
+    .lobby-go .button { flex: 1 1 0; padding-inline: 0.4em; }
+
+    .top { justify-self: stretch; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 5px 8px 5px 14px; background: var(--ink); }
+    .topbar-text, .floor-screen .topbar-text { display: block; padding: 0; background: none; clip-path: none; text-align: left; font-size: 1.3125rem; line-height: 1.05; }
+    .topbar-text small { display: block; font-size: 0.8125rem; }
+    .topbar .leave { position: relative; top: 0; right: 0; }
+    .leave-button { min-height: 44px; }
+
+    /* on a phone the hint gets its own line above the box, because the keyboard is below it */
+    .duel:has(.hint-line) .under > * { visibility: visible; }
+    .hint-line { position: relative; top: 0; width: auto; grid-column: 1 / -1; padding: 6px 10px; font-size: 1.0625rem; }
+    .hint-line.for-box::before { bottom: auto; top: 100%; }
+    .hint-line.for-box::before, .pointed::before { border: 13px solid transparent; border-bottom: 0; border-top: 14px solid var(--chalk); }
+    .pointed::before { top: -10px; }
 
     .turn { min-width: 100%; padding: 10px 28px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%); }
     .turn-text { flex: 1 1 200px; }
@@ -439,10 +510,17 @@ button.label { pointer-events: auto; }
 
 /* phone with the keyboard open: the giant screen gets every pixel we can find. main.tsx sets .short */
 .short .duel .under { display: none; }
+.short .topbar { min-height: 0; padding-block: 2px; }
+.short .topbar-text { font-size: 1.125rem; }
+.short .leave-button { min-height: 38px; padding-block: 0; }
+.short .hint-line { position: relative; top: 0; width: auto; grid-column: 1 / -1; padding: 4px 10px; font-size: 1rem; }
+.short .hint-line.for-box::before { bottom: auto; top: 100%; }
+.short .hint-line.for-box::before, .short .pointed::before { border: 13px solid transparent; border-bottom: 0; border-top: 14px solid var(--chalk); }
+.short .pointed::before { top: -10px; }
 .short .duel .turn { flex-wrap: nowrap; min-height: 52px; padding-block: 4px 6px; }
 .short .duel .turn-text { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .short .duel .turn h1 { font-size: 1.125rem; flex: none; max-width: 60%; }
-.short .versus { grid-template-rows: 32px 58px; }
+.short .versus { grid-template-rows: 32px minmax(58px, auto); }
 .short .answer { padding: 4px 9px; }
 .short .answer input { font-size: 1.125rem; }
 .short .answer .button { min-height: 44px; }
@@ -487,6 +565,8 @@ button.label { pointer-events: auto; }
     .chips { flex-wrap: nowrap; overflow-x: auto; }
     .chips button { flex: none; }
     .picker-list, .lobby-voice, .lobby-go { padding-inline: 16px; }
+    .leave { top: 5px; right: 8px; }
+    .leave-button { min-height: 38px; padding-block: 0; }
     .floor-screen .turn { padding: 4px 48px 6px; }
     .floor-screen .turn h1 { font-size: 1.25rem; }
     .turn-text p { font-size: 0.9375rem; line-height: 1.25; }

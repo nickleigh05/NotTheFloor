@@ -1,6 +1,5 @@
 // Everything that happens between duels: randomizer, choosing a rival, results, the end.
 
-import { useState } from "react";
 import { send, type Game } from "./connection.ts";
 import { FloorBoard } from "./FloorBoard.tsx";
 import { brightPlayers, litPlayer } from "./floorLayout.ts";
@@ -8,6 +7,8 @@ import { LookAtTv } from "./LookAtTv.tsx";
 import { floorText } from "./floorTexts.ts";
 import { SoundButton } from "./SoundButton.tsx";
 import { StickFigure } from "./StickFigure.tsx";
+import { TopBar } from "./TopBar.tsx";
+import { YourTurn } from "./YourTurn.tsx";
 import { categoryName, findPlayer, isMyMove, isPicking, ordinal, pickMessage, useElapsed } from "./helpers.ts";
 import type { Show } from "./useShow.ts";
 import { duelSize, type RoomView } from "../../shared/protocol.ts";
@@ -50,7 +51,6 @@ function Actions({ game, room }: { game: Game; room: RoomView }) {
         return (
             <div className="actions">
                 {room.hostId === game.playerId && <button className={"button " + (iWon ? "dark" : "yellow")} onClick={() => send({ type: "playAgain" })}>Play again</button>}
-                <button className="button quiet" onClick={() => send({ type: "leaveRoom" })}>Leave</button>
             </div>
         );
     }
@@ -65,7 +65,6 @@ function DuelRoomActions({ game, room, main }: { game: Game; room: RoomView; mai
         <div className="actions">
             {rivalIsHere && <button className={"button " + main} disabled={me.wantsRematch} onClick={() => send({ type: "playAgain" })}>Rematch</button>}
             <button className={"button " + (rivalIsHere ? "quiet" : main)} onClick={() => send({ type: "quickDuel" })}>New rival</button>
-            <button className="button quiet" onClick={() => send({ type: "leaveRoom" })}>Leave</button>
         </div>
     );
 }
@@ -74,7 +73,6 @@ type Props = { game: Game; room: RoomView; show: Show; flat: boolean; controller
 
 export function FloorScreen({ game, room, show, flat, controller }: Props) {
     const elapsed = useElapsed(game.receivedAt);
-    const [leaving, setLeaving] = useState(false);
 
     const me = findPlayer(room, game.playerId)!;
     const myMove = isMyMove(room, game.playerId);
@@ -89,16 +87,21 @@ export function FloorScreen({ game, room, show, flat, controller }: Props) {
 
     return (
         <main className={"hud floor-screen" + (myMove || celebrate ? " mine" : "") + (controller ? " controller" : "")}>
-            <header className="turn">
-                <div className="turn-text" aria-live="assertive">
-                    <h1>{title}</h1>
-                    <p>{detail}</p>
-                </div>
-                {myMove && <p className={"turn-clock" + (secondsLeft <= 5 ? " urgent" : "")} role="timer"><b>{secondsLeft}</b><span className="visually-hidden"> seconds left</span></p>}
-                <Actions game={game} room={room} />
-            </header>
+            <div className="top">
+                <TopBar label="" text={room.phase === "gameOver" ? "" : standing.length + " players left"}
+                    question={room.phase === "gameOver" || me.eliminated ? undefined : "You lose your squares."} />
+                <header className="turn">
+                    <div className="turn-text" aria-live="assertive">
+                        <h1>{title}</h1>
+                        <p>{detail}</p>
+                    </div>
+                    {myMove && <p className={"turn-clock" + (secondsLeft <= 5 ? " urgent" : "")} role="timer"><b>{secondsLeft}</b><span className="visually-hidden"> seconds left</span></p>}
+                    <Actions game={game} room={room} />
+                </header>
+            </div>
 
             <div className="view">
+                {myMove && <YourTurn key={room.phase} text="Your turn!" />}
                 {controller && !myMove && <LookAtTv />}
                 {flat && !controller && <FloorBoard game={game} room={room} lit={litPlayer(room, show)} options={brightPlayers(room)} onPick={picking ? pick : null} />}
             </div>
@@ -139,12 +142,6 @@ export function FloorScreen({ game, room, show, flat, controller }: Props) {
                     </ol>
                     {room.phase !== "gameOver" && <div className="small-actions">
                         <SoundButton />
-                        {leaving
-                            ? <>
-                                <button className="link" onClick={() => send({ type: "leaveRoom" })}>Yes, leave</button>
-                                <button className="link" onClick={() => setLeaving(false)}>Stay</button>
-                            </>
-                            : <button className="link" onClick={() => setLeaving(true)}>Leave game</button>}
                     </div>}
                 </footer>
             )}

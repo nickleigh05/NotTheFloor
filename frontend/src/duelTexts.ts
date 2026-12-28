@@ -44,7 +44,7 @@ export function duelTitle({ game, room, duel, flash, elapsed }: Situation, hurry
 
 export function answerPlaceholder(game: Game, room: RoomView, duel: DuelView): string {
     if (room.phase !== "duel") return "Get ready";
-    if (duel.activePlayerId !== game.playerId) return "Wait for your turn";
+    if (duel.activePlayerId !== game.playerId) return "Wait, " + findPlayer(room, duel.activePlayerId)!.name + " is answering";
     if (!duel.question) return "Next one is coming";
     const guess = game.lastGuess;
     const missed = guess && guess.result !== "correct" && guess.playerId === game.playerId;

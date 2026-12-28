@@ -23,7 +23,7 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 
 | `room.phase` | Show | Send |
 |---|---|---|
-| `lobby` | code, players, category picker (taken ones disabled) | `chooseCategory`, `chooseColor`; host: `startGame` |
+| `lobby` | code, players, category picker (taken ones disabled) | `chooseCategory`, `chooseColor`; host: `startGame`, and `addTime` while `canAddTime` |
 | `randomizer` | animation landing on `challengerId` | |
 | `challenge` | the floor, with `options` (player ids) highlighted | challenger: `challenge` |
 | `intro` | "A vs B", the category, countdown. `duel.isGolden`: the Golden Square was found | duelist with `hasBoost`: `useBoost` |
@@ -37,6 +37,17 @@ add up yourself. `guessed` and `answer` are extras for animations and sounds.
 
 People who are not in the duel receive everything too, so they can watch. When they send `guess` or `speech` they play along: only they
 get `playedAlong` back, and a right answer is worth one of their `crowdPoints`.
+
+### The countdown of a public room
+
+It starts at 45 seconds once two people are there. Whoever joins has at least 30 seconds to pick a category, and a room that just got full 45. When
+it is full and everybody picked, it starts after 5. The host adds 30 seconds with `addTime`, up to 4 minutes in total (see `timing.ts`).
+
+### The first duel explains itself
+
+`useHints.ts` shows one hint at a time next to the thing it is about: the box, Send, what a right answer does, Pass. What you know already is saved
+in the browser under `hints`: delete that to see them again. A phone only opens its keyboard after a real tap, so the box glows and asks for one.
+The box stays in the page during the whole duel, or the keyboard would close between turns.
 
 ### On a TV
 

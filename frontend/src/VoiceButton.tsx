@@ -6,7 +6,7 @@ export function VoiceButton({ className }: { className: string }) {
     return (
         <button type="button" className={className} aria-pressed={voice.on} onMouseDown={(event) => event.preventDefault()}
             onClick={voice.on ? turnVoiceOff : turnVoiceOn}>
-            {voice.on ? "Turn microphone off" : "Turn microphone on"}
+            {voice.on ? "Turn microphone off" : "Answer by talking"}
         </button>
     );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CategoryPicker } from "./CategoryPicker.tsx";
 import { send, type Game } from "./connection.ts";
 import { categoryName, findPlayer, useElapsed } from "./helpers.ts";
+import { LeaveButton } from "./LeaveButton.tsx";
 import { setMe, useMe } from "./me.ts";
 import { StickFigure, Swatches } from "./StickFigure.tsx";
 import { VoiceButton } from "./VoiceButton.tsx";
@@ -35,10 +36,13 @@ export function LobbyScreen({ game, room, controller }: { game: Game; room: Room
         navigator.clipboard.writeText(link).then(() => setCopied(true), () => setShowLink(true));
     }
 
+    const secondsLeft = Math.ceil(Math.max(0, (room.phaseMsLeft ?? 0) - elapsed) / 1000);
+    const everybodyPicked = room.players.every((player) => player.categoryId !== null);
+    const mustHurry = room.phaseMsLeft !== null && !me.categoryId && secondsLeft <= 20;
     let when = isHost ? "Start whenever you're ready." : "Waiting for " + hostName + " to start.";
     if (room.isPublic && isHost && room.players.length === 1) when = "Anyone can join. Wait for people, or start with bots.";
     if (room.phaseMsLeft !== null) {
-        when = "Starts in " + Math.ceil(Math.max(0, room.phaseMsLeft - elapsed) / 1000) + " seconds.";
+        when = "Starts in " + secondsLeft + " seconds" + (openSquares === 0 && !everybodyPicked ? ", or when everybody picked." : ".");
     }
 
     return (
@@ -48,8 +52,8 @@ export function LobbyScreen({ game, room, controller }: { game: Game; room: Room
                     <span id="code-label">{room.isPublic ? "Public room" : "Room code"}</span>
                     <strong aria-labelledby="code-label">{room.code}</strong>
                 </div>
-                <button className="button yellow" onClick={copyLink}>{canShare ? "Invite" : copied ? "Link copied" : "Copy invite link"}</button>
-                <button className="link" onClick={() => send({ type: "leaveRoom" })}>Leave</button>
+                <button className="button yellow" onClick={copyLink}>{canShare ? "Invite" : copied ? "Link copied" : "Copy link"}</button>
+                <LeaveButton />
                 {showLink && <p className="invite-link">{link}</p>}
             </header>
 
@@ -88,11 +92,12 @@ export function LobbyScreen({ game, room, controller }: { game: Game; room: Room
                     <VoiceButton className="button" />
                 </div>
 
-                <footer className="lobby-go">
+                <footer className={"lobby-go" + (mustHurry ? " hurry-up" : "")}>
                     <p>
-                        <strong>{me.categoryId ? "You defend " + categoryName(game, me.categoryId) : "No category yet"}</strong>
+                        <strong>{me.categoryId ? "You defend " + categoryName(game, me.categoryId) : room.phaseMsLeft !== null ? "Pick your category now" : "No category yet"}</strong>
                         <span>{me.categoryId ? when : "Without one you get a random one. " + when}</span>
                     </p>
+                    {isHost && room.canAddTime && <button className="button more-time" onClick={() => send({ type: "addTime" })}>+30 seconds</button>}
                     {isHost && <button className="button yellow big" onClick={() => send({ type: "startGame" })}>Start game</button>}
                 </footer>
             </section>

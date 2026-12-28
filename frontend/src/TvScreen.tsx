@@ -132,7 +132,7 @@ function TvDuel({ game, room, duel, flat }: { game: Game; room: RoomView; duel: 
     const activeName = findPlayer(room, active.playerId)!.name;
 
     let said = duelFeedback(game, room, duel);
-    if (said === "" && running) said = game.reveal ? "The answer was " + game.reveal.answer : categoryName(game, duel.categoryId);
+    if (said === "" && running) said = game.reveal ? "The answer was " + game.reveal.answer : "";
 
     let screenClass = "hud duel";
     if (!running && duel.isGolden) screenClass += " golden";
@@ -141,12 +141,15 @@ function TvDuel({ game, room, duel, flat }: { game: Game; room: RoomView; duel: 
 
     return (
         <main className={screenClass}>
-            <header className="turn">
-                <div className="turn-text" aria-live="polite">
-                    <h1>{missed ? flash === "close" ? "So close!" : "Wrong!" : title}</h1>
-                    <p>{missed ? activeName + " can try again" : detail}</p>
-                </div>
-            </header>
+            <div className="top">
+                <div className="topbar"><p className="topbar-text"><small>Category</small> <strong>{categoryName(game, duel.categoryId)}</strong></p></div>
+                <header className="turn">
+                    <div className="turn-text" aria-live="polite">
+                        <h1>{missed ? flash === "close" ? "So close!" : "Wrong!" : title}</h1>
+                        <p>{missed ? activeName + " can try again" : detail}</p>
+                    </div>
+                </header>
+            </div>
             <div className="view">{flat && question && <Question question={question} />}</div>
             <div className="versus">
                 {[challenger, defender].map((duelist, i) => (

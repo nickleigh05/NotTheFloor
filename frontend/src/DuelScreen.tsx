@@ -10,10 +10,12 @@ import { Question } from "./Question.tsx";
 import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
 import { StickFigure } from "./StickFigure.tsx";
+import { TopBar } from "./TopBar.tsx";
 import { useFlash } from "./useFlash.ts";
 import { VoiceButton } from "./VoiceButton.tsx";
 import { useVoice } from "./voice.ts";
-import { findPlayer, formatClock, useElapsed } from "./helpers.ts";
+import { YourTurn } from "./YourTurn.tsx";
+import { categoryName, findPlayer, formatClock, useElapsed } from "./helpers.ts";
 import type { DuelistView, DuelView, RoomView } from "../../shared/protocol.ts";
 
 const hurryMs = 10000;          // the last ten seconds of a clock
@@ -66,6 +68,7 @@ export function DuelScreen({ game, room, duel, flat, controller }: Props) {
 
     const { title, detail } = duelTitle({ game: game, room: room, duel: duel, flash: flash, elapsed: elapsed }, hurry);
     const feedback = duelFeedback(game, room, duel);
+    const rivalName = findPlayer(room, iGoFirst ? defender.playerId : challenger.playerId)!.name;
 
     let screenClass = "hud duel" + (controller ? " controller" : "");
     if (!running && duel.isGolden) screenClass += " golden";
@@ -76,16 +79,21 @@ export function DuelScreen({ game, room, duel, flat, controller }: Props) {
 
     return (
         <main className={screenClass}>
-            <header className="turn">
-                <div className="turn-text" aria-live="assertive">
-                    <h1>{title}</h1>
-                    <p>{detail}</p>
-                </div>
-                {!running && inDuel && me.hasBoost && !room.final &&
-                    <div className="actions"><button className="button dark" onClick={() => send({ type: "useBoost" })}>Use your 5 second boost</button></div>}
-            </header>
+            <div className="top">
+                <TopBar label="Category" text={categoryName(game, duel.categoryId)}
+                    question={inDuel ? rivalName + " wins this duel then." : me.eliminated ? undefined : "You lose your squares."} />
+                <header className="turn">
+                    <div className="turn-text" aria-live="assertive">
+                        <h1>{title}</h1>
+                        <p>{detail}</p>
+                    </div>
+                    {!running && inDuel && me.hasBoost && !room.final &&
+                        <div className="actions"><button className="button dark" onClick={() => send({ type: "useBoost" })}>Use your 5 second boost</button></div>}
+                </header>
+            </div>
 
             <div className="view">
+                {myTurn && <YourTurn text="Your turn!" />}
                 {controller && !myTurn && <LookAtTv />}
                 {(controller ? myTurn : flat) && question && <Question question={question} />}
                 {question?.clue && <p className="visually-hidden">{question.clue.replace("____", "blank")}</p>}
@@ -95,7 +103,8 @@ export function DuelScreen({ game, room, duel, flat, controller }: Props) {
                 <Side game={game} room={room} duelist={challenger} place="left" isActive={isActive(challenger)} msLeft={msLeft(challenger)} />
                 <Side game={game} room={room} duelist={defender} place="right" isActive={isActive(defender)} msLeft={msLeft(defender)} />
                 {inDuel ? (
-                    <AnswerForm questionId={question?.id} myTurn={myTurn} placeholder={answerPlaceholder(game, room, duel)} />
+                    <AnswerForm questionId={question?.id} myTurn={myTurn} placeholder={answerPlaceholder(game, room, duel)}
+                        rightText={"Correct! Now " + rivalName + " has to answer"} passText="Don't know it? Pass. It costs 3 seconds" />
                 ) : <PlayAlong game={game} room={room} question={running ? question : null} />}
             </div>
 
@@ -105,7 +114,6 @@ export function DuelScreen({ game, room, duel, flat, controller }: Props) {
                     {feedback === "" && reveal && <>Last answer: <strong>{reveal.answer}</strong>{reveal.credit && <small> Photo: {reveal.credit}</small>}</>}
                 </p>
                 <div className="small-actions">
-                    {me.eliminated && <button className="link" onClick={() => send({ type: "leaveRoom" })}>Leave game</button>}
                     <VoiceButton className="link" />
                     <SoundButton />
                 </div>

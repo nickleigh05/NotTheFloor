@@ -29,6 +29,7 @@ export function App() {
     useEffect(() => {
         document.title = myMove ? "Your turn! Not the Floor" : "Not the Floor";
         if (myMove) playSound("yourTurn");
+        if (myMove && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(250);     // not on an iPhone, that has no such thing
     }, [myMove]);
 
     if (game.status === "replaced") {

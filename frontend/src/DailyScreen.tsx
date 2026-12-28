@@ -9,6 +9,7 @@ import { canShare, shareText } from "./share.ts";
 import { SoundButton } from "./SoundButton.tsx";
 import { playSound } from "./sound.ts";
 import { StickFigure } from "./StickFigure.tsx";
+import { TopBar } from "./TopBar.tsx";
 import { useMe } from "./me.ts";
 import { useFlash } from "./useFlash.ts";
 import { VoiceButton } from "./VoiceButton.tsx";
@@ -68,7 +69,8 @@ function Playing({ game, daily, flat }: Props) {
     const square = daily.squares.findIndex((candidate) => candidate.result === "open");
     const missed = running && guess !== null && guess.result !== "correct";
 
-    let title = running ? categoryName(game, daily.squares[square].categoryId) : "Get ready";
+    const category = running ? categoryName(game, daily.squares[square].categoryId) : "";
+    let title = running ? "Square " + (square + 1) + " of " + daily.squares.length : "Get ready";
     let detail = question ? question.prompt : "Starts in " + Math.max(1, Math.ceil(msLeft / 1000));
     if (flash === "wrong") title = "Wrong!";
     if (flash === "close") title = "So close!";
@@ -81,12 +83,15 @@ function Playing({ game, daily, flat }: Props) {
 
     return (
         <main className={screenClass}>
-            <header className="turn">
-                <div className="turn-text" aria-live="assertive">
-                    <h1>{title}</h1>
-                    <p>{detail}</p>
-                </div>
-            </header>
+            <div className="top">
+                <TopBar label={running ? "Category" : "Daily Floor"} text={running ? category : String(daily.number)} question="Your clock keeps running." onLeave={closeDaily} />
+                <header className="turn">
+                    <div className="turn-text" aria-live="assertive">
+                        <h1>{title}</h1>
+                        <p>{detail}</p>
+                    </div>
+                </header>
+            </div>
             <div className="view">
                 {flat && question && <Question question={question} />}
                 {question?.clue && <p className="visually-hidden">{question.clue.replace("____", "blank")}</p>}
@@ -104,7 +109,8 @@ function Playing({ game, daily, flat }: Props) {
                     <span className="side-name"><Squares daily={daily} /></span>
                     <span className="side-clock" aria-label="Squares won">{wonSquares(daily)}</span>
                 </div>
-                <AnswerForm questionId={question?.id} myTurn={running} placeholder={!running ? "Get ready" : missed ? "Not \"" + guess.text + "\"" : "Type your answer"} />
+                <AnswerForm questionId={question?.id} myTurn={running} placeholder={!running ? "Get ready" : missed ? "Not \"" + guess.text + "\"" : "Type your answer"}
+                    rightText="" passText="Don't know it? Pass. You lose this square" />
             </div>
             <footer className="under">
                 <p className="feedback" role="status">
