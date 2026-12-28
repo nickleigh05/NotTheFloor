@@ -31,7 +31,8 @@ export function useHints({ questionId, myTurn, canAnswer, isEmpty, talking }: Si
     if (!myTurn && knows("send") && !knows("right")) hint = "right";
 
     const shown = useRef<Hint>(null);
-    shown.current = hint;
+    // only after the screen is drawn: the cleanup below has to see the hint of the last question, not the new one
+    useEffect(() => { shown.current = hint; });
 
     function learn(learned: string): void {
         setKnown((before) => {
