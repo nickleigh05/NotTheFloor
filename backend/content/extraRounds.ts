@@ -257,4 +257,29 @@ export const extraRounds: ExtraRound[] = [
             "Utah @ File:Utah in United States.svg", "Virginia @ File:Virginia in United States.svg", "Washington @ File:Washington in United States.svg", "Wisconsin @ File:Wisconsin in United States.svg",
         ],
     },
+
+    // ======================================= fantasy =======================================
+    {
+        category: "lord-of-the-rings", prompt: "Fill in the missing word", kind: "blank",
+        items: [
+            "One ____ to rule them all => Ring", "You shall not ____! => Pass", "My ____ (Gollum) => Precious", "One does not simply walk into ____ => Mordor",
+            "Fool of a ____! (Gandalf to Pippin) => Took", "Boil 'em, mash 'em, stick 'em in a ____ => Stew", "What about second ____? (Pippin) => Breakfast", "Fly, you ____! (Gandalf) => Fools",
+            "They're taking the hobbits to ____! => Isengard", "The Fellowship of the ____ => Ring", "The Two ____ => Towers", "The Return of the ____ => King",
+            "I can't carry it for you, but I can carry ____! (Sam) => You", "You have my sword. And you have my bow. And my ____! => Axe | Ax", "A wizard is never ____ => Late", "Keep it secret, keep it ____ => Safe",
+            "The ____ of Mordor sees everything (it's on fire) => Eye", "My friends, you ____ to no one => Bow", "Mount ____ => Doom", "Helm's ____ => Deep",
+            "Po-ta-____ (Sam explains food) => Toes | Potatoes", "I am no ____! (Éowyn) => Man", "Gandalf the ____, before he became the White => Grey | Gray", "Middle-____ => Earth",
+            "Legolas and Gimli count their ____ in battle => Kills",
+        ],
+    },
+    {
+        category: "the-hobbit", prompt: "Fill in the missing word", kind: "blank",
+        items: [
+            "In a hole in the ground there lived a ____ => Hobbit", "An Unexpected ____ => Journey", "The Desolation of ____ => Smaug", "The Battle of the Five ____ => Armies",
+            "There and Back ____ => Again", "The Lonely ____ => Mountain", "The Misty ____ => Mountains", "Bag ____ => End",
+            "Thorin Oaken____ => Shield", "What have I got in my ____? => Pocket", "Riddles in the ____ => Dark", "I'm going on an ____! => Adventure",
+            "Bilbo ____ => Baggins", "Bard the ____ => Bowman", "Lake-____, the place on the water => Town",
+            "Gandalf the ____ => Grey | Gray", "Good ____! (Bilbo to Gandalf at the door) => Morning", "I am ____. I am death! (the dragon) => Fire", "Bilbo is hired as a ____ => Burglar",
+            "Out of the frying pan, into the ____ => Fire", "Bilbo forgot his pocket ____ => Handkerchief | Hanky", "The black ____ that kills the dragon => Arrow",
+        ],
+    },
 ];

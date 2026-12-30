@@ -10,7 +10,7 @@ A browser game based on the TV show The Floor. Pick your expert category, duel y
 - Party mode: the studio on your TV, and everybody plays on their phone
 - A hidden Golden Square, category swaps, an announcer and a crowd, like on the show
 - Out of the game? Answer along with the next duels for points
-- 200 categories: photos, close-ups, emojis, missing words, connections and more
+- 220 categories: photos, close-ups, emojis, missing words, connections and more
 - Say your answers out loud, like on the show, or type them
 - One 3D TV studio, from the lobby to the final
 - No accounts. Type a name and play
